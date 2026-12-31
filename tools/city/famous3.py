@@ -76,22 +76,6 @@ def gantry(m):
     m.pool(58, 0, -6, 7.3, 1.5, "lampcool", 24)
 
 
-@far
-def acacia(m):
-    """A flat tree of the dry grass, 9 m high and 15 m wide."""
-    q = random.Random(4)
-    m.tube([(0, 0, -.3), (.4, 0, 2.6), (.1, .2, 4)], .34, 6, "rock", r1=.24)
-    cards = []
-    for i in range(7):
-        a, d = i * TAU / 6, 0 if i == 6 else 4.4
-        x, y = d * math.cos(a), d * math.sin(a)
-        m.tube([(.1, .2, 3.6), (x * .5, y * .5, 5.8), (x, y, 7.4)], .16, 4, "rock", r1=.07)
-        for k in range(2):
-            cards.append(((x, y, 7.9 + q.uniform(-.2, .3)), 6.4, 6.4, q.uniform(0, 180), 84 + k * 8, i % 2))
-        cards.append(((x, y, 7.9), 6, 1.9, q.uniform(0, 180), 0, i % 2))
-    m.leaves(cards)
-
-
 def compound(seed):
     @far
     def make(m):
@@ -241,8 +225,8 @@ def river_bridge(m):
 @far
 def wheat_round(m):
     """A round field, 200 m across, with the tracks of the arm that waters it. Its color comes with the tint."""
-    n = 40 if not m.far else 20
-    m.lathe([(100, -1), (99, .9), (56, 1.0), (7, 1.08), (0, 1.1)], n, "concrete", smooth=False)
+    n = 40 if not m.far else 72   # lathe halves it for the far form. It is still 200 m wide, and with fewer sides everybody would see corners
+    m.lathe([(100, -1), (99, .9), *([(56, 1.0)] if not m.far else []), (7, 1.08), (0, 1.1)], n, "concrete", smooth=False)
     if not m.far:
         for r in range(16, 100, 14):
             m.lathe([(r + .9, 1.12), (r, 1.12)], n, "rust", smooth=False)
@@ -919,7 +903,7 @@ def cliff_lift(m):
 
 
 MODELS = {
-    "freighter": freighter, "gantry": gantry, "acacia": acacia, "compound_a": compound(1), "compound_b": compound(2), "shade_market": shade_market,
+    "freighter": freighter, "gantry": gantry, "compound_a": compound(1), "compound_b": compound(2), "shade_market": shade_market,
     "hive_a": hive(1, 96, 24, 46, 2), "hive_b": hive(2, 74, 22, 58, 3), "hive_c": hive(3, 112, 26, 34, 2), "junk": junk, "river_barge": river_barge, "river_bridge": river_bridge,
     "wheat_round": wheat_round, "wheat_square": wheat_square, "harvester": harvester, "mess_hall": mess_hall, "wind_pump": wind_pump, "town_tank": town_tank, "barn": barn, "farm_house": farm_house, "grain_ship": grain_ship,
     "gray_row_a": gray_row(1), "gray_row_b": gray_row(2), "fish_ring": fish_ring, "kelp_lines": kelp_lines, "sea_stack": sea_stack, "beacon": beacon,

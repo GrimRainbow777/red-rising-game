@@ -19,8 +19,10 @@ public partial class Tile : RichButton
         Paint("normal", lit ? Ui.Silver : rest); Paint("disabled", rest); Paint("hover", lit ? Colors.White : rest.Blend(new(1, 1, 1, .09f))); Paint("pressed", lit ? Ui.Silver.Darkened(.1f) : rest.Blend(new(1, 1, 1, .16f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
-    /// <summary>What is explained by an open card needs no tooltip that lies on top of it.</summary>
-    public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : TooltipText;
+    /// <summary>For a tile that only explains itself. Whoever clicks on it instead of resting on it gets the same sum on a card that stays open.</summary>
+    public Tile Explains(GameScreen g) { MouseDefaultCursorShape = CursorShape.Help; Pressed += () => card = Popover.Toggle(card, g, 336, () => IsInstanceValid(this) && IsInsideTree() ? this : null, c => c.Add(Ledger!())); return this; } static Popover? card;
+    /// <summary>What is explained by an open card needs no tooltip that lies on top of it. The engine shows nothing at all for words that are only a space, so a ledger needs a sign that nobody sees.</summary>
+    public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : Ledger != null ? "=" : TooltipText;
     public override GodotObject _MakeCustomTooltip(string text) => text == "" ? null! : Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
@@ -112,7 +114,7 @@ public static class Hud
     /// <summary>A label of the frame.</summary>
     public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false) => Kit.Label(text, Fine(size), color, font, wrap);
     /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
-    public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
+    public static string Whole(World w, double pace) => Lore.Paced(Lore.Of(w).BonusText, pace) is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
     public static (string Word, Color Tone) State(Obedience o) => o switch { Obedience.Willing => ("Willing", Ui.Good), Obedience.Slowing => ("Slowing", Ui.Warn), Obedience.Striking => ("Striking", Ui.Bad), _ => ("Defiant", Ui.RebelRed.Lightened(.2f)) };
     public static readonly Color Rebel = Ui.RebelRed.Lightened(.25f);
@@ -127,7 +129,8 @@ public static class Hud
         var col = Kit.Col(5); col.CustomMinimumSize = new(300, 0); col.Add(Kit.Label(name, 14, Ui.Text, Ui.Head)); col.Add(Kit.Ticks(4));
         var grid = col.Add(new GridContainer { Columns = 2 }); grid.AddThemeConstantOverride("h_separation", 12); grid.AddThemeConstantOverride("v_separation", 1);
         void Line(string left, Color c, string right, Color d) { var n = grid.Add(Kit.Label(left, 17, c, Ui.CondSemi)).Min(36); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(right, 15, d)); }
-        foreach (var (by, why) in rows.Where(r => Math.Abs(r.By) >= .05)) Line(Signed(by), Shade(by), why, Ui.Dim);
+        // With one digit behind the point, so that whoever adds the lines up gets the same number as the last one.
+        foreach (var (by, why) in rows.Where(r => Math.Abs(r.By) >= .05)) Line($"{(by > 0 ? "+" : "−")}{Math.Abs(by):0.#}", Shade(by), why, Ui.Dim);
         if (total != "") { grid.Add(Kit.Rule(Ui.Line)); grid.Add(Kit.Rule(Ui.Line)).Grow(); Line(total, Ui.Text, "next turn", Ui.Text); }
         foreach (var t in text.Split('\n').Where(t => t != "")) col.Add(Kit.Label(t, 15, Ui.Dim, wrap: true)).Min(300);
         if (problem != null) col.Add(Kit.Label(problem, 15, Ui.Bad, wrap: true)).Min(300);
@@ -178,6 +181,7 @@ public static class Hud
             case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Caste.Gold).AddLoyalty(-Balance.BoughtGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Cruelty: h.Cruel[o.Region] = o.Key; if (Balance.CrueltyOf(o.Key)?.Relief > 0) h.Idle &= ~(1UL << o.Region); break;
+            case OrderKind.Recruit when o.Key == "obsidians": h.Mood(Caste.Red).AddFear(Balance.BandFear); h.Mood(Caste.Gray).AddLoyalty(-Balance.BandGray); break; // the band itself fights from the next turn on
             case OrderKind.Recruit when o.Key == "": { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
         }

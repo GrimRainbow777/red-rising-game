@@ -29,10 +29,13 @@ public sealed partial class CityPeople
     public void Posts(string color, IReadOnlyList<(Vector3 At, float Yaw)> posts, Color? paint = null, float size = 1) { foreach (var g in posts.Select(p => (p, Who: Dress(color, Zone.Palace))).GroupBy(x => x.Who.Figure)) life.Stand(g.Key, [.. g.Select(x => (x.p.At, x.p.Yaw, paint ?? x.Who.Paint, Stance.Stands))], CityLife.Part.Always, false, size); }
     /// <summary>Animals that go there and back along a line.</summary>
     public void Crawl(string piece, IReadOnlyList<Vector3> line, float gap, float speed, float size) { int path = life.Path([.. line, .. line.Reverse().Skip(1).SkipLast(1)]), n = Math.Max(1, (int)(2 * Length([.. line]) / gap)); life.Move(piece, path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .7f)) / n, speed * (i % 2 == 0 ? 1 : .6f), new Color("5a4636").Lerp(new("2a2422"), Rand()), 0, 0, size * Rand(.8f, 1.15f)))], CityLife.Part.Always, 300); }
-    /// <summary>Vehicles that follow a closed line: "hover_car", "shuttle", "patrol_craft", "tram" and the like. Gap is the distance between them in meters.</summary>
+    /// <summary>
+    /// Vehicles that follow a closed line: "hover_car", "shuttle", "patrol_craft", "tram" and the like. Gap is the distance between them in meters.
+    /// Spread is how far each may keep from the line, to the side and in height. Boats only do so to the side, because they swim.
+    /// </summary>
     public void Lane(string piece, IReadOnlyList<Vector3> ring, float gap, float speed, float reach = 5000, float size = 1, float spread = 0, bool always = false)
     {
-        int path = life.Path(ring), n = Math.Max(1, (int)(Length([.. ring]) / gap)); life.Move(piece, path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .6f)) / n, speed, Pick(Paints), Rand(-spread, spread), Rand(-spread, spread), size, piece is "patrol_craft" || Rand() < .3f))], always ? CityLife.Part.Always : CityLife.Part.Traffic, reach);
+        bool swims = piece is "sail_barge" or "junk" or "river_barge" or "ferry"; int path = life.Path(ring), n = Math.Max(1, (int)(Length([.. ring]) / gap)); life.Move(piece, path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .6f)) / n, speed, Pick(Paints), Rand(-spread, spread), Rand(-spread, spread) * (swims ? 0 : 1), size, piece is "patrol_craft" || Rand() < .3f))], always ? CityLife.Part.Always : CityLife.Part.Traffic, reach);
     }
 
     // ------------------------------------------------------------ over the roofs, and at the machines

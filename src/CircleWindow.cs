@@ -54,7 +54,7 @@ public sealed class CircleWindow : GameWindow
             default:
                 var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.Serving(Office.Heir))).Where(x => x.Heir != null).ToList();
                 int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Balance.DuelChance(V.Me.Id, mine, x.Id, x.Heir!) >= .505) : 0;
-                return ($"{beaten} of {champions.Count}", "rivals beaten", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
+                return ($"{beaten} of {champions.Count}", "rivals are weaker", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class CircleWindow : GameWindow
         // Two lines of nearly the same length look better than a long one with a single word below it.
         int side = wide > room && !tight ? (int)Math.Max(0, (room - wide * .58f - 34) / 2) : 0; c.Add(Kit.Pad(side, 0, side, 0)).Add(l).Min(60, tight ? 62 : 44);
     }
-    void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.TraitText(p.Trait))).Min(60, room < 380 ? 44 : 23);
+    void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.Paced(Lore.TraitText(p.Trait), V.Pace))).Min(60, room < 380 ? 44 : 23);
 
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
     void Waiting(Container c, Person p)

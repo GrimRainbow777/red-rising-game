@@ -44,7 +44,7 @@ public partial class GameScreen : Control
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage { Retold = Match.Kept > 0 }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
+        Map = this.Add(new MapStage { Retold = Match.Kept > 0, Shelf = () => Folded }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet(); Hc.Warm();
         int foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);
@@ -60,7 +60,7 @@ public partial class GameScreen : Control
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
-        Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
+        layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
         if (Guide != null) this.Add(Guide); else if (Notes = Hints.Wanted(this)) this.Add(new Hints(this));
@@ -75,9 +75,12 @@ public partial class GameScreen : Control
     void Room()
     {
         float right = RightWidth + Edge * 2, top = Math.Max(PanelTop + 20, Get<HudGoal>().Low + 10), high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
-        Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
-        bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; if (panels.Count > 0 && layer.Visible) foreach (var p in panels) p.Refresh();
+        Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); Map.LowLeft = Edge + OrdersWidth; city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
+        bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; stale = true; Renew();
     }
+    /// <summary>The words of the panels are larger in a small window. Behind the HC or a film the panels are not built again before they come back.</summary>
+    void Renew() { if (!stale || !layer.Visible || panels.Count == 0) return; stale = false; foreach (var p in panels) p.Refresh(); }
+    bool stale;
 
     // ------------------------------------------------------------ down to a city and back
 
@@ -132,7 +135,8 @@ public partial class GameScreen : Control
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
-        Replay(V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
+        // The last turn of a match that went on without the player is not theirs to watch.
+        Replay(V.Over && !V.Me.Alive ? [] : V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
     }
     /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
     public void Replay(IReadOnlyList<Happening> what, Action then)
@@ -153,6 +157,12 @@ public partial class GameScreen : Control
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
         var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
+        // Whoever has lost everything first sees how, and only then how it ended without them.
+        if (Match.Fall is { } fall)
+        {
+            CloseModal(); (V, Selected) = (fall, -1); Orders.Clear(); Map.View = V; ShowMap(); var lost = new Queue<int>(before); Replay(V.Happenings, Down); return;
+            void Down() { if (lost.TryDequeue(out int f)) Dialogs.Fallen(this, f, Down, before.Count > 1, lost.Count == 0); else BeginTurn(Best(now, humans)); }
+        }
         if (now.Over) { BeginTurn(Best(now, humans)); return; }
         // Someone who falls hears of it, and never gets to see the screen of the next player.
         var fallen = new Queue<int>(before.Except(humans)); Next();
@@ -176,8 +186,11 @@ public partial class GameScreen : Control
         // No other panel cares which province is chosen, and a click must not cost more than it has to.
         ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
-    public string? Why(Order o) => Checker.Problem(V, Orders, o);
-    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
+    public string? Why(Order o) => Checker.Problem(V, Orders, o) ?? Checker.Signing(V, Orders, o);
+    /// <summary>Gives an order. Whoever accepts a truce takes back what was planned against that House, because those legions would only turn around on the way.</summary>
+    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); Refresh(); }
+    /// <summary>The planned orders that this one brings to nothing.</summary>
+    public List<Order> Ended(Order o) { List<Order> all = [.. Orders, o]; return o.Kind == OrderKind.Answer ? Orders.FindAll(x => Checker.Signing(V, all, x) != null) : []; }
     public void Cancel(Order o)
     {
         // Taking one order back can make a later one impossible, so check the rest again.

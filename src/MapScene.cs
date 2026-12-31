@@ -95,7 +95,7 @@ public partial class MapStage
             // It stays detailed for as long as it is large, unless another one needs its place.
             if (Unrolled < .02f && (Current != null || solar.Of(b).Close < .34f)) hold = Math.Max(0, hold - dt / .26f); if (hold == 0 && Current is { } next) Build(next);
         }
-        else if (Current is { } w) { Build(w); hold = Math.Min(1, hold + dt / .3f); }
+        else if (Current is { } w) { Build(w); if (hold > 0 || trip == null || solar.Of(w).Ahead == 1) hold = Math.Min(1, hold + dt / .3f); }   // a flight can begin right beside its goal
         PreloadNext(); Sight(); SetTurn();
 
         float close = built is { } k ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);
@@ -124,8 +124,8 @@ public partial class MapStage
     void MarkTargets()
     {
         Array.Clear(targets); if (View == null || showcase || !View.IsMine(Selected)) { fresh = true; return; }
-        // Asking for a single legion, with nothing else ordered but wars, tells whether the way itself is open.
-        var wars = Orders.Where(o => o.Kind == OrderKind.DeclareWar).ToList(); foreach (int j in View.Links(Selected)) if (Checker.Problem(View, wars, new Order(OrderKind.March) { From = Selected, Region = j, Amount = 1 }) == null) targets[j] = View.IsMine(j) ? 1 : 2;
+        // Asking for a single legion, with nothing else ordered but war and peace, tells whether the way itself is open.
+        var wars = Orders.Where(o => o.Kind is OrderKind.DeclareWar or OrderKind.Answer or OrderKind.PressClaim).ToList(); foreach (int j in View.Links(Selected)) if (new Order(OrderKind.March) { From = Selected, Region = j, Amount = 1 } is var o && Checker.Problem(View, wars, o) == null && Checker.Signing(View, wars, o) == null) targets[j] = View.IsMine(j) ? 1 : 2;
         fresh = true;
     }
     void ShowOwners(ShaderMaterial skin, float dt)
@@ -141,7 +141,7 @@ public partial class MapStage
         if (spreading >= 0)
         {
             // The new color runs outwards from the middle of the province, a little further than its border to reach the bands of its neighbors.
-            spread += dt / .75f; var at = Lore.Regions[spreading]; var u = Projection.Unit(MapGeo.Rad(at.Lat), MapGeo.Rad(at.Lon)); front = new(u.X, u.Y, u.Z, (1 - MathF.Pow(1 - Math.Min(spread, 1), 1.6f)) * spreadTo); skin.SetShaderParameter(Param.FrontAt, spreading); if (spread >= 1) { spreading = -1; turnover = 1; front.W = -1; }
+            spread += dt / .75f; var at = Lore.Regions[spreading]; var u = Projection.Unit(MapGeo.Rad(at.Lat), Meridian(at)); front = new(u.X, u.Y, u.Z, (1 - MathF.Pow(1 - Math.Min(spread, 1), 1.6f)) * spreadTo); skin.SetShaderParameter(Param.FrontAt, spreading); if (spread >= 1) { spreading = -1; turnover = 1; front.W = -1; }
         }
         else turnover = Math.Min(1, turnover + dt / .5f);
         skin.SetShaderParameter(Param.Turnover, turnover); skin.SetShaderParameter(Param.Front, front);
@@ -149,7 +149,7 @@ public partial class MapStage
     /// <summary>How far the land of a province reaches from its middle, in radians.</summary>
     float ReachOf(int region)
     {
-        if (ids == null) return 1; var r = Lore.Regions[region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); float least = 1; int tall = ids.Length / idsWide, step = Math.Max(1, idsWide / 256);
+        if (ids == null) return 1; var r = Lore.Regions[region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), Meridian(r)); float least = 1; int tall = ids.Length / idsWide, step = Math.Max(1, idsWide / 256);
         for (int y = step / 2; y < tall; y += step) for (int x = step / 2; x < idsWide; x += step) if (ids[y * idsWide + x] == region) least = Math.Min(least, u.Dot(Projection.Unit(Math.PI * (.5 - (double)y / tall), Math.Tau * ((double)x / idsWide - .5))));
         return MathF.Acos(Math.Clamp(least, -1, 1));
     }
@@ -190,15 +190,17 @@ public partial class MapStage
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Belt ? [(Lore.Hildas, .240f, -.120f, .185f), (Lore.Ceres, -.250f, .085f, .185f)] : w == World.Jupiter
             ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.305f, .250f, .080f), (Lore.Europa, -.02f, .262f, .066f), (Lore.Callisto, .345f, .245f, .080f)]
-            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .200f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
+            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .245f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
         if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.13f * H); p.R = .305f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
         int[] row = w == World.Belt ? [Lore.Ceres, Lore.Hildas] : w == World.Jupiter ? [Lore.Io, Lore.Europa, GanymedeMoon, Lore.Callisto] : [Lore.Enceladus, Lore.Titan, Lore.Iapetus]; float step = W / (row.Length + 1.35f), size2 = Math.Min(step * (w == World.Jupiter ? .225f : .27f), H * .13f); if (w == World.Belt) size2 *= .72f;
         p.Map = mid + new Vector2(-W / 2 + step * .20f, -H * .03f); p.Wide = Math.Min(step * .62f, H * .34f) * MathF.Tau;
+        // A moon in the lower left corner stays beside the list of orders, with all of its name.
+        float corner = LowLeft > 0 ? c.Position.X + LowLeft - clear.Position.X + 60 : 0;
         for (int i = 0; i < here.Length; i++)
         {
-            var a = at.First(x => x.Id == here[i]); spotsGlobe[i] = new(mid.X + a.X * W * (spare > 1.3f ? 1.3f / spare + .12f : 1), mid.Y + a.Y * H, a.R * S);
+            var a = at.First(x => x.Id == here[i]); float x = mid.X + a.X * W * (spare > 1.3f ? 1.3f / spare + .12f : 1); spotsGlobe[i] = new(a.Y > .15f ? Math.Max(x, corner) : x, mid.Y + a.Y * H, a.R * S);
             int k = Array.IndexOf(row, here[i] == Dockyards ? GanymedeMoon : here[i]); spotsMap[i] = new(mid.X - W / 2 + step * (k + 1.32f), mid.Y - H * .03f, size2);
         }
         return p;
@@ -227,7 +229,7 @@ public partial class MapStage
             if (sel != null)
             {
                 // The grid stands on its point, like the marks, and its dots are always about seven pixels apart.
-                double la = MapGeo.Rad(sel.Lat), lo = MapGeo.Rad(sel.Lon); Vector3 east = new((float)Math.Cos(lo), 0, (float)-Math.Sin(lo)), north = new((float)(-Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(la) * Math.Cos(lo))), a = (east + north).Normalized();
+                double la = MapGeo.Rad(sel.Lat), lo = Meridian(sel); Vector3 east = new((float)Math.Cos(lo), 0, (float)-Math.Sin(lo)), north = new((float)(-Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(la) * Math.Cos(lo))), a = (east + north).Normalized();
                 body.Skin.SetShaderParameter(Param.GridA, new Vector4(a.X, a.Y, a.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 7))))); body.Skin.SetShaderParameter(Param.GridB, (north - east).Normalized());
             }
         }

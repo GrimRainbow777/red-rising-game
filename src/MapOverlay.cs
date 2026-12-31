@@ -35,7 +35,7 @@ public partial class MapStage
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
         foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
         var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
-        Dodge(dt); bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
+        Dodge(dt); Air(dt); bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
         bool still = view == lastView && !popping; if (!still || !resting) dirty = true; resting = still; lastView = view; Layer.Pixel = 1 / Math.Max(GetScreenTransform().Scale.X, .1f); brief = Layer.Pixel > 1.3f;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
@@ -60,6 +60,11 @@ public partial class MapStage
         return vis > 0;
     }
 
+    /// <summary>
+    /// The longitude at which the mark of a province stands, in radians. Its latitude is always that of Lore.Regions.
+    /// The ice of Mars runs along the whole foot of the flat map. There its mark slides east, to where the land above it is empty, and not between Attica, Argyre and Hellas, which need all the room for themselves.
+    /// </summary>
+    double Meridian(RegionInfo r) => MapGeo.Rad(r.Lon + (r.Id == Lore.SouthernIce ? 86 * MapGeo.Ease(Unrolled) : 0));
     void PlaceMarks()
     {
         snug = 1 - .11f * (surface ? MapGeo.Ease(Unrolled) : 0); markPool.AddRange(marks); marks.Clear(); if (built is not { } w || showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length;
@@ -74,7 +79,7 @@ public partial class MapStage
                 // Where a note covers its place below the moon, it stands beside it.
                 else if (asideOn > 0 && i != Dockyards && Boxes(m) is var (badge, words) && badge.Merge(words).Intersects(asideFull)) m.At = m.At.Lerp(s.At + new Vector2(under + m.Side + 4, -8), MapGeo.Ease(asideOn));
             }
-            else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
+            else { Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
         }
         // The mark of the Dockyards goes above their ring, because the one of Ganymede is below it. It stands a little to the left, where the ring falls away and leaves room for the words.
@@ -84,15 +89,15 @@ public partial class MapStage
         }
         // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
         MoorBoxes(); bool flat = surface && Unrolled > 0; float frame = flat ? MapGeo.Smooth(.6f, 1, Unrolled) : 0; var edge = flat ? FlatBox.Grow(-6) : default;
-        float far = 72 + 58 * MapGeo.Ease(asideOn);
+        float far = 72 + 58 * MapGeo.Ease(asideOn), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
         for (int round = 0; round < 16; round++)
         {
-            foreach (var m in marks) if (!m.Fixed) foreach (var box in moorings) { var (badge, words) = Boxes(m); m.At += Apart(badge.Merge(words), box) * (m.Vis * .6f); }
+            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); m.At += (Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i])) * (m.Vis * .6f); }
             for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
             {
                 // The triangle of one may stand beside the words of the other, so all four pairs of boxes count, and the one that covers the most decides.
                 Mark a = marks[i], b = marks[j]; if (a.Fixed && b.Fixed || Math.Abs(a.At.X - b.At.X) > a.Half + b.Half || Math.Abs(a.At.Y - b.At.Y) > 145) continue; var (a1, a2) = Boxes(a); var (b1, b2) = Boxes(b); Vector2 push = default; float most = 0;
-                void Try(Rect2 x, Rect2 y) { float area = x.Intersection(y).Area; if (area > most) { most = area; push = Apart(x, y); } } Try(a1, b1); Try(a1, b2); Try(a2, b1); Try(a2, b2); if (most == 0) continue;
+                void Try(Rect2 x, Rect2 y) { float area = x.Grow(gap - 2).Intersection(y).Area; if (area > most) { most = area; push = Apart(x, y); } } Try(a1, b1); Try(a1, b2); Try(a2, b1); Try(a2, b2); if (most == 0) continue;
                 float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f, soft = Math.Min(a.Vis, b.Vis) * .8f; a.At += push * (share * soft); b.At -= push * ((1 - share) * soft);
             }
             // It does not go far from its land, a little further to get out from under a note, and on the flat map it stays inside the frame, also at the poles.
@@ -102,10 +107,13 @@ public partial class MapStage
                 float need = m.Spot.Y + m.Low * Size01(m) - room.End.Y - 4; if (need > 0) m.At.Y = Math.Min(m.At.Y, m.Spot.Y - need * MapGeo.Smooth(64, 40, need) * MapGeo.Smooth(.3f, 0, Unrolled));
                 m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); var low = edge.Position + new Vector2(m.Half, m.Top) * k; m.At = m.At.Lerp(m.At.Clamp(low, low.Max(edge.End - new Vector2(m.Half, m.Low) * k)), frame); }   // a map that the camera leaves gets smaller than a mark
         }
+        foreach (var m in marks) m.Hid = Covered(m);
+        // Between two fleets of the column there is no room above or below, so a mark can only get out to the side of the land.
+        bool Inland(int i, float y) => i >= column && !(i == column && y < moorings[i].GetCenter().Y) && !(i == moorings.Count - 1 && y > moorings[i].GetCenter().Y);
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
-        static Vector2 Apart(Rect2 a, Rect2 b)
+        Vector2 Apart(Rect2 a, Rect2 b)
         {
-            var over = a.Grow(2).Intersection(b); if (over.Area <= 0) return default; Vector2 from = a.GetCenter(), to = b.GetCenter(); return over.Size.X < over.Size.Y * 1.2f ? new(from.X < to.X ? -over.Size.X : over.Size.X, 0) : new(0, from.Y < to.Y ? -over.Size.Y : over.Size.Y);
+            var over = a.Grow(gap).Intersection(b); if (over.Area <= 0) return default; Vector2 from = a.GetCenter(), to = b.GetCenter(); return over.Size.X < over.Size.Y * 1.2f ? new(from.X < to.X ? -over.Size.X : over.Size.X, 0) : new(0, from.Y < to.Y ? -over.Size.Y : over.Size.Y);
         }
     }
     // ------------------------------------------------------------ chips to other worlds
@@ -127,7 +135,7 @@ public partial class MapStage
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
             if (n == 0) continue; float total = -8, widest = 0; for (int i = 0; i < n; i++) { float w = ChipWide(to[i]); total += w + 8; widest = Math.Max(widest, w); }
-            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
+            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - (region == Selected && act == null ? Math.Max(m.Top, RingSize + 3) : m.Top), sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
@@ -143,7 +151,13 @@ public partial class MapStage
             void Lay(int way, ReadOnlySpan<int> worlds)
             {
                 row.Clear(); way = Side(way);
-                if (way < 2) { float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return; }
+                if (way < 2)
+                {
+                    // What a row would only touch at one end, like the words of the next mark, it makes room for.
+                    float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)), aside = 0; var strip = new Rect2(x, way == 0 ? low : high - ChipHigh, total, ChipHigh).Grow(4);
+                    foreach (var t in taken) if (strip.Intersection(t) is { Area: > 0 } o && o.Size.X < total / 4) aside = t.GetCenter().X < strip.GetCenter().X ? Math.Max(aside, o.Size.X) : Math.Min(aside, -o.Size.X);
+                    x = Math.Clamp(x + aside, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return;
+                }
                 float tall = worlds.Length * (ChipHigh + 6) - 6; bool east = way % 2 == 0; var mid = way < 4 ? m.At + new Vector2(0, sat == null ? -6 : 8) : way < 6 && sat != null ? sat.At : m.At + new Vector2(0, 48); float gap = way is 4 or 5 && sat != null ? ring + 10 : out1, y = mid.Y - tall / 2;
                 foreach (int w in worlds) { row.Add(new Rect2(east ? mid.X + gap : mid.X - gap - ChipWide(w), y, ChipWide(w), ChipHigh)); y += ChipHigh + 6; }
             }
@@ -209,10 +223,10 @@ public partial class MapStage
         var a = Lore.Regions[from]; var b = Lore.Regions[to]; var ma = MarkOf(from); var mb = MarkOf(to); bool nested = from is Dockyards or GanymedeMoon && to is Dockyards or GanymedeMoon; gapA = gapB = 26;
         if (!a.Satellite && !b.Satellite)
         {
-            float far = MathF.Acos(Math.Clamp(Projection.Unit(MapGeo.Rad(a.Lat), MapGeo.Rad(a.Lon)).Dot(Projection.Unit(MapGeo.Rad(b.Lat), MapGeo.Rad(b.Lon))), -1, 1)); Vector2 sa = ma != null ? ma.At - ma.Spot : default, sb = mb != null ? mb.At - mb.Spot : default;
+            float far = MathF.Acos(Math.Clamp(Projection.Unit(MapGeo.Rad(a.Lat), Meridian(a)).Dot(Projection.Unit(MapGeo.Rad(b.Lat), Meridian(b))), -1, 1)); Vector2 sa = ma != null ? ma.At - ma.Spot : default, sb = mb != null ? mb.At - mb.Spot : default;
             for (int i = 0; i < n; i++)
             {
-                float t = i / (n - 1f); MapGeo.Along(MapGeo.Rad(a.Lat), MapGeo.Rad(a.Lon), MapGeo.Rad(b.Lat), MapGeo.Rad(b.Lon), t, turn.Bend, out var la, out var lo);
+                float t = i / (n - 1f); MapGeo.Along(MapGeo.Rad(a.Lat), Meridian(a), MapGeo.Rad(b.Lat), Meridian(b), t, turn.Bend, out var la, out var lo);
                 Project(la, lo, high * far * 4 * t * (1 - t) + .004, out way[i], out fade[i]); way[i] += sa.Lerp(sb, t);
             }
         }
@@ -221,7 +235,7 @@ public partial class MapStage
             // Lanes end at the ring around a moon or station. Ganymede sits inside its Dockyards, so its lanes end at its marker, below both.
             Vector2 End(RegionInfo r, Mark? m, ref float gap, out float vis)
             {
-                if (m == null) { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var p, out vis); return p; }
+                if (m == null) { Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out var p, out vis); return p; }
                 vis = m.Vis; if (!m.Fixed || m.Region == GanymedeMoon || nested) return m.At; foreach (var s in sats) if (s.Region == m.Region) gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 7; return m.Spot;
             }
             var p0 = End(a, ma, ref gapA, out var va); var p1 = End(b, mb, ref gapB, out var vb); if (va <= 0 || vb <= 0) return 0; bulge += .10f;
@@ -286,7 +300,7 @@ public partial class MapStage
             return;
         }
         if (built is not { } w) return;
-        foreach (var m in marks) if (!m.Fixed && m.At.DistanceTo(m.Spot) > 24) l.Stroke(m.Spot, m.At, White.Alpha(.85f * m.Vis));
+        foreach (var m in marks) if (!m.Fixed && m.At.DistanceTo(m.Spot) > 24) l.Stroke(m.Spot, m.At, White.Alpha(.85f * m.Vis * (1 - m.Hid)));
         // The words of the Dockyards stand away from their ring, so a line leads there.
         if (MarkOf(Dockyards) is { Vis: > .1f } yard && sats.Find(s => s.Region == Dockyards) is { } ring && Boxes(yard).Words is var said && ring.At.X > said.End.X)
         {
@@ -302,12 +316,12 @@ public partial class MapStage
         }
         Mark? done = null; foreach (var c in chips) if (!c.Mark.Fixed && c.Mark != done)
         {
-            done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); var d = to - c.Mark.At; var (badge, words) = Boxes(c.Mark); float from = 0; while (from < 1 && (badge.HasPoint(c.Mark.At + d * from) || words.HasPoint(c.Mark.At + d * from))) from += .03f; if (from < 1) l.Stroke(c.Mark.At + d * from, to, White.Alpha(.6f * c.Mark.Vis));
+            done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); var d = to - c.Mark.At; var (badge, words) = Boxes(c.Mark); float from = 0; while (from < 1 && (badge.HasPoint(c.Mark.At + d * from) || words.HasPoint(c.Mark.At + d * from))) from += .03f; if (from < 1) l.Stroke(c.Mark.At + d * from, to, White.Alpha(.6f * c.Mark.Vis * posted * (1 - c.Mark.Hid)));
         }
         // An order that follows a road takes its place, so that two lines never run beside each other.
         bool Marched(int a, int b) { foreach (var o in Orders) if (o.Kind == OrderKind.March && (o.From == a && o.Region == b || o.From == b && o.Region == a) && act == null) return true; return false; }
         // A road that passes another province goes out behind its words, or neither could be read.
-        float Open(Vector2 p, int from, int to) { float seen = 1; foreach (var m in marks) if (m.Region != from && m.Region != to && m.Vis > .2f) { var (badge, words) = Boxes(m); if (words.Grow(5).HasPoint(p) || badge.HasPoint(p)) seen = Math.Min(seen, 1 - m.Vis); } return seen; }
+        float Open(Vector2 p, int from, int to) { float seen = 1; foreach (var m in marks) if (m.Region != from && m.Region != to && m.Vis > .2f) { var (badge, words) = Boxes(m); if (words.Grow(5).HasPoint(p) || badge.HasPoint(p)) seen = Math.Min(seen, 1 - m.Vis * (1 - m.Hid)); } return seen; }
     }
     IEnumerable<(World A, World B)> Lanes() { foreach (var a in Lore.Worlds) foreach (var b in Lore.Worlds) if (a.Id < b.Id && Open(a.Id) && Open(b.Id) && Lore.Lane(a.Id, b.Id)) yield return (a.Id, b.Id); }
     readonly Dictionary<(World, World), float> bows = []; static readonly float[] bends = [.16f, -.16f, .28f, -.28f, .05f, .42f, -.42f];
@@ -413,7 +427,7 @@ public partial class MapStage
     /// <summary>The direction on the screen in which the way to a province behind the planet begins.</summary>
     Vector2 Toward(Mark from, int to)
     {
-        var a = Lore.Regions[from.Region]; var b = Lore.Regions[to]; double la = MapGeo.Rad(b.Lat), lo = MapGeo.Rad(b.Lon); if (!a.Satellite && !b.Satellite) MapGeo.Along(MapGeo.Rad(a.Lat), MapGeo.Rad(a.Lon), la, lo, .15f, turn.Bend, out la, out lo);
+        var a = Lore.Regions[from.Region]; var b = Lore.Regions[to]; double la = MapGeo.Rad(b.Lat), lo = Meridian(b); if (!a.Satellite && !b.Satellite) MapGeo.Along(MapGeo.Rad(a.Lat), Meridian(a), la, lo, .15f, turn.Bend, out la, out lo);
         Project(la, lo, 0, out var p, out _); return p - from.Spot;
     }
     /// <summary>A free spot around a marker or station where an arrow to a place out of sight can end: in the direction of away if possible (firm says how much that matters), inside the free part of the screen, and not on top of anything.</summary>
@@ -432,7 +446,7 @@ public partial class MapStage
     void Rain(Layer l, Order o)
     {
         var m = MarkOf(o.Region); if (m == null || m.Vis < .05f) return; var info = Lore.Regions[o.Region]; var hit = m.At; float squash = 1; Vector2 ax = new(86, 0), ay = new(0, 86);
-        if (!info.Satellite) { turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out _, out var up); squash = Math.Max(up.Z, .3f); var lean = new Vector2(up.X, -up.Y); lean = lean.Length() < .05f ? Vector2.Down : lean.Normalized(); ay = lean * 86 * squash; ax = new Vector2(-lean.Y, lean.X) * 86; }
+        if (!info.Satellite) { turn.Place(MapGeo.Rad(info.Lat), Meridian(info), 0, out _, out var up); squash = Math.Max(up.Z, .3f); var lean = new Vector2(up.X, -up.Y); lean = lean.Length() < .05f ? Vector2.Down : lean.Normalized(); ay = lean * 86 * squash; ax = new Vector2(-lean.Y, lean.X) * 86; }
         l.Quad(hit, ax, ay, new Color(.75f, 0, 0, m.Vis)); Sail([hit + new Vector2(-74, -292)], o.Amount, true);
         for (int s = 0; s < 5; s++)
         {

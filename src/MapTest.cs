@@ -10,6 +10,8 @@ public partial class MapStage
 
     /// <summary>What the map shows, in one line for the test log.</summary>
     public string State4Test => $"at {Current?.ToString() ?? "the Sun"}, {(Flat ? "flat" : "globe")}, {(Playing ? "playing" : "idle")}{(Flying ? ", flying" : "")}, {was.Count} old owners, zoom {ZoomTo:0.00}";
+    /// <summary>Which reel of a film runs, and how far it is.</summary>
+    public string Reel4Test => Running is { } r ? $"reel {reel} at {frame.At:0.0} s" : act is { Film: true } f ? $"{actTime - Lead:0.0} s from its film" : act != null ? $"{act.What.Kind} on the map" : "no film";
     /// <summary>Projects every province to the screen and picks it again, on the globe from all sides and on the flat map.</summary>
     public string PickTest()
     {
@@ -19,9 +21,9 @@ public partial class MapStage
             if (Unrolled < 1) turn = new Projection { Bend = turn.Bend, Lon = lo, Lat = la, Tall = turn.Tall };
             foreach (var r in Lore.Regions.Where(r => r.World == w && !r.Satellite))
             {
-                Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var at, out var vis); if (vis < .05f) continue;
+                Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out var at, out var vis); if (vis < .05f) continue;
                 if (!PointAt(at, out var a, out var b)) { bad++; wrong += r.Name + " missed; "; continue; }
-                worst = Math.Max(worst, Math.Max(Math.Abs(a - MapGeo.Rad(r.Lat)), Math.Abs(Projection.Wrap(b - MapGeo.Rad(r.Lon))))); if (Ground(a, b) == r.Id) good++; else { bad++; wrong += $"{r.Name} gave {Ground(a, b)}; "; }
+                worst = Math.Max(worst, Math.Max(Math.Abs(a - MapGeo.Rad(r.Lat)), Math.Abs(Projection.Wrap(b - Meridian(r))))); if (Ground(a, b) == r.Id) good++; else { bad++; wrong += $"{r.Name} gave {Ground(a, b)}; "; }
             }
         }
         turn = keep; PlaceMarks(); int hits = 0, all = 0;

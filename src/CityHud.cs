@@ -44,8 +44,8 @@ public partial class CityHud : Control
             bool first = i == 0; var (icon, name, text, fact, works) = s.Zone switch
             {
                 _ when s.Name != "" => ("", s.Name, s.Text, "", -1),
-                Zone.Mine => ("mine", plan.Look.Under ? "Mine shafts" : "Mines", "Reds dig for helium-3 here.", $"{Built(r.Mines, "mine", "mines")} Each one gives {Balance.MineText(id)} more a turn, before bonuses.", r.Mines),
-                Zone.Market => ("market", "Market", "Coppers count the money.", $"{Built(r.Markets, "market", "markets")} Each one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses.", r.Markets),
+                Zone.Mine => ("mine", plan.Look.Under ? "Mine shafts" : "Mines", "Reds dig for helium-3 here.", $"{Built(r.Mines, "mine", "mines")} Each one gives {Balance.MineText(id, v.Pace)} more a turn, before bonuses.", r.Mines),
+                Zone.Market => ("market", "Market", "Coppers count the money.", $"{Built(r.Markets, "market", "markets")} Each one earns {Balance.MarketYield * v.Pace:0.#} more credits a turn, before bonuses.", r.Markets),
                 Zone.Barracks => ("legion", "Barracks", r.Troops is not int t ? "Nobody can say how many legions stand here." : t == 0 ? "The yard is empty. No legion guards this province." : $"{WindowParts.Count(t, "legion", "legions")} of Grays, ready to defend {land}.", r.Troops == null ? "Send informants to find out." : "", -1),
                 Zone.Port => id == Lore.Africa && s.Height > 100 ? ("", "The launch tower", "It takes all morning to lift one ship out of the air of Earth, so most cargo goes by way of Luna.", "", -1) : (first ? "port" : "", plan.Look.Site == Site.Deck ? "Docks" : "Port", "Shuttles carry goods and legions up to the fleet. Blues fly them.", "", -1),
                 Zone.Palace => (id == v.Throne ? "citadel" : "", id == Lore.Citadel ? "The Citadel" : id == Lore.Agea ? "The ArchGovernor's palace" : "Palace", id == v.Throne ? GameScreen.Upper($"{v.Prize} can be claimed from here.") : "The Golds who rule this province live and judge here.", "", -1),
@@ -237,7 +237,7 @@ public partial class CityHud : Control
         }
         else
         {
-            var (works, icon, name, have, effect) = m.Zone switch { Zone.Mine => (Works.Mines, "mine", "Build a mine", r.Mines, $"+{Balance.MineText(region)} each turn, before bonuses"), Zone.Market => (Works.Markets, "market", "Build a market", r.Markets, $"+{Balance.MarketYield:0.#} credits each turn, before bonuses"), _ => (Works.Forts, "fort", "Build a fort", r.Forts, $"Defenders fight {Balance.FortBonus * 100:0}% better") };
+            var (works, icon, name, have, effect) = m.Zone switch { Zone.Mine => (Works.Mines, "mine", "Build a mine", r.Mines, $"+{Balance.MineText(region, game.V.Pace)} each turn, before bonuses"), Zone.Market => (Works.Markets, "market", "Build a market", r.Markets, $"+{Balance.MarketYield * game.V.Pace:0.#} credits each turn, before bonuses"), _ => (Works.Forts, "fort", "Build a fort", r.Forts, $"Defenders fight {Balance.FortBonus * 100:0}% better") };
             Row(icon, name, effect, new Order(OrderKind.Build) { Region = region, Works = works }, $"It stands after this turn's battles. A province has room for {Balance.MaxWorks}, and this one has {have}.");
         }
         void Row(string icon, string name, string effect, Order o, string tip) => col.Add(game.Order(icon, name, effect, o, tip));
@@ -257,7 +257,7 @@ public partial class CityHud : Control
     void Pin(Mark m, Vector2 at, float a, bool lit)
     {
         float s = lit ? 18 : 16; Color White(float k) => new(1, 1, 1, k * a); float pole = s + 17 + lifts.GetValueOrDefault(m); this.Thread(at + new Vector2(0, s), at + new Vector2(0, pole), White(.9f)); DrawCircle(at + new Vector2(0, pole + 1), 3.4f, new(0, 0, 0, .5f * a), true, -1, true); DrawCircle(at + new Vector2(0, pole + 1), 2.1f, White(1), true, -1, true);
-        var box = new Rect2(at - new Vector2(s, s), new(2 * s, 2 * s)); DrawRect(box.Grow(1), new(0, 0, 0, .35f * a)); DrawRect(box, lit ? new(Ui.Silver, a) : new(.045f, .048f, .056f, .88f * a)); if (!lit) DrawRect(box.Grow(-.5f), White(m.Orders ? .62f : .34f), false, 1);
+        var box = new Rect2(at - new Vector2(s, s), new(2 * s, 2 * s)); DrawRect(box.Grow(1), new(0, 0, 0, .35f * a)); DrawRect(box, lit ? new(Ui.Silver, a) : new(.045f, .048f, .056f, .88f * a)); if (!lit) DrawRect(box.Grow(-.5f), White(m.Orders ? .62f : .34f), false, Ui.Hair);
         if (m.Orders) DrawRect(new(at.X - s, at.Y + s - 3, 2 * s, 3), new(Ui.Accent, a)); float k = lit ? 25 : 22; DrawTextureRect(Ui.Icon(m.Icon), new Rect2(at - new Vector2(k, k + (m.Orders ? 2 : 0)) / 2, new(k, k)), false, lit ? new(Ui.Onyx, a) : White(1));
         // The name lies on a strip of the same plate, which fades out behind it. At the edge of the picture it stands on the left. Three pieces of a line count the works, as they do on the panel of the province.
         bool left = Turned(m, at); float side = left ? -1 : 1, near = at.X + side * s, end = at.X + side * m.Reach, soft = end + side * 22; var dark = new Color(.045f, .048f, .056f, .80f * a); var none = dark with { A = 0 }; DrawRect(new Rect2(near, at.Y - 16, end - near, 32).Abs(), dark); DrawPolygon([new(end, at.Y - 16), new(soft, at.Y - 16), new(soft, at.Y + 16), new(end, at.Y + 16)], [dark, none, none, dark]);

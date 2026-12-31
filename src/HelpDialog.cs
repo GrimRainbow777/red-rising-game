@@ -21,29 +21,29 @@ public static partial class HelpDialog
         var v = g.V; var me = Lore.Of(v.Me.Id); int home = v.Mine.First().Id; bool wide = v.Regions.Count > Lore.Citadel;
         Step[] steps =
         [
-            new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
+            new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead, and Agea, the capital, has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
                 () => Kit.Badge(v.Me.Id, 150), $"place_{home}", "place", Channel.Society, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "good", "Your strength", me.Strength, Ui.Good); Tile(r, "bad", "Your burden", me.Problem, Ui.Warn); Tile(r, "land", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
+                    var r = c.Add(Tiles()); Tile(r, "good", "Your strength", Lore.Paced(me.Strength, v.Pace), Ui.Good); Tile(r, "bad", "Your burden", me.Problem, Ui.Warn); Tile(r, "land", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
                 }),
             new("What you want", GameScreen.Upper(v.Prize), $"Meet these four conditions, then claim it in front of everyone and hold on for {v.ClaimHold} turns. If nobody has won by the end of turn {v.Turns}, the strongest House takes the prize.", () => Sign("claim"), $"place_{v.Throne}", "place", Channel.Society, c => Conditions(c, v)),
             new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Sign("command"), "legions_1", "legions", Channel.Society, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "land", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color in the pyramid", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "The map and the HC show what happened. The match saves itself.");
+                    var r = c.Add(Tiles()); Tile(r, "land", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color in the pyramid", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "The map and the news on the HC show what happened. The match saves itself.");
                 }),
-            new("Your people", "Fear and loyalty", "A Color works for you while it is loyal, afraid, or enough of both. Fear is quick and costs no credits, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), "mine_1", "mine", Channel.Society, c =>
+            new("Your people", "Fear and loyalty", "Everyone is born into a Color, and every Color has its work. It obeys while it is loyal, afraid, or enough of both. Fear is quick, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), "mine_1", "mine", Channel.Society, c =>
                 {
                     var r = c.Add(Tiles()); People(r, v, Caste.Red); People(r, v, Caste.Gold);
                 }),
             new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Sign("rising", Blood), "pirate", "pirate", Channel.Net, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "It works where rebels are many. Where they are few, it makes more of them.", Rebel);
+                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "A crackdown works where rebels are many. Where they are few, it makes more of them.", Rebel);
                 }),
         ];
         // The film goes on while the pages turn, so only the words are made again.
         g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var sky = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet(); var film = sky.Add(new Reel()); foreach (var s in steps) Footage.Take(s.Film);
         // The words cover the lower half of the window, so the picture moves up until its middle stands above them.
-        (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Night, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
         void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
         void Write()
@@ -61,6 +61,9 @@ public static partial class HelpDialog
         Write(); page.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Enter or Key.KpEnter or Key.Space or Key.Right) Go(at + 1); else if (k == Key.Left) Go(at - 1); else return false; return true; }));
     }
     static StyleBoxFlat Plate(Color c, int wide, int high) { var s = Ui.Box(c); s.ContentMarginLeft = s.ContentMarginRight = wide; s.ContentMarginTop = s.ContentMarginBottom = high; return s; }
+    static GradientTexture2D? night;
+    /// <summary>The picture of the introduction ends inside the window, so it has to be quite black before its lower edge.</summary>
+    static Texture2D Night => night ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .22f), new(0, 0, 0, .72f), new(0, 0, 0, .96f), Godot.Colors.Black], Offsets = [0, .34f, .68f, .88f, .98f] } };
     /// <summary>A film that rolls by itself, and keeps its pictures in memory only while somebody can see it.</summary>
     sealed partial class Reel : HcFilm
     {
@@ -181,14 +184,14 @@ public static partial class HelpDialog
         var foe = v.Rivals.FirstOrDefault(r => r.Alive)?.Id ?? v.Rivals[0].Id;
         Mark(MapStage.Legend.House, me, "Your province", "Every House has its color. The number counts the legions."); Mark(MapStage.Legend.Forts, foe, "Forts", "The wall behind the triangle has one tower for each fort."); Mark(MapStage.Legend.Seat, foe, "The seat", $"Wings stand beside {Seat(v)}, which everybody wants.");
         Mark(MapStage.Legend.Minor, me, "A minor House", "It plays for nothing but its land. Win it or take it."); Mark(MapStage.Legend.Rebels, me, "The Rising", "Land that the rebels have taken."); Mark(MapStage.Legend.Unrest, me, "Trouble", "Nobody works in a strike. The red bar shows how strong the Rising is there.");
-        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your own land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
+        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
         Part(c, "Around the map", "map"); var f = Facts(c);
         Fact(f, "credits", "What you own", "The numbers at the top show your stores, and beside each what the next turn brings. Point at one to see where it comes from.");
         Fact(f, "endturn", "The turn", "Its number stands in the pyramid at the top. The bars beside it fill up while the match runs out.");
         Fact(f, "claim", "The way to the seat", "The line below the pyramid lists the four conditions of a claim, and which of them you meet.");
         Fact(f, "loyalty", "The Colors", "The pyramid at the left is your House. A loyal Color shines, one that slows down has a crack, and one on strike breaks apart. Click a Color to favor or to frighten it.");
         Fact(f, "land", "Your provinces", "The panel at the right begins with those that need you. Pick a province, and it shows everything you can do there.");
-        Fact(f, "command", "Your orders", "At the bottom left stands what you have planned, and how many commands are left. Take an order back with its cross.");
+        Fact(f, "command", "Your orders", "At the bottom left stands what you have planned, and how many commands are left. Take an order back with its arrow.");
         Fact(f, "solar", v.Worlds.Count() > 1 ? "The worlds" : "Mars", (v.Worlds.Count() > 1 ? "The strip at the bottom flies you to any world. Below each you see who holds how much of it." : "The strip at the bottom shows every province in the color of its master.") + " Beside it you change between the globe and the flat map.");
         Fact(f, "hc", "The HC", "The small screen shows the latest story. Click it to watch.");
     }
@@ -258,7 +261,7 @@ public static partial class HelpDialog
         Fact(f, "screens_bend", "Bend this turn's story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
         Fact(f, "screens_black", "Black out the screens", $"Every screen in your lands goes dark. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you.", Rebel);
     }
-    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their lowColors to turn on their masters, which works best where they are miserable, and always offends your Golds.";
+    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask the Reds and Blues on board to turn on their masters, which works best where they are miserable, and always offends your Golds.";
     static void War(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "Every attack shows the chance to win before you order it. What it does not show is what the war will cost at home.");
@@ -278,7 +281,7 @@ public static partial class HelpDialog
         Fact(f, "guest", "Guests", $"One of your circle can live with a rival as a pledge. Such a truce holds for {Balance.GuestTruce(v.Turns, HouseId.Bellona)} turns, and breaking it costs far more. Your guest's office stands empty, and a guest may slip away.");
         if (v.Me.Id == HouseId.Raa || v.Rivals.Any(r => r.Id == HouseId.Raa)) Fact(f, "standing", "The manners of House Raa", $"The dragons of the Rim waste nothing. Triumphs and galas bring them no standing, and their legions cost {Percent(1 - Balance.Thrift(HouseId.Raa))} less pay. A guest is sacred to them. If they break their own word, it costs them {Balance.BreakShame(HouseId.Raa, false):0} standing instead of {Balance.BreakShame(HouseId.Bellona, false):0}. Whoever breaks a truce with them never gets another one.", Ui.Ink(HouseId.Raa));
         Fact(f, "warband", "Obsidians", $"Whoever holds the Southern Ice can raise up to {Balance.MostBands} war bands there. Each makes all troops of the House {Percent(Balance.BandStrength)} stronger, for as long as the clans believe that Golds are gods.");
-        if (!v.TruthTold) Fact(f, "truth", "The truth on the ice", $"Their own master can take off the helmet. The bands then follow by choice and fight better, but the Golds of that House lose {Balance.TruthOwnGold:0} loyalty. A stranger needs informants there{(v.IsMine(Lore.SouthernIce) ? "" : " and " + Money(v, new Order(OrderKind.Truth) { Region = Lore.SouthernIce }))}. If the clans believe it, they leave their master. They follow whoever told them if that House has at least {Balance.TruthTrust:0} Red loyalty, and otherwise they join the Rising.");
+        if (!v.TruthTold) Fact(f, "truth", "The truth on the ice", $"Their own master can take off the helmet and show them a human face. The bands then follow by choice and fight better, but the Golds of that House lose {Balance.TruthOwnGold:0} loyalty. A stranger needs informants there{(v.IsMine(Lore.SouthernIce) ? "" : " and " + Money(v, new Order(OrderKind.Truth) { Region = Lore.SouthernIce }))}. If the clans believe it, they leave their master. They follow whoever told them if that House has at least {Balance.TruthTrust:0} Red loyalty, and otherwise they join the Rising.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
     {
@@ -306,7 +309,7 @@ public static partial class HelpDialog
         foreach (var w in worlds)
         {
             var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add<Control>(w is World.Belt or World.Saturn ? new WorldIcon(w, w == World.Belt ? 62 : 36).Min(68, 68) : new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
-            var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(info.BonusText, Ui.Text));
+            var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(Lore.Paced(info.BonusText, v.Pace), Ui.Text));
             var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).InText).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
         }
         if (worlds.Count == 1)
@@ -314,19 +317,19 @@ public static partial class HelpDialog
             // One world has room for all its provinces: what they are, who holds them, and where their roads lead.
             Part(c, "Its provinces", "land"); var land = Facts(c); string Holder(int region) => v.Regions[region].Owner is var owner && owner == v.Seat ? "you" : owner switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => g.HouseName(owner) };
             foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, r.Owner == Region.Minor ? Ui.Holder(r.Id) : info.Satellite ? "station" : "land", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
-            Part(c, "The road to Luna", "dock"); Docks(Facts(c)); return;
+            Part(c, "The road to Luna", "dock"); Docks(v, Facts(c)); return;
         }
         Part(c, "Fleet lanes", "lane"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "lane", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.FlightShare(v.Me, Lore.Regions[hop.Id].World, Lore.Regions[hop.l].World):0.##} helium-3, and striking Blues do not fly.");
         Fact(f, "ship", "Your fleet", $"It lies over one world, and an Iron Rain falls only there. Sending it one lane further costs {Money(v, new Order(OrderKind.Fleet))}. If an enemy fleet is already there, the two fight. The page about war tells you how.");
         Fact(f, "praetorian", "The home fleet", "Until somebody takes the Citadel, the Sovereign's own ships guard Luna. No other fleet can lie there.");
-        Docks(f);
+        Docks(v, f);
         if (worlds.Contains(World.Belt)) Fact(f, "station", "The stations of the Belt", Balance.Perk(Lore.Hildas)!);
     }
-    static void Docks(Container f)
+    static void Docks(PlayerView v, Container f)
     {
         Fact(f, "dock", "The docks of Phobos", Balance.Perk(Lore.Phobos)!);
-        Fact(f, "dock_toll", "Open, toll or closed", $"The master of Phobos decides with one command. A toll brings {Balance.TollPrice:0} credit a turn for each province on Mars that belongs to somebody else. While the docks are closed, only the master can deliver, and sells helium-3 for {Balance.ClosedPrice:0.#} credits. That hands every other House a just cause for war. Silvers dislike a toll, and closed docks even more.");
+        Fact(f, "dock_toll", "Open, toll or closed", $"The master of Phobos decides with one command. A toll brings {Balance.TollText(v.Pace)} a turn for each province on Mars that belongs to somebody else. While the docks are closed, only the master can deliver, and sells helium-3 for {Balance.ClosedPrice:0.#} credits. That hands every other House a just cause for war. Silvers dislike a toll, and closed docks even more.");
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {

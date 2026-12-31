@@ -78,17 +78,19 @@ public sealed partial class CityPlan
             var f = -P.Ahead; b.Green = 0; b.Paved = .3f; if (b.Zone is Zone.Low or Zone.Middle) { for (int i = 0; i < 3; i++) P.Solid(b.Zone == Zone.Middle && i == 1 ? "station_module" : "low_hall", b.Mid + f * (i * 31 - 31), f, b.Zone == Zone.Middle && i == 1 ? .8f : new Vector3(1.18f, 1, 1).X, P.Pick(b.Zone == Zone.Low ? Look.LowWalls : Look.MiddleWalls)); return true; }
             if (b.Zone != Zone.Palace) return false; b.Paved = .9f; P.Solid("long_hall", b.Mid - P.Ahead * -4, P.Right, new Vector3(.62f, .5f, .68f), Look.HighWalls[1]); foreach (int e in new[] { -1, 1 }) P.Solid("low_hall", b.Mid + P.Ahead * e * 38, f, 1.1f, Look.HighWalls[0]); P.Spots.Add(new(Zone.Palace, P.At(b.Mid), 56, 30, "The cool hall", "The only house here with a door of wood. It has never stood in the sun.")); return true;
         }
+        /// <summary>How many pieces of 120 m a wall has on each side of the road.</summary>
+        static int Pieces(float j) => j == 4 ? 3 : j == -2 ? 4 : 5;
         public override void Build()
         {
-            P.Build(); foreach (float j in walls) for (int i = -5; i <= 5; i++) { if (i == 0 || j == 4 && Math.Abs(i) > 3 || j == -2 && Math.Abs(i) > 4) continue; var at = P.Local((i - Math.Sign(i) * .5f) * 120 + Math.Sign(i) * 18, j * Pace); P.Solid("shade_wall", at, -P.Ahead, Vector3.One, P.Pick(Look.MiddleWalls)); }
+            P.Build(); foreach (float j in walls) for (int i = -5; i <= 5; i++) { if (i == 0 || Math.Abs(i) > Pieces(j)) continue; var at = P.Local((i - Math.Sign(i) * .5f) * 120 + Math.Sign(i) * 18, j * Pace); P.Solid("shade_wall", at, -P.Ahead, Vector3.One, P.Pick(Look.MiddleWalls)); }
             // Mirrors in half rings throw the low sun at the head of one tower.
             P.Solid("sun_tower", Mast, -P.Ahead, new Vector3(1.7f, 1.6f, 1.7f), Look.HighWalls[2]); Say(Zone.Works, Mast, 70, 300, "The sun tower", "Four thousand mirrors look at it. Nobody else can."); for (int r = 0; r < 7; r++) for (int i = 0; i < 22 + r * 5; i++) { var at = Turned(Mast, i * 360f / (22 + r * 5) + r * 7, 130 + r * 38); P.Put("heliostat", at, Face(Mast - at), Vector3.One * 1.35f, Colors.White); }
             P.Rampart.Clear(); (float X, float Y)[] c = [(-1.3f, -.78f), (1.3f, -.78f), (1.3f, 1.26f), (-1.3f, 1.26f), (-1.3f, -.78f)]; Line([.. c.Select(p => L(p.X, p.Y))], 18);
         }
         public override void Shape(CityMesh m, bool low)
         {
-            // A line of lamps on every wall, so that ships find the shade.
-            m.Mark = new(1, 0, 1.4f, 0); foreach (float j in walls) for (int i = -11; i <= 11; i++) { if (Math.Abs(i) < 1) continue; var p = P.Local(i * 52, j * Pace); m.Box(new(p.X, P.Bare(p) + 40, p.Y), new(2, 1.4f, 1), P.Ahead, "lampred"); }
+            // A line of lamps on every wall, so that ships find the shade. It ends where the wall ends.
+            m.Mark = new(1, 0, 1.4f, 0); foreach (float j in walls) for (int i = -11; i <= 11; i++) { if (i == 0 || Math.Abs(i) * 52 > Pieces(j) * 120 + 18) continue; var p = P.Local(i * 52, j * Pace); m.Box(new(p.X, P.Bare(p) + 40, p.Y), new(2, 1.4f, 1), P.Ahead, "lampred"); }
         }
         public override void Spread() { for (int i = 0; i < 260; i++) { var p = Vector2.FromAngle(P.Rand(0, 6.28f)) * R * P.Rand(1.3f, 4); float s = P.Rand(.5f, 2); if (p.DistanceTo(Mast) > 420) P.Put(CityParts.Any("boulder", P.rng), p, P.Rand(0, 6), new Vector3(s, s * .7f, s), Look.Rock, P.Bare(p) - .5f); } }
         public override void People(CityPeople c, CityLife life) { base.People(c, life); life.Shine(On(Mast, 282), 170, new(1, .92f, .7f, .85f)); foreach (float j in walls) foreach (int e in new[] { -1, 1 }) c.Walkway([.. Enumerable.Range(0, 12).Select(i => P.Local(e * (26 + i * 40), j * Pace - 9))], Zone.Low, 16, 2.4f); c.Lane("hauler", There(t => L(-1.0f + 2 * t, (Pace + 78) / R), 5, .4f, P.Y), 160, 9, 2600, 1.4f); }

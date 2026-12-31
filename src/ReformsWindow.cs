@@ -45,7 +45,7 @@ public sealed class ReformsWindow : GameWindow
     string Reputation()
     {
         var by = Paths.OrderByDescending(p => Passed(p.Keys)).ToList(); int most = Passed(by[0].Keys);
-        return most == 0 ? "You rule as your ancestors did. No law bears your name yet." : V.Me.Reforms.Count == Lore.Reforms.Length ? "You have remade the Society. No law in it is older than your rule."
+        return most == 0 ? "You rule as your ancestors did. No law bears your name." : V.Me.Reforms.Count == Lore.Reforms.Length ? "You have remade the Society. No law in it is older than your rule."
             : most == Passed(by[1].Keys) ? "You give something to everyone, and nobody is sure of you yet." : most == 1 ? by[0].First : by[0].Known;
     }
     void Ruler(Container c)
@@ -56,7 +56,7 @@ public sealed class ReformsWindow : GameWindow
         foreach (var k in Enum.GetValues<Caste>())
         {
             double loyalty = V.Me.Mood(k).Loyalty; int given = V.Me.Reforms.Sum(r => Shift(Lore.Reform(r), k));
-            var e = new Estate(k, loyalty); estates.Add(e); colors.Add(e).Tip($"{k}s\nLoyalty {loyalty:0}. They are {V.Me.Mood(k).Obedience.ToString().ToLowerInvariant()}.\n" + (given == 0 ? "Your reforms have not touched them so far." : $"Your reforms changed their loyalty by {given:+0;−0} in all."));
+            var e = new Estate(k, loyalty); estates.Add(e); colors.Add(e).Tip($"{k}s\nLoyalty {Hud.Points(loyalty)}. They are {V.Me.Mood(k).Obedience.ToString().ToLowerInvariant()}.\n" + (given == 0 ? "Your reforms have not touched them so far." : $"Your reforms changed their loyalty by {given:+0;−0} in all."));
         }
     }
     static int Shift(ReformInfo r, Caste k) => r.Effects.Where(e => e.Color == k).Sum(e => e.Loyalty);
@@ -78,10 +78,10 @@ public sealed class ReformsWindow : GameWindow
         bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law, IconOf(r) is var sign && sign != "reform" ? sign : Paths[n / 3].Icon);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
         var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
-        var text = c.Add(Prose(r.Text, 14, new("d4d5d8"), 1)); text.Resized += () => ((ShaderMaterial)p.Material).SetShaderParameter("words", 12 + 28 + text.Size.Y); if (!law) Forecast(c, r);
+        var text = c.Add(Prose(Lore.Paced(r.Text, V.Pace), 14, new("d4d5d8"), 1)); text.Resized += () => ((ShaderMaterial)p.Material).SetShaderParameter("words", 12 + 28 + text.Size.Y); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; 
+        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + Lore.Paced(r.Text, V.Pace); 
         foot.Add(Game.Slim("reform", "Proclaim", "", o, tip, narrow ? 184 : 236, true)).Mid().Min(narrow ? 184 : 236, 42);
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
@@ -112,7 +112,7 @@ public sealed class ReformsWindow : GameWindow
             "sect" => ("rain", $"An Iron Rain of 5 legions burns {Was(new Order(OrderKind.IronRain) { Amount = 5 }, p => p.Helium)} helium-3"),
             "census" => ("informants", $"Informants cost {Was(new Order(OrderKind.Informants), p => p.Influence)} influence"),
             "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
-            "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows more slowly"),
+            "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows slower"),
             "sky" => ("rising", $"The Rising loses {Percent(1 - Balance.SkyShare)} of its strength, and then grows far slower"),
             _ => null,
         };
@@ -134,7 +134,7 @@ public partial class Estate : RichBox
     public override void _Draw()
     {
         if (sigil == null) return; var hue = Ui.Of(Who); DrawColoredPolygon([new(22, 2), new(44, 40), new(0, 40)], hue); DrawTextureRect(sigil, new Rect2(12, 17, 20, 20), false, Ui.Onyx);
-        DrawString(Ui.Cond, new(52, 14), Who + "s", fontSize: 15, modulate: Ui.Dim); string a = $"{now:0}"; DrawString(Ui.CondBold, new(52, 38), a, fontSize: 24, modulate: Ui.Text); float x = 52 + Ui.CondBold.GetStringSize(a, fontSize: 24).X + 7; bool moves = Math.Abs(then - now) >= .5; var tone = then > now ? Ui.Good : Ui.Bad;
+        DrawString(Ui.Cond, new(52, 14), Who + "s", fontSize: 15, modulate: Ui.Dim); string a = Hud.Points(now); DrawString(Ui.CondBold, new(52, 38), a, fontSize: 24, modulate: Ui.Text); float x = 52 + Ui.CondBold.GetStringSize(a, fontSize: 24).X + 7; bool moves = Math.Abs(then - now) >= .5; var tone = then > now ? Ui.Good : Ui.Bad;
         if (moves) { DrawString(Ui.CondSemi, new(x, 37), $"{then - now:+0;−0}", fontSize: 18, modulate: tone); }
         float w = Size.X, low = (float)Math.Min(now, then) / 100 * w, high = (float)Math.Max(now, then) / 100 * w; DrawRect(new(0, 50, w, 5), new(1, 1, 1, .13f)); DrawRect(new(0, 50, low, 5), hue); if (moves) DrawRect(new(low, 50, high - low, 5), tone);
     }

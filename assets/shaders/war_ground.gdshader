@@ -5,10 +5,12 @@ render_mode unshaded, cull_back, shadows_disabled;
 #include "res://assets/shaders/war_noise.gdshaderinc"
 
 uniform vec3 sun = vec3(0.0, 0.3, 1.0); uniform vec3 eye = vec3(0.0); uniform vec3 soil : source_color = vec3(0.45, 0.28, 0.20); uniform vec3 green : source_color = vec3(0.25, 0.32, 0.18); uniform float lush = 0.5;
-uniform vec3 horizon = vec3(0.42, 0.34, 0.30); uniform float haze = 0.010; uniform float dome = 15.0; uniform vec3 shield = vec3(0.4, 0.7, 1.0); uniform float shine = 1.0; uniform float burn = 0.0; uniform vec4 flash = vec4(0.0);
+uniform vec3 horizon = vec3(0.42, 0.34, 0.30); uniform float haze = 0.010; uniform float dome = 15.0; uniform float paved = 1.0; uniform float meadow = 0.0; uniform vec3 shield = vec3(0.4, 0.7, 1.0); uniform float shine = 1.0; uniform float burn = 0.0; uniform vec4 flash = vec4(0.0);
 uniform vec4 scars[32]; uniform int scarred = 0; uniform int fine = 1;   // where something came down: x, z, seconds since then, size
 varying vec3 v_p; varying float v_h;
 
+// Low houses in blocks with lanes between them, for the ground of a town: 1 on a roof, 0 in a lane.
+float roofs(vec2 q) { vec2 f = abs(fract(q) - 0.5); return smoothstep(0.42, 0.36, f.x) * smoothstep(0.42, 0.36, f.y) * step(0.16, hash21(floor(q))); }
 float height(vec2 p) { float r = length(p), far = smoothstep(34.0, 105.0, r); return far * far * (pow(fbm2(p * 0.030 + 4.0, 5), 1.5) * 34.0 + 2.0) + (fbm2(p * 0.16, 3) - 0.5) * 1.3 * smoothstep(15.0, 30.0, r) - 0.02; }
 void vertex() { vec3 p = VERTEX; v_h = height(p.xz); p.y += v_h; v_p = p; VERTEX = p; }
 
@@ -18,7 +20,9 @@ void fragment() {
 	float a = fbm2(p * 0.21, rounds), b = fbm2(p * 1.9 + 7.0, rounds), steep = 1.0 - n.y; vec3 base = mix(soil * (0.55 + 0.8 * b), green * (0.45 + 0.9 * b), smoothstep(0.62 - lush * 0.35, 0.72 - lush * 0.30, a) * lush * smoothstep(0.35, 0.15, steep)); base = mix(base, soil * vec3(0.52, 0.50, 0.52), smoothstep(0.12, 0.45, steep));
 	base *= 0.62 + 0.80 * fbm2(p * 0.075 + 3.0, rounds);
 	// Fields and roads near the city, and its paved floor below the shield.
-	vec2 plot = p * 0.42; float lane = min(abs(fract(plot.x) - 0.5), abs(fract(plot.y) - 0.5)); base *= mix(1.0, 0.72 + 0.5 * hash21(floor(plot + 0.5)), smoothstep(40.0, 18.0, r) * 0.7); float town = smoothstep(dome * 0.96, dome * 0.84, r); base = mix(base, vec3(0.17, 0.17, 0.19) * (0.7 + 0.6 * b), town);
+	vec2 plot = p * 0.42; float lane = min(abs(fract(plot.x) - 0.5), abs(fract(plot.y) - 0.5)); base *= mix(1.0, 0.72 + 0.5 * hash21(floor(plot + 0.5)), smoothstep(40.0, 18.0, r) * 0.7); float town = smoothstep(dome * 0.96, dome * 0.84, r) * paved; vec2 q = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * p * 2.3 + (noise2(p * 0.16) - 0.5) * 0.8;
+	base = mix(base, green * (0.65 + 1.1 * b), smoothstep(dome * 1.10, dome * 0.70, r) * meadow * smoothstep(0.30, 0.52, a * 0.7 + b * 0.3));
+	if (town > 0.0) { float roof = roofs(q), dim = roofs(q + sun.xz * 0.34) * (1.0 - roof), kind = hash21(floor(q)), flat_ = smoothstep(0.9, 2.2, max(fwidth(q.x), fwidth(q.y))); vec3 tiles = mix(vec3(0.30, 0.28, 0.27), soil * 0.75, kind) * (0.55 + 0.75 * hash21(floor(q) + 9.0)); base = mix(base, mix(mix(vec3(0.12, 0.115, 0.12) * (1.0 - 0.55 * dim), tiles, roof), vec3(0.15), flat_) * (0.7 + 0.6 * b), town); }
 	vec3 glow = vec3(0.0); for (int i = 0; i < scarred; i++) { vec4 s = scars[i]; float q = length(p - s.xy) / s.w; if (q < 1.6) { float k = smoothstep(1.3, 0.35, q + (b - 0.5) * 0.9); base = mix(base, vec3(0.030, 0.026, 0.024), k * 0.85); glow += vec3(1.0, 0.33, 0.08) * k * smoothstep(0.45, 0.72, b + 0.12) * exp(-s.z * 0.55) * 1.5; } }
 	float d = max(dot(n, sun), 0.0); vec3 col = base * (vec3(1.0, 0.80, 0.60) * d * 1.7 + mix(horizon, vec3(0.5, 0.6, 0.8), 0.4) * (0.30 + 0.25 * n.y));
 	// The shield lights the land around its edge, and the sky burns above it.

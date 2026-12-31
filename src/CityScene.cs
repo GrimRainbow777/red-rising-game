@@ -152,7 +152,7 @@ public partial class CityScene : Node3D
             this.Add(new MeshInstance3D { Mesh = sea ?? new PlaneMesh { Size = new(60000, 60000) } as Mesh, Position = new(0, Plan.Water, 0), MaterialOverride = w, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
         this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (vaults != null) this.Add(new MeshInstance3D { Mesh = vaults, MaterialOverride = CityParts.Look("vault"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, SortingOffset = 4000 }); yield return "bridges";
-        Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900, Rooms = Rooms }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
+        CityField.Wild(Plan.Things); Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900, Rooms = Rooms }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
         yield return "houses";
         foreach (var (kind, at, yaw, length) in Plan.Moored) { var ship = this.Add(Ships.One(kind, l.Trim, CitySky.Toward(l.SunAz, 40))); ship.Transform = new(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * length), at); }
         foreach (var step in Plan.Kind.Raise(this)) yield return step;

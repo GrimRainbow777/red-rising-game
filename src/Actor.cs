@@ -7,10 +7,11 @@ namespace RedRising;
 /// How somebody holds every limb. Angles are in radians, and the numbers mean what they mean in town_figure.gdshader.
 /// Legs: hip forward, knee bent, foot tilted. Arms: forward, outward, elbow bent, lower arm turned in front of the body. Spine: leaning forward, twisted, head turned, head bowed. Drop is how far the hips sink, in parts of the height of the body.
 /// Blade is the way the weapon points in the right hand: 0 lengthens the arm, more tips it up, and its second number swings it across.
+/// Palm turns the left and the right hand around the own wrist: with a lower arm held out level, 1.5 shows the palm to the sky, and with a raised one -1.4 shows it to whoever stands before them.
 /// </summary>
-public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, Vector4 ArmR, Vector4 Spine, float Drop = 0, Vector2 Blade = default)
+public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, Vector4 ArmR, Vector4 Spine, float Drop = 0, Vector2 Blade = default, Vector2 Palm = default)
 {
-    public Posture To(Posture b, float t) => t <= 0 ? this : t >= 1 ? b : new(LegL.Lerp(b.LegL, t), LegR.Lerp(b.LegR, t), ArmL.Lerp(b.ArmL, t), ArmR.Lerp(b.ArmR, t), Spine.Lerp(b.Spine, t), Mathf.Lerp(Drop, b.Drop, t), Blade.Lerp(b.Blade, t));
+    public Posture To(Posture b, float t) => t <= 0 ? this : t >= 1 ? b : new(LegL.Lerp(b.LegL, t), LegR.Lerp(b.LegR, t), ArmL.Lerp(b.ArmL, t), ArmR.Lerp(b.ArmR, t), Spine.Lerp(b.Spine, t), Mathf.Lerp(Drop, b.Drop, t), Blade.Lerp(b.Blade, t), Palm.Lerp(b.Palm, t));
     static Vector3 V(float a, float b, float c = 0) => new(a, b, c); static Vector4 V(float a, float b, float c, float d) => new(a, b, c, d);
 
     public static readonly Posture
@@ -18,13 +19,14 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
         // On one knee, with a bowed head.
         Kneels = new(V(1.42f, 1.50f), V(-.04f, 1.60f, .9f), V(.55f, .06f, .95f, .35f), V(-.10f, .14f, .30f, 0), V(.14f, 0, 0, .30f), .435f, new(1.2f, 0)),
         // The left hand held out with the palm up.
-        Offers = Kneels with { ArmL = V(1.05f, .08f, .62f, -.10f), Spine = V(.04f, 0, .10f, .12f) },
-        // The bloody hand on the own face.
-        Marks = Kneels with { ArmL = V(1.05f, .02f, 2.28f, .72f), Spine = V(.02f, 0, 0, .02f) },
+        Offers = Kneels with { ArmL = V(.66f, 0, 1.02f, .29f), Spine = V(.04f, 0, .10f, .12f), Palm = new(1.6f, 0) },
+        // The painted hand on the own cheek, beside the face, and then open next to it, so that everybody sees the palm.
+        Marks = Kneels with { ArmL = V(1.0f, -.20f, 2.43f, .60f), Spine = V(.02f, 0, .10f, .02f), Palm = new(-.08f, 0) },
+        Shows = Kneels with { ArmL = V(.62f, .20f, 2.20f, 0), Spine = V(0, 0, -.16f, -.02f), Palm = new(-1.42f, 0) },
         // Both hands raise something before the breast, and then to the height of the eyes of someone who kneels.
         Bears = Stands with { ArmL = V(.55f, .04f, 1.15f, .38f), ArmR = V(.55f, .04f, 1.15f, .38f), Spine = V(.02f, 0, 0, .18f) },
         Crowns = Stands with { ArmL = V(1.02f, .02f, .42f, .30f), ArmR = V(1.02f, .02f, .42f, .30f), Spine = V(.16f, 0, 0, .30f) },
-        Cuts = Stands with { ArmL = V(.62f, .06f, .80f, .30f), ArmR = V(.78f, .02f, .70f, .55f), Spine = V(.24f, 0, 0, .42f), Blade = new(.1f, .5f) },
+        Cuts = Stands with { ArmL = V(.16f, -.27f, 1.67f, 0), ArmR = V(.93f, -.22f, .29f, 0), Spine = V(.34f, 0, 0, .34f) },
         // An arm thrown up to the sky.
         Hails = Stands with { ArmR = V(2.75f, .16f, .12f, 0), Spine = V(-.06f, 0, 0, -.16f), Blade = new(.05f, 0) },
         Waves = Stands with { ArmR = V(2.10f, .40f, .55f, .1f), Spine = V(-.02f, .10f, .30f, -.04f) },
@@ -48,7 +50,10 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
 public partial class Actor : Node3D
 {
     static readonly Dictionary<string, (float K, float Shoulder)> builds = []; static Shader? shader; static ArrayMesh? razor;
-    readonly ShaderMaterial skin = new(); readonly float tall, shoulder; readonly Node3D hand = new(); readonly StandardMaterial3D steel = new() { AlbedoColor = new("cfd6e2"), Metallic = .9f, Roughness = .18f, EmissionEnabled = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+    /// <summary>The shader of all leads, and the steel of their razors. FilmWarm prepares both.</summary>
+    public static Shader Lead => shader ??= new Shader { Code = "#define ACTOR\n" + GD.Load<Shader>("res://assets/shaders/town_figure.gdshader").Code };
+    public static StandardMaterial3D Steel() => new() { AlbedoColor = new("cfd6e2"), Metallic = .9f, Roughness = .18f, EmissionEnabled = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+    readonly ShaderMaterial skin = new(); readonly float tall, shoulder; readonly Node3D hand = new(); readonly StandardMaterial3D steel = Steel();
     /// <summary>The height of the middle of the face, and where the hands are, in the space of the scene.</summary>
     public Vector3 Head => Transform * new Vector3(0, (1.62f - pose.Drop) * tall, .06f); public Vector3 Right => Transform * Hand(-1); public Vector3 Left => Transform * Hand(1); Posture pose = Posture.Stands;
     /// <summary>Where a wreath sits on the head, however the head is held.</summary>
@@ -66,9 +71,9 @@ public partial class Actor : Node3D
     /// <param name="own">Tells two people with the same figure apart: hair, and what they wear.</param>
     public Actor(string figure, Color paint, float own = .5f, bool armed = false)
     {
-        figure = Wardrobe.Model(figure); var mesh = CityParts.Get(figure).Near; (tall, shoulder) = Build(figure, mesh); shader ??= new Shader { Code = "#define ACTOR\n" + GD.Load<Shader>("res://assets/shaders/town_figure.gdshader").Code }; skin.Shader = shader;
+        figure = Wardrobe.Model(figure); var mesh = CityParts.Get(figure).Near; (tall, shoulder) = Build(figure, mesh); skin.Shader = Lead;
         skin.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); skin.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); skin.SetShaderParameter("paint", paint); skin.SetShaderParameter("self", own);
-        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = skin, CustomAabb = new(new(-3, -1, -3), new(6, 5, 6)) }); if (armed) { AddChild(hand); hand.AddChild(new MeshInstance3D { Mesh = razor ??= Razor(), MaterialOverride = steel }); } Take(Posture.Stands);
+        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = skin, CustomAabb = new(new(-3, -1, -3), new(6, 5, 6)) }); AddChild(hand); if (armed) hand.AddChild(new MeshInstance3D { Mesh = razor ??= Razor(), MaterialOverride = steel }); Take(Posture.Stands);
     }
     static (float, float) Build(string name, Mesh mesh)
     {
@@ -88,9 +93,11 @@ public partial class Actor : Node3D
     public void Shine(Color tint, float power) { steel.Emission = tint; steel.EmissionEnergyMultiplier = power; }
     public void Take(Posture p)
     {
-        pose = p; skin.SetShaderParameter("leg_l", p.LegL); skin.SetShaderParameter("leg_r", p.LegR); skin.SetShaderParameter("arm_l", p.ArmL); skin.SetShaderParameter("arm_r", p.ArmR); skin.SetShaderParameter("spine", p.Spine); skin.SetShaderParameter("drop", p.Drop * tall);
+        pose = p; skin.SetShaderParameter("leg_l", p.LegL); skin.SetShaderParameter("leg_r", p.LegR); skin.SetShaderParameter("arm_l", p.ArmL); skin.SetShaderParameter("arm_r", p.ArmR); skin.SetShaderParameter("spine", p.Spine); skin.SetShaderParameter("drop", p.Drop * tall); skin.SetShaderParameter("palm", p.Palm);
         if (hand.GetParent() == null) return; var at = Hand(-1); var back = Bent(-1, new(-(shoulder + .035f) * tall, 1.05f * tall, 0)); var along = (at - back).Normalized(); var ahead = Bent(-1, new(-(shoulder + .035f) * tall, .87f * tall, .1f)) - at; var side = along.Cross(ahead).Normalized(); hand.Transform = new(new Basis(side, along, side.Cross(along)) * new Basis(Vector3.Right, p.Blade.X) * new Basis(Vector3.Back, p.Blade.Y), at);
     }
+    /// <summary>Red war paint. Palm: up to 1 a line is drawn across the left palm, up to 2 it spreads over all of it. Cheek: what the fingers leave there.</summary>
+    public void Smear(float palm, float cheek) => skin.SetShaderParameter("smear", new Vector2(palm, cheek));
     /// <summary>The light of the scene goes to every material of the kit, and from there to this one.</summary>
     public void Light(IEnumerable<StringName> shared) { var of = CityParts.Look("figure"); foreach (var k in shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) skin.SetShaderParameter(k, v); }
 

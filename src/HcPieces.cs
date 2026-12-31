@@ -15,7 +15,7 @@ public static class Hc
     /// <summary>"Agea, Mars", or the name of the channel for what happened nowhere.</summary>
     public static string Place(Story s) => s.Region < 0 ? Name(s.Channel) : Lore.Regions[s.Region] is var r && (r.Name == Lore.Of(r.World).Name || Whole(s.Key)) ? Lore.Of(r.World).Name : $"{r.Name}, {Lore.Of(r.World).InText}";
     /// <summary>True for what happens to a whole world. The province that such news carries only tells which one.</summary>
-    static bool Whole(string key) => key.ToLowerInvariant() is var k && (k.StartsWith("fleet") || k.StartsWith("world"));
+    public static bool Whole(string key) => key.ToLowerInvariant() is var k && (k.StartsWith("fleet") || k.StartsWith("world"));
     /// <summary>The red of what is live, and of a stolen signal.</summary>
     public static readonly Color Live = new("d93a2b"), Gold = new("e2b54a");
     static Font? hand;
@@ -139,7 +139,7 @@ public partial class HcTicker : Control
     float Plate => tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: FontSize).X + FontSize * 2;
     void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.Size = new(strip.Round * 2 + Strip.Widest, Size.Y); strip.QueueRedraw(); }
     public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
-    public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, 1), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
+    public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, Ui.Hair), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
 
     sealed partial class Strip : Control
     {
