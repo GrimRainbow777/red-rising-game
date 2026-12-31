@@ -287,6 +287,10 @@ public partial class GameScreen : Control
         else return;
         GetViewport().SetInputAsHandled();
     }
+    /// <summary>What the Politico remembers of this match.</summary>
+    public CounselMemory Memory { get; } = new();
+    /// <summary>The player asks the Politico what to do.</summary>
+    public void AskCounsel() { }
     /// <summary>Unrolls the globe on the screen into a flat map, or rolls it up again.</summary>
     public void Unroll() { if (!Map.Unrolls) return; Map.Flat = !Map.Flat; if (Guide == null) Settings.Flat = Map.Flat; Refresh(); }
     /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
