@@ -46,6 +46,19 @@ public static class Threats
         }
         return [.. list.OrderByDescending(d => d.Open).ThenByDescending(d => d.Chance).ThenByDescending(d => d.Worst)];
     }
+    /// <summary>The House as it will be when the battles of this turn begin. The war band of the Obsidians only comes down when they are over.</summary>
+    public static House Ready(PlayerView v, IReadOnlyList<Order> orders) => Outlook.Of(v, [.. orders.Where(o => o.Key != "obsidians")]).Me;
+    /// <summary>Legions that will stand in a province when the battles begin: those that stay, and those that march in from next door. New ones are ready only afterwards, so they count from the next turn on.</summary>
+    public static int Garrison(PlayerView v, IReadOnlyList<Order> orders, int region, bool later = false) => Checker.Free(v, orders, region) + orders.Where(o => o.Region == region && (o.Kind == OrderKind.March || later && o.Kind == OrderKind.Recruit)).Sum(o => o.Amount);
+    /// <summary>Forts that will stand there: those of today, and later also the new ones.</summary>
+    public static int Forts(PlayerView v, IReadOnlyList<Order> orders, int region, bool later = false) => Math.Min(Balance.MaxWorks, v.Regions[region].Forts + (later ? orders.Count(o => o.Kind == OrderKind.Build && o.Region == region && o.Works == Works.Forts) : 0));
+    /// <summary>Everybody who could come for a province this turn, with the orders given so far, and the chance that it falls when all who can come at once do so: by land, and with an Iron Rain. With claim it looks at the turn after a claim that is made now, when new legions and forts are ready.</summary>
+    /// <param name="me">The House when the battles begin, see Ready.</param>
+    public static (List<Danger> All, int Troops, double Land, double Fall) Planned(PlayerView v, IReadOnlyList<Order> orders, House me, int region, bool claim = false)
+    {
+        int troops = Garrison(v, orders, region, claim); var r = v.Regions[region] with { Forts = Forts(v, orders, region, claim) };
+        var all = To(v, r, troops, me, claim); var open = all.Where(d => d.Open).ToList(); return (all, troops, Together(v, r, troops, me, open, false), Together(v, r, troops, me, open, true));
+    }
     /// <summary>Whether a rival's fleet lies one lane away from this world and is ready to sail this turn, so that an Iron Rain could fall there from the next one on.</summary>
     public static bool Sails(PlayerView v, RivalView foe, World to) => v.Worlds.Count() > 1 && foe.Orbit != to && foe.Refit <= v.Turn && Lore.Lane(foe.Orbit, to) && !(to == World.Luna && v.HomeFleet);
     /// <summary>The Iron Rain that a rival could let fall on a province on a turn, or the reason why there can be none. Fleets are counted where they lie now.</summary>

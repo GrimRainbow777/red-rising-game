@@ -9,16 +9,10 @@ public static class Peril
 {
     /// <summary>The House as it will be when the battles of this turn begin.</summary>
     public static House Soon(GameScreen g) => Hud.Ahead(g.V, g.Orders.Where(o => o.Key != "obsidians")).Me;
-    /// <summary>Legions that will stand in a province when the battles begin: those that stay, and those that march in from next door. New ones are ready only afterwards, so they count from the next turn on.</summary>
-    public static int Garrison(GameScreen g, int region, bool later = false) => Checker.Free(g.V, g.Orders, region) + g.Orders.Where(o => o.Region == region && (o.Kind == OrderKind.March || later && o.Kind == OrderKind.Recruit)).Sum(o => o.Amount);
-    /// <summary>Forts that will stand there: those of today, and later also the new ones.</summary>
-    public static int Forts(GameScreen g, int region, bool later = false) => Math.Min(Balance.MaxWorks, g.V.Regions[region].Forts + (later ? g.Orders.Count(o => o.Kind == OrderKind.Build && o.Region == region && o.Works == Works.Forts) : 0));
-    /// <summary>Everybody who could come for a province this turn. With claim it looks at the turn after a claim that is made now, when new legions and forts are ready.</summary>
-    public static (List<Danger> All, int Troops, double Land, double Fall) To(GameScreen g, int region, bool claim = false)
-    {
-        var v = g.V; int troops = Garrison(g, region, claim); var r = v.Regions[region] with { Forts = Forts(g, region, claim) };
-        var me = Soon(g); var all = Threats.To(v, r, troops, me, claim); var open = all.Where(d => d.Open).ToList(); return (all, troops, Threats.Together(v, r, troops, me, open, false), Threats.Together(v, r, troops, me, open, true));
-    }
+    public static int Garrison(GameScreen g, int region, bool later = false) => Threats.Garrison(g.V, g.Orders, region, later);
+    public static int Forts(GameScreen g, int region, bool later = false) => Threats.Forts(g.V, g.Orders, region, later);
+    /// <summary>Everybody who could come for a province this turn, see Threats.Planned.</summary>
+    public static (List<Danger> All, int Troops, double Land, double Fall) To(GameScreen g, int region, bool claim = false) => Threats.Planned(g.V, g.Orders, Soon(g), region, claim);
     public static string Legions(int n) => WindowParts.Count(n, "legion", "legions");
     static string Guess(RainThreat r) => r.Known ? $"{r.Legions}" : $"about {r.Legions}";
 
