@@ -46,6 +46,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/town_glow.gdshader" id="town_glow"]
 [ext_resource type="Shader" path="res://assets/shaders/town_ground.gdshader" id="town_ground"]
 [ext_resource type="Shader" path="res://assets/shaders/town_haze.gdshader" id="town_haze"]
+[ext_resource type="Shader" path="res://assets/shaders/town_horse.gdshader" id="town_horse"]
 [ext_resource type="Shader" path="res://assets/shaders/town_lanes.gdshader" id="town_lanes"]
 [ext_resource type="Shader" path="res://assets/shaders/town_leaf.gdshader" id="town_leaf"]
 [ext_resource type="Shader" path="res://assets/shaders/town_mark.gdshader" id="town_mark"]
@@ -204,6 +205,9 @@ shader = ExtResource("town_ground")
 [sub_resource type="ShaderMaterial" id="of_town_haze"]
 shader = ExtResource("town_haze")
 
+[sub_resource type="ShaderMaterial" id="of_town_horse"]
+shader = ExtResource("town_horse")
+
 [sub_resource type="ShaderMaterial" id="of_town_lanes"]
 shader = ExtResource("town_lanes")
 
@@ -262,4 +266,4 @@ shader = ExtResource("war_town")
 shader = ExtResource("worldicon")
 
 [resource]
-metadata/all = [SubResource("of_arrow"), SubResource("of_aura"), SubResource("of_body"), SubResource("of_boulder"), SubResource("of_clouds"), SubResource("of_corona"), SubResource("of_dive"), SubResource("of_effect"), SubResource("of_globe"), SubResource("of_glow"), SubResource("of_guide_shade"), SubResource("of_halo"), SubResource("of_hc_cutout"), SubResource("of_hc_film"), SubResource("of_hc_marble"), SubResource("of_hc_room"), SubResource("of_hc_side"), SubResource("of_hud_globe"), SubResource("of_hud_sun"), SubResource("of_hud_wings"), SubResource("of_hull"), SubResource("of_live_glass"), SubResource("of_live_tear"), SubResource("of_melt"), SubResource("of_menu"), SubResource("of_orbit"), SubResource("of_pane_shade"), SubResource("of_photograph"), SubResource("of_portrait"), SubResource("of_rings"), SubResource("of_road"), SubResource("of_rock"), SubResource("of_ship"), SubResource("of_sky"), SubResource("of_starpoints"), SubResource("of_sun"), SubResource("of_swarm"), SubResource("of_tablet"), SubResource("of_town_clouds"), SubResource("of_town_drift"), SubResource("of_town_figure"), SubResource("of_town_flag"), SubResource("of_town_glass"), SubResource("of_town_glow"), SubResource("of_town_ground"), SubResource("of_town_haze"), SubResource("of_town_lanes"), SubResource("of_town_leaf"), SubResource("of_town_mark"), SubResource("of_town_move"), SubResource("of_town_plain"), SubResource("of_town_pool"), SubResource("of_town_screen"), SubResource("of_town_silk"), SubResource("of_town_sky"), SubResource("of_town_smoke"), SubResource("of_town_wall"), SubResource("of_town_water"), SubResource("of_vista"), SubResource("of_war_dome"), SubResource("of_war_ground"), SubResource("of_war_orbit"), SubResource("of_war_sky"), SubResource("of_war_town"), SubResource("of_worldicon")]
+metadata/all = [SubResource("of_arrow"), SubResource("of_aura"), SubResource("of_body"), SubResource("of_boulder"), SubResource("of_clouds"), SubResource("of_corona"), SubResource("of_dive"), SubResource("of_effect"), SubResource("of_globe"), SubResource("of_glow"), SubResource("of_guide_shade"), SubResource("of_halo"), SubResource("of_hc_cutout"), SubResource("of_hc_film"), SubResource("of_hc_marble"), SubResource("of_hc_room"), SubResource("of_hc_side"), SubResource("of_hud_globe"), SubResource("of_hud_sun"), SubResource("of_hud_wings"), SubResource("of_hull"), SubResource("of_live_glass"), SubResource("of_live_tear"), SubResource("of_melt"), SubResource("of_menu"), SubResource("of_orbit"), SubResource("of_pane_shade"), SubResource("of_photograph"), SubResource("of_portrait"), SubResource("of_rings"), SubResource("of_road"), SubResource("of_rock"), SubResource("of_ship"), SubResource("of_sky"), SubResource("of_starpoints"), SubResource("of_sun"), SubResource("of_swarm"), SubResource("of_tablet"), SubResource("of_town_clouds"), SubResource("of_town_drift"), SubResource("of_town_figure"), SubResource("of_town_flag"), SubResource("of_town_glass"), SubResource("of_town_glow"), SubResource("of_town_ground"), SubResource("of_town_haze"), SubResource("of_town_horse"), SubResource("of_town_lanes"), SubResource("of_town_leaf"), SubResource("of_town_mark"), SubResource("of_town_move"), SubResource("of_town_plain"), SubResource("of_town_pool"), SubResource("of_town_screen"), SubResource("of_town_silk"), SubResource("of_town_sky"), SubResource("of_town_smoke"), SubResource("of_town_wall"), SubResource("of_town_water"), SubResource("of_vista"), SubResource("of_war_dome"), SubResource("of_war_ground"), SubResource("of_war_orbit"), SubResource("of_war_sky"), SubResource("of_war_town"), SubResource("of_worldicon")]
