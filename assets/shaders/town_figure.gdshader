@@ -7,7 +7,7 @@ render_mode cull_disabled, skip_vertex_transform;
 #include "res://assets/shaders/town_path.gdshaderinc"
 // What lamps and windows throw at people. The two renderers do not agree on how bright that is.
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-const float NIGHT_LIGHT = 0.36, CAVE_LIGHT = 2.0;
+const float NIGHT_LIGHT = 0.36, CAVE_LIGHT = 0.20;
 #else
 const float NIGHT_LIGHT = 0.24, CAVE_LIGHT = 0.62;
 #endif
@@ -29,6 +29,7 @@ const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035),
 #ifdef ACTOR
 // The leads of a film are drawn one by one, and Actor.cs says how each of them holds every limb.
 uniform vec3 leg_l = vec3(0.0); uniform vec3 leg_r = vec3(0.0); uniform vec4 arm_l = vec4(0.0); uniform vec4 arm_r = vec4(0.0); uniform vec4 spine = vec4(0.0); uniform float drop = 0.0; uniform float self = 0.5; uniform vec4 paint : source_color = vec4(1.0);
+uniform vec4 gun = vec4(0.0); uniform vec3 grip = vec3(0.0);   // how the rifle is turned, and where the hand holds it (see Actor.Aims). Without that it hangs on the back.
 uniform vec2 palm = vec2(0.0); uniform vec2 smear = vec2(0.0); varying vec4 v_rest;   // how the hands turn around the wrist, the war paint (see Actor.Smear), and where a point is when the body stands still
 #endif
 void bend_x(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c) + p; n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }
@@ -94,7 +95,7 @@ void vertex() {
 	} else if (limb == 3 || limb == 4) {
 		vec4 a = limb == 3 ? l : r; float e = limb == 3 ? 1.0 : -1.0, low = smoothstep(1.215 * K, 1.105 * K, v.y); vec3 elbow = vec3(e * (part * K + 0.035 * K), 1.16 * K, 0.0), top = vec3(e * part * K, 1.44 * K, 0.0);
 #ifdef ACTOR
-		bend_y(v, n, vec3(elbow.x, 0.0, 0.01 * K), e * (e > 0.0 ? palm.x : palm.y) * smoothstep(1.02 * K, 0.90 * K, v.y));
+		bend_y(v, n, vec3(elbow.x, 0.0, 0.01 * K), e * (e > 0.0 ? palm.x : palm.y) * smoothstep(1.17 * K, 1.11 * K, v.y));
 #endif
 		bend_x(v, n, elbow, -a.z * low); bend_y(v, n, elbow, -e * a.w * low); bend_z(v, n, top, e * a.y); bend_x(v, n, top, -a.x);
 	} else if (limb == 6) {
@@ -109,6 +110,9 @@ void vertex() {
 		v.z -= w * (0.10 * go * speed + flies * 0.12) + 0.03 * part * go; v.z += sin(q - part * 4.5 + v.x * 5.0) * 0.055 * w * wind; v.x += sin(q * 0.7 - part * 3.0) * 0.045 * w * wind; v.y += w * go * 0.03 * speed;
 	} else if (limb == 7) { vec3 neck = vec3(0.0, 1.56 * K, 0.0); float w = smoothstep(1.34 * K, 1.60 * K, v.y); bend_y(v, n, neck, look * w); bend_x(v, n, neck, (nod - flies * 0.75) * w); }
 	else if (limb == 8) { vec3 top = vec3(-part * K, 1.44 * K, 0.0); if (pose != 6 || flies > 0.5) { bend_z(v, n, top, -r.y); bend_x(v, n, top, -r.x); } else v.y += go * 0.02; }
+#ifdef ACTOR
+	else if (limb == 9 && gun != vec4(0.0)) { v -= vec3(-0.11, 1.158, 0.245) * K; v += 2.0 * cross(gun.xyz, cross(gun.xyz, v) + gun.w * v) + grip * K; n += 2.0 * cross(gun.xyz, cross(gun.xyz, n) + gun.w * n); }
+#endif
 	else if (limb == 9 && !holds) { v.xz = -v.xz; n.xz = -n.xz; v.z -= 0.02; }
 	if (limb == 3 || limb == 4 || limb == 0 || limb == 5 || limb == 7 || limb == 9) { float w = limb == 0 ? smoothstep(hip, 1.3 * K, VERTEX.y) : 1.0; if (limb == 5) w = 1.0 - part; bend_y(v, n, vec3(0.0), twist * w); bend_x(v, n, body, lean * w); }
 	// No two are built alike.
@@ -175,6 +179,10 @@ void fragment() {
 #endif
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n) * 1.3, 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
-	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.22) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * NIGHT_LIGHT, gloom * CAVE_LIGHT) + edge * 0.10 * max(night, gloom));
+	vec3 tint = mix(lamp_tint, vec3(1.0), 0.22), dark = (col + 0.012) * (0.70 + 0.30 * n.y), hall = tint * (dark * CAVE_LIGHT + edge * 0.10) * gloom;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	hall = pow(hall, vec3(1.0 / 2.2));   // as in shine_of: without it dark cloth is black in a hall and gold is white
+#endif
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + max(tint * (dark * NIGHT_LIGHT + edge * 0.10) * night, hall);
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }

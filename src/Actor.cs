@@ -23,9 +23,6 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
         // The painted hand on the own cheek, beside the face, and then open next to it, so that everybody sees the palm.
         Marks = Kneels with { ArmL = V(1.0f, -.20f, 2.43f, .60f), Spine = V(.02f, 0, .10f, .02f), Palm = new(-.08f, 0) },
         Shows = Kneels with { ArmL = V(.62f, .20f, 2.20f, 0), Spine = V(0, 0, -.16f, -.02f), Palm = new(-1.42f, 0) },
-        // Both hands raise something before the breast, and then to the height of the eyes of someone who kneels.
-        Bears = Stands with { ArmL = V(.55f, .04f, 1.15f, .38f), ArmR = V(.55f, .04f, 1.15f, .38f), Spine = V(.02f, 0, 0, .18f) },
-        Crowns = Stands with { ArmL = V(1.02f, .02f, .42f, .30f), ArmR = V(1.02f, .02f, .42f, .30f), Spine = V(.16f, 0, 0, .30f) },
         Cuts = Stands with { ArmL = V(.16f, -.27f, 1.67f, 0), ArmR = V(.93f, -.22f, .29f, 0), Spine = V(.34f, 0, 0, .34f) },
         // An arm thrown up to the sky.
         Hails = Stands with { ArmR = V(2.75f, .16f, .12f, 0), Spine = V(-.06f, 0, 0, -.16f), Blade = new(.05f, 0) },
@@ -33,7 +30,7 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
         Fist = Stands with { ArmR = V(.30f, .10f, 1.95f, 1.15f), Spine = V(0, 0, 0, .06f) },
         Speaks = Stands with { ArmL = V(-.10f, .30f, .9f, .8f), ArmR = V(.55f, .16f, 1.15f, .25f), Spine = V(.04f, .06f, 0, -.04f) },
         Drives = Stands with { LegL = V(.12f, .16f), LegR = V(-.12f, .10f), ArmL = V(.72f, .08f, .62f, .22f), ArmR = V(.72f, .08f, .62f, .22f), Spine = V(.02f, 0, 0, -.04f) },
-        Falls = new(V(.75f, 1.25f, .3f), V(.10f, .75f, .4f), V(-.45f, .85f, .5f, 0), V(.30f, 1.05f, .4f, 0), V(-.28f, .25f, .2f, -.35f), .12f, new(.6f, .8f)),
+        Falls = new(V(.75f, 1.25f, .3f), V(.10f, .75f, .4f), V(-.45f, .85f, .5f, 0), V(.30f, 1.05f, .4f, 0), V(-.28f, .25f, .2f, -.35f), .12f, new(1.2f, -.6f)),
         Lies = new(V(.10f, .30f, .5f), V(-.05f, .12f, .5f), V(.05f, 1.15f, .35f, .2f), V(.15f, .75f, .25f, 0), V(0, .12f, .5f, .05f), 0, new(.2f, .4f));
 
     /// <summary>One step after another. Phase counts them, two to a round.</summary>
@@ -65,8 +62,10 @@ public partial class Actor : Node3D
             var o = At(new(0, 1.735f * tall, .005f)); var up = (At(new(0, 2.735f * tall, .005f)) - o).Normalized(); var ahead = (At(new(0, 1.735f * tall, 1.005f)) - o).Normalized(); return Transform * new Transform3D(new Basis(up.Cross(ahead), up, ahead) * new Basis(Vector3.Right, -.20f), o);
         }
     }
-    /// <summary>The tip of the blade and the way it points.</summary>
-    public (Vector3 Hilt, Vector3 Tip) Edge => (Transform * hand.Position, Transform * (hand.Transform * new Vector3(0, 1.15f, 0)));
+    /// <summary>A point on the blade, from the hand at 0 to the tip at 1. The blade is curved, see Razor.</summary>
+    public Vector3 Blade(float u) => Transform * (hand.Transform * new Vector3(0, 1.18f * u, .10f * u * u));
+    /// <summary>Turns the razor in the hand until it points this way, and how goes from 0 to 1. The next posture forgets it.</summary>
+    public void Aim(Vector3 way, float how) => hand.Basis = new Basis(Quaternion.Identity.Slerp(new Quaternion(hand.Basis.Y, (Transform.Basis.Inverse() * way).Normalized()), how)) * hand.Basis;
 
     /// <param name="own">Tells two people with the same figure apart: hair, and what they wear.</param>
     public Actor(string figure, Color paint, float own = .5f, bool armed = false)
@@ -96,12 +95,36 @@ public partial class Actor : Node3D
         pose = p; skin.SetShaderParameter("leg_l", p.LegL); skin.SetShaderParameter("leg_r", p.LegR); skin.SetShaderParameter("arm_l", p.ArmL); skin.SetShaderParameter("arm_r", p.ArmR); skin.SetShaderParameter("spine", p.Spine); skin.SetShaderParameter("drop", p.Drop * tall); skin.SetShaderParameter("palm", p.Palm);
         if (hand.GetParent() == null) return; var at = Hand(-1); var back = Bent(-1, new(-(shoulder + .035f) * tall, 1.05f * tall, 0)); var along = (at - back).Normalized(); var ahead = Bent(-1, new(-(shoulder + .035f) * tall, .87f * tall, .1f)) - at; var side = along.Cross(ahead).Normalized(); hand.Transform = new(new Basis(side, along, side.Cross(along)) * new Basis(Vector3.Right, p.Blade.X) * new Basis(Vector3.Back, p.Blade.Y), at);
     }
+    /// <summary>
+    /// A soldier with a rifle in both hands: across the breast with up at 0, and at the shoulder with 1, the barrel straight ahead and the left side turned to the enemy. Push throws it back at the moment of a shot.
+    /// </summary>
+    public void Aims(Posture p, float up, float push = 0)
+    {
+        const float side = .62f; p = p with { Spine = new(p.Spine.X, p.Spine.Y - side * up, p.Spine.Z + side * up, p.Spine.W + .10f * up) }; Vector3 held = new(-.11f, 1.158f, .245f), along = new Vector3(.30f, .19f, 0).Normalized(), ahead = new(MathF.Sin(side), 0, MathF.Cos(side));
+        var rest = new Basis(along, new(-along.Y, along.X, 0), Vector3.Back); var turn = Quaternion.Identity.Slerp(new Quaternion(new Basis(ahead, Vector3.Up, ahead.Cross(Vector3.Up)) * rest.Transposed()), up); var grip = held.Lerp(new(-.155f, 1.395f, .255f), up) - turn * along * push;
+        skin.SetShaderParameter("gun", new Vector4(turn.X, turn.Y, turn.Z, turn.W)); skin.SetShaderParameter("grip", grip);
+        // Places on the rifle as it lies across the breast: the grip, the wood before the magazine, and the end of the barrel.
+        Vector3 On(float x, float y) => Transform * (X(Y((turn * (new Vector3(x, y, .245f) - held) + grip) * tall, default, p.Spine.Y), new(0, .93f * tall, 0), p.Spine.X) - new Vector3(0, p.Drop * tall, 0)); Take(Reach(p, On(.085f, 1.262f), On(-.10f, 1.09f))); Muzzle = On(.37f, 1.468f);
+    }
+    /// <summary>Where the shots of somebody who Aims leave the barrel.</summary>
+    public Vector3 Muzzle { get; private set; }
     /// <summary>Red war paint. Palm: up to 1 a line is drawn across the left palm, up to 2 it spreads over all of it. Cheek: what the fingers leave there.</summary>
     public void Smear(float palm, float cheek) => skin.SetShaderParameter("smear", new Vector2(palm, cheek));
     /// <summary>The light of the scene goes to every material of the kit, and from there to this one.</summary>
     public void Light(IEnumerable<StringName> shared) { var of = CityParts.Look("figure"); foreach (var k in shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) skin.SetShaderParameter(k, v); }
 
+    /// <summary>The same posture with both hands at these places of the scene and the elbows below them. What is too far away gets a straight arm.</summary>
+    public Posture Reach(Posture p, Vector3? left, Vector3 right) => p with { ArmL = left is { } l ? Arm(p, 1, l) : p.ArmL, ArmR = Arm(p, -1, right) };
+    Vector4 Arm(Posture p, int e, Vector3 at)
+    {
+        at = Transform.AffineInverse() * at + new Vector3(0, p.Drop * tall, 0); at = Y(X(at, new(0, .93f * tall, 0), -p.Spine.X), default, -p.Spine.Y) - new Vector3(e * shoulder, 1.44f, 0) * tall; const float upper = .28f, lower = .30f, off = .035f;
+        float bend = MathF.Acos(Math.Clamp((at.LengthSquared() / (tall * tall) - off * off - upper * upper - lower * lower) / (2 * upper * lower), -1, 1)), down = upper + lower * MathF.Cos(bend), ahead = lower * MathF.Sin(bend), far = MathF.Sqrt(off * off + down * down), side = MathF.Asin(Math.Clamp(at.X / tall / far, -1, 1));
+        return new(MathF.Atan2(at.Z, -at.Y) - MathF.Atan2(ahead, far * MathF.Cos(side)), e * side - MathF.Atan2(off, down), bend, 0);
+    }
+
     // ------------------------------------------------------------ the same bends as in the shader
+    /// <summary>Where the ankle of the left leg is with 1, and that of the right one with -1, in the space of the scene.</summary>
+    public Vector3 Ankle(int side) { var leg = side > 0 ? pose.LegL : pose.LegR; return Transform * (X(X(new(side * .10f * tall, .11f * tall, 0), new(0, .49f * tall, 0), leg.Y), new(0, .93f * tall, 0), -leg.X) - new Vector3(0, pose.Drop * tall, 0)); }
     Vector3 Hand(int side) => Bent(side, new(side * (shoulder + .035f) * tall, .86f * tall, .01f));
     Vector3 Bent(int e, Vector3 v)
     {

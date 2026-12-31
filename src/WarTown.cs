@@ -45,7 +45,7 @@ public sealed partial class WarTown : Node3D
             var stand = new List<(Transform3D At, Color Own)>(); foreach (var (_, name, value) in kind) foreach (var t in value)
             {
                 var size = CityParts.Size(name) * t.Scale * k; float land = deep ? level : plan.Y(new(t.At.X, t.At.Z)); var at = On(t.At with { Y = Math.Max(0, t.At.Y - land) }); if (deep && t.At.Y < level - 60 || size.X < .03f || new Vector2(at.X, at.Z).Length() > wide + 1.5f || roof(at.X, at.Z) < size.Y + .3f) continue;
-                var tint = name.StartsWith("lilac") ? new Color("8d6fa8") : name == "farm_field" ? new Color("6f7034") : plan.Look.Green; stand.Add((new(spin * new Basis(Vector3.Up, t.Yaw) * Basis.FromScale(size), at), new(tint.Lightened(.16f).Darkened(.45f * t.Seed) with { A = t.Seed * .98f })));
+                var tint = name.StartsWith("lilac") ? new Color("8d6fa8") : name == "farm_field" ? new Color("6f7034") : plan.Look.Green; stand.Add((new(spin * new Basis(Vector3.Up, t.Yaw) * Basis.FromScale(size), at), new(tint.Lightened(.16f).Darkened(.45f * t.Seed) with { A = t.Seed * .98f + (name == "farm_field" ? 0 : 1) })));
             }
             if (stand.Count == 0) continue; var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = kind.Key, InstanceCount = stand.Count }; for (int i = 0; i < stand.Count; i++) { many.SetInstanceTransform(i, stand[i].At); many.SetInstanceColor(i, Colors.White with { A = 0 }); many.SetInstanceCustomData(i, stand[i].Own); } AddChild(new MultiMeshInstance3D { Multimesh = many, MaterialOverride = walls, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
@@ -56,12 +56,20 @@ public sealed partial class WarTown : Node3D
     static Mesh? round, tall, flat;
     /// <summary>What stands for a plant from far away, one unit in size: a round crown, a tall one, or a field. Null for everything else.</summary>
     static Mesh? Wood(string piece) => piece is "cypress" or "pine" ? tall ??= Lifted(new CylinderMesh { TopRadius = 0, BottomRadius = .5f, Height = 1, RadialSegments = 6, Rings = 1, CapBottom = false }, .5f) : piece.StartsWith("tree") || piece is "acacia" or "lilac_crown" or "palm" ? round ??= Crown() : piece == "farm_field" ? flat ??= Lifted(new BoxMesh { Size = new(1, .5f, 1) }, .25f) : null;
-    /// <summary>A crown of leaves: an uneven ball with flat faces, dark below.</summary>
+    /// <summary>A tree: a stem, and a crown of several round masses of leaves that grow into each other, dark below and in the folds. The film goes past the first of them at arm's length, where a plain ball was a boulder.</summary>
     static ArrayMesh Crown()
     {
-        const int n = 9, m = 5; var t = new SurfaceTool(); t.Begin(Mesh.PrimitiveType.Triangles); Vector3 On(int i, int j) { i %= n; float a = i * MathF.Tau / n + j * .35f, b = MathF.PI * (j / (float)m - .5f), r = j is 0 or m ? 1 : .84f + .32f * (.5f + .5f * MathF.Sin(i * 2.4f + j * 5.1f)); return new(MathF.Cos(a) * MathF.Cos(b) * .5f * r, .56f + MathF.Sin(b) * .44f * r, MathF.Sin(a) * MathF.Cos(b) * .5f * r); }
-        void Face(Vector3 a, Vector3 b, Vector3 c) { var way = (c - a).Cross(b - a); if (way.LengthSquared() < 1e-9f) return; way = way.Normalized(); foreach (var p in new[] { a, b, c }) { float s = .30f + .85f * MapGeo.Smooth(.10f, .85f, p.Y); t.SetNormal((way + (p - new Vector3(0, .5f, 0)) * 1.2f).Normalized()); t.SetColor(new(s, s, s)); t.AddVertex(p); } }
-        for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) { Face(On(i, j), On(i + 1, j), On(i, j + 1)); Face(On(i + 1, j), On(i + 1, j + 1), On(i, j + 1)); } return t.Commit();
+        bool low = Settings.LowGraphics; int n = low ? 11 : 20, m = low ? 6 : 11; var t = new SurfaceTool(); t.Begin(Mesh.PrimitiveType.Triangles); (Vector3 At, float Wide)[] tufts = [(new(0, .02f, 0), .30f), (new(.02f, .16f, -.03f), .20f), .. Enumerable.Range(0, 6).Select(i => (new Vector3(MathF.Cos(i * 1.047f + .3f), (i % 2 == 0 ? .10f : -.12f) + .05f * MathF.Sin(i * 2.4f), MathF.Sin(i * 1.047f + .3f)) * .27f, .19f + .035f * MathF.Sin(i * 3.7f)))];
+        // Seen from the middle, the outermost tuft in each direction is the surface. So the folds between them are there, but nothing that lies inside.
+        (Vector3 At, Vector3 Out, float Dark) On(int i, int j)
+        {
+            float a = i % n * MathF.Tau / n + j * .16f, b = MathF.PI * (j / (float)m - .5f); var d = new Vector3(MathF.Cos(a) * MathF.Cos(b), MathF.Sin(b), MathF.Sin(a) * MathF.Cos(b)); float far = 0, next = 0; var way = d; foreach (var (at, wide) in tufts) { float along = at.Dot(d), under = along * along - at.LengthSquared() + wide * wide; if (under < 0) continue; float r = along + MathF.Sqrt(under); if (r > far) { next = far; far = r; way = (d * r - at) / wide; } else next = Math.Max(next, r); }
+            var p = d * far; return (new(p.X, .64f + p.Y * .98f, p.Z), (way + d * .5f).Normalized(), (.45f + .55f * MapGeo.Smooth(0, .05f, far - next)) * (.32f + .78f * MapGeo.Smooth(-.25f, .25f, p.Y)));
+        }
+        void Put((Vector3 At, Vector3 Out, float Dark) p) { t.SetNormal(p.Out); t.SetColor(new(p.Dark, p.Dark, p.Dark)); t.AddVertex(p.At); }
+        for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) { var (a, b, c, d) = (On(i, j), On(i + 1, j), On(i, j + 1), On(i + 1, j + 1)); if (j > 0) { Put(a); Put(b); Put(c); } if (j < m - 1) { Put(b); Put(d); Put(c); } }
+        for (int i = 0; i < 5; i++) { (Vector3 At, Vector3 Out, float Dark) Stem(int k, float y) { float a = k * MathF.Tau / 5; var o = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); return (o * (y > .1f ? .022f : .040f) + new Vector3(0, y, 0), o, .16f); } var (a, b, c, d) = (Stem(i, 0), Stem(i + 1, 0), Stem(i, .46f), Stem(i + 1, .46f)); Put(a); Put(b); Put(c); Put(b); Put(d); Put(c); }
+        return t.Commit();
     }
     static ArrayMesh Lifted(PrimitiveMesh of, float up) { var t = new SurfaceTool(); t.AppendFrom(of, 0, new Transform3D(Basis.Identity, new(0, up, 0))); return t.Commit(); }
     static readonly Dictionary<Mesh, Mesh?> cut = [];
