@@ -161,7 +161,7 @@ public static partial class HelpDialog
         var v = g.V; string throne = Seat(v); Lead(c, $"Take {v.Prize} before anyone else does. Four things must be true on the day you claim it.");
         Conditions(c, v); Part(c, "The claim", "claim"); var f = Facts(c);
         Fact(f, "claim", "Say it aloud", $"The claim costs {Money(v, new Order(OrderKind.PressClaim))}. All your truces end, and every rival gains a just cause for war against you.");
-        Fact(f, "endturn", $"Hold on for {v.ClaimHold} turns", $"Keep {throne} and {v.ClaimRegions} provinces, and the seat is yours. Standing and Golds no longer count. Lose the land, and the claim collapses and takes {Shame(v, Balance.ClaimShame)} of your standing with it.");
+        Fact(f, "endturn", $"Hold on for {v.ClaimHold} turns", $"Keep {throne} and {v.ClaimRegions} provinces, and the seat is yours. Standing and Golds no longer count. Lose the land, and the claim collapses and takes {Shame(v, Balance.ClaimFall(0))} of your standing with it, or less if you have held on for a turn or two.");
         if (v.Throne == Lore.Citadel)
         {
             Part(c, "Two ways into the Citadel", "citadel"); f = Facts(c);

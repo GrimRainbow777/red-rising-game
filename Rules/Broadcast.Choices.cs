@@ -2,7 +2,7 @@ namespace RedRising.Rules;
 
 public static partial class Broadcast
 {
-    /// <summary>What the HC makes of the moments in which the player had to choose: see Events. The words first, second and third stand for the answers.</summary>
+    /// <summary>What the HC makes of the moments in which the player had to choose: see Events. The words first, second, third and fourth stand for the answers.</summary>
     const string Choices = """
 [choice collapse] Society mine amarant,pell 36 | The ninth level
 @first
@@ -206,5 +206,142 @@ Spring cleaning in the city | {Me} began before breakfast, with buckets. There w
 @second
 A Gray at every wall | {Me} is having forty walls guarded. They have not moved. Behind the Grays there is something red, and people look very straight ahead.
 Guard duty with a view | I stood there for an hour. A child came by, looked at the wall, looked at me and drew a curve in the air. {Me} pays me for this.
+
+[choice quarrel] Circuit bribe pell,flamma 36 | A quarrel in the inner circle
+@first
+One smile at the table of {Me} | And one face like a closed door. {Me} has settled a quarrel among its closest advisers, my dears, and one of them is still settling it, with the furniture.
+Somebody was right after all | So {Me} has decided, before witnesses. The one who was wrong has gone for a very long walk, and took the good sword along.
+@second
+{Me} picks a favorite | Two people shouted, and one of them is now being congratulated. The other has sent back the wine, the flowers and the invitation.
+A verdict before breakfast | {Me} listened to both of its advisers and then to only one. The staff has moved the knives to another drawer, just for this week.
+@third
+They shook hands! | I counted, my darlings: four seconds, and no blood. {Me} stood right behind them. It was the most dangerous handshake of the season.
+Peace in the hall of {Me} | The whole House had to watch two grown Golds shake hands. One of them has washed since. The other one has not, and tells everybody.
+@fourth
+Two chairs, one silence | {Me} has sent its quarreling advisers back to work. They do work. They only do it in different wings, with the doors open, so as to hear each other suffer.
+Notes across the table | The quarrel at {Me} goes on in writing. A maid has shown me one of the notes, my dears. The handwriting was exquisite, and nothing else was.
+
+[choice feud] Society senate_1 amarant,table 44 | The price of blood
+@first
+{Me} pays the price of blood | A cart full of silver, a White in front of it and no drums. {Me} has done what the old books ask for, and very few people have ever seen it done.
+An old debt grows smaller | {Me} has paid for blood with silver. At this table one guest calls it weakness. The other three have buried somebody.
+@second
+{Me} will not forget | It has been sworn on the heads of children who cannot count yet. The White went home without a word, and nobody offered a carriage.
+A feud gets an heir | {Me} has given its word that this will not end soon. The makers of black cloth have hired two more tailors.
+@third
+{Me} says nothing | An old White asked a question and got a cup of tea. The road between the two Houses stays empty, and the gates stay shut.
+Tea, and no answer | {Me} has thanked the White for the long walk. That was all. Sometimes a feud dies of silence, dear citizens. Sometimes it only sleeps.
+
+[choice captain_sails] Legions ships harrow 30 | Your own helium-3, found again
+@first
+A share for the crews | {Me} lets the squadron keep part of what it found. I have seen pilots smile. It takes them some time, and they do it all together.
+Smugglers caught, crews paid | The captain who once would not shoot has fired one shot across a bow. It was enough. {Me} has said thank you, in helium-3.
+@second
+{Me} wants all of it back | The crews had hoped for a share. They have unloaded every barrel, and counted them aloud, very slowly, on an open channel.
+Every last barrel | It belonged to {Me}, and {Me} has it again. The captain saluted. From where I stood it was correct, and no more than that.
+
+[choice captain_flies] Legions docks_1 harrow 30 | The captain and the smugglers
+@first
+Welcome home, captain | {Me} has offered an old rank to an old pilot. The nameless ship lies in dock seven now, and half of the fleet has been to look at it.
+A smuggler less, a captain more | It cost {Me} some credits and one long breath. My gunners tell me that they can suddenly aim again.
+@second
+A price on a ship | {Me} pays for the ship that dips its lights. The Blues have read the notice. They corrected the spelling, and they said nothing else.
+Wanted: one very good pilot | {Me} would like to have it shot down. The patrols report that it is fast. They report it with something like pride.
+
+[choice collapse_gift] Society mine_1 amarant,pell 28 | A shift without pay
+@first
+Forty people work for nothing | They asked for it, {Me} allowed it, and at the end somebody read out forty names. There was no speech. It would have been too much.
+A gift from the ninth level | Those whom {Me} once dug out have given a shift back. The helium-3 is in the tanks, and the overseers have invented a form for it.
+@second
+{Me} gives the shift away | They wanted to work for free, and were sent home to sleep. One of them did not know what to do with the day. The others have shown them.
+A holiday nobody asked for | Forty miners offered {Me} a present and got one instead. In the Common they are still trying to find the trick in it.
+
+[choice collapse_knock] Net mine pell,harrow 38 | Knocking behind the rock
+@first
+They open the ninth level | {Me} has sent the drills back to a tunnel that was closed for good. Whoever knocked there will not have to knock again. Nobody at the pit is talking.
+The rock was not the end | Somebody listened, and then {Me} listened too. The rubble is coming out by hand. It is late. It is less late than never.
+@second
+Rock settles, says {Me} | It settles three times, then it waits, and then it settles again. The experts of the House call this quite normal for rock.
+Nobody heard anything | There was no knocking on the ninth level. {Me} has checked. The shift that checked it has asked for other work, all of it.
+
+[choice ledger_again] Society market lorne 28 | The bankers, once more
+@first
+A higher price for a zero | {Me} has been paid again, my friends, and better than last time. In my trade we call it a subscription.
+The bank is so sorry, again | It was careless twice, and {Me} forgave it twice, for a fee. The Coppers have stopped asking what the books are for.
+@second
+Both books go to the Whites | {Me} was offered more, and it has said no. My friends in the quarter are very quiet tonight. One hears the sound of drawers.
+A bank runs out of luck | Whoever pays {Me} once believes that it is for sale. This family has learned otherwise, and its ledgers fill a whole courtroom.
+
+[choice ledger_verdict] Society market lorne 28 | The end of a bank
+@first
+Everything must go | The house, the ships, the silver spoons: {Me} has sold a bank in one afternoon. The savers stood outside and watched their savings leave.
+{Me} buries a bank, at a profit | The verdict was just and the auction was brisk. My friends in the quarter bought nothing. They only counted who was there.
+@second
+The savers come first | {Me} has paid them out of what was left. An old baker came back twice, because he thought that there must be a mistake.
+A bank dies, its people are paid | I did not think that I would report this, my friends. {Me} read the whole list, and paid it from the top to the bottom.
+
+[choice song_spreads] Net mine pell,harrow 38 | The second verse
+@first
+It has a second verse | One can hear it on three levels now, and {Me} does not mind. The old families mind very much. They have asked for the words, only to be sure.
+Everybody knows the tune | {Me} lets them sing it. A Gold lady was heard humming it in her bath, and she has let two maids go for telling.
+@second
+{Me} has heard enough | The song is forbidden again, with both verses. The overseers have been told to listen for humming, and for people who are quiet in the wrong places.
+No more verses | {Me} once looked away, and now it looks very closely. The shift went down without a sound. They say that it was a loud sort of silence.
+
+[choice song_place] Net gallows pell,harrow 36 | An empty place in the lift
+@first
+The place stays empty | One drill stands still, by permission of {Me}. It costs a little helium-3 each day, and nobody down there has ever been given anything so expensive.
+{Me} leaves a gap | It is as wide as one young miner. The shift stands around it in the lift, and nobody has to be told where.
+@second
+The gap is closed | {Me} has sent somebody new to the empty place. They say that the new one does not know why nobody will stand too close.
+Full lifts, full quota | {Me} has counted again, and now the numbers are right. The shift is complete, the drill is running, and nobody has said good morning.
+
+[choice barracks_watch] Legions legions harrow 28 | Grays stand watch below
+@first
+A watch that is welcome | The barracks of {Me} walk the lowest streets at night, with full pay. I went along. We were offered soup twice, and nobody threw the bowl.
+Cousins on patrol | {Me} pays them for it, although they had not asked. Last night they arrested a drunk, and carried him home to his mother.
+@second
+They stand watch for nothing | The centurion offered it, and {Me} said yes. Good soldiers keep a promise. They also notice who forgot to ask about the pay.
+Night watch, free of charge | The barracks of {Me} guard the lower streets now. It is quiet there. A Gray told me that it is easier when one knows the names.
+
+[choice barracks_rifles] Legions raid harrow 32 | Rifles for bread
+@first
+{Me} buys its own rifles | Someone put a table in the street, with money on it and nobody behind it. By morning the money was gone, and the crates were full.
+No names, no questions | {Me} has two crates of rifles back, and some of them had been cleaned. The barracks ate well last night. I would call it a cheap lesson.
+@second
+Flogged for bread | The quartermasters of {Me} have paid for the missing rifles. The rifles are still missing. I would rather talk about the weather.
+{Me} makes an example | The barracks stood in the rain and watched it. Nobody looked away, and nobody looked at the officers. The rifles were not mentioned again.
+
+[choice bloodprice_child] Circuit duel pell,flamma 34 | The other child at the gate
+@first
+{Me} pays at last | The child came with a razor, and left with a cart and an escort. It never put the razor away, my dears. I would not have either.
+Late, but paid | There was a duel once, and somebody called it fair. {Me} has now called it something else, and it has put silver behind the word.
+@second
+A child, a razor and a closed gate | {Me} has taken away the first and shut the second. Half of the high families have sent the child a better one. It is a matter of taste, darling.
+They took its razor! | And they closed the gate, in front of everybody. {Me} had it all under control, my dears. The child sat down outside, and it is still there.
+
+[choice quarterly_interest] Society docks amarant,lorne 30 | Luna sends a second page
+@first
+Paid, with interest | {Me} has settled both pages. The officers of the old fleets have stopped admiring the docks, and one of them has even found something nice to say.
+Luna closes a file | {Me} has sent the helium-3, and a little more. The Copper has stamped it three times, and was seen to smile at the third.
+@second
+{Me} shows Luna the door | It is a fine door, and the officers had time to admire it from both sides. The clerks of {Me} have pinned the second page to a wall.
+Interest, but no payment | {Me} has read both pages and kept neither. On Luna somebody has opened a new drawer, and has written a name on it.
+
+[choice dockstrike_fire] Net docks pell,harrow 34 | A fire at the docks
+@first
+New walls and cheaper bread | {Me} builds the warehouse again, and bread costs what it cost last year. The crane with the scythe on it is not in the plans. It is simply there.
+{Me} understands a fire | Some letters are written with matches. {Me} has read this one to the end, and sent masons and flour. The dockers have carried both.
+@second
+Thirty beds are empty | The Grays of {Me} came to the docks before dawn. They had a list. The others went to work, and all of them told us that they slept well.
+Nobody saw the fire | So {Me} has asked them again, in a cellar. Some of them saw it now. They describe thirty different fires.
+
+[choice fever_list] Society plague amarant,pell 34 | The names on the gate
+@first
+{Me} reads the names | All of them, aloud, without a coat, at the gate of the lowest level. It took an hour. The old families have asked who allowed it.
+An hour at the gate | {Me} came down and read what a Yellow had written. Nobody clapped. When it was over they made way, and that is a great deal down there.
+@second
+A clean gate | {Me} has had a list removed. There were four nail holes left, and by noon somebody had hung a flower in each of them.
+There is no list | {Me} asks everybody to stay calm about a sheet of paper that does not exist. Several copies of it do not exist in the Common either.
 """;
 }

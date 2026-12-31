@@ -79,6 +79,8 @@ public sealed partial class Engine
         Shame(l, stakes.Shame);
         Show(HappeningKind.Duel, NewsKind.Politics, dies ? $"{pw.Name} kills {pl.Name} in a duel {when}. The Bleeding Place was well named." : mercy ? $"{pw.Name} defeats {pl.Name} in a duel to the death {when}, and shows mercy. The crowd does not know whether to cheer." : $"{pw.Name} defeats {pl.Name} in a duel {when}. The loser yields.", attacker: a.Seat, defender: b.Seat, success: aWins, detail: $"{first} {second} {won} {(dies ? "death" : mercy ? "mercy" : "yield")}", tale: new("") { Detail = dies ? "death" : mercy ? "mercy" : "yield", Who = pw.Name, Whom = pl.Name, Sum = won.Length });
         foreach (var h in new[] { a, b }) Tell(h, h == w ? NewsKind.Good : NewsKind.Bad, $"You {(h == w ? $"gain {w.Standing - up:0} standing and {stakes.Influence:0} influence" : $"lose {down - l.Standing:0} standing")}. {story}", tale: Own);
+        foreach (var x in w.Circle) if (x != pw) Bind(w, x.Id, pw.Id, Balance.DuelPride);
+        Blood(w, l, dies ? Balance.BloodDeath : mercy ? -Balance.BloodMercy : Balance.BloodYield, dies ? $"Your {pw.Name} killed their {pl.Name} in a duel." : mercy ? $"Your {pw.Name} spared their {pl.Name}." : $"Your {pw.Name} beat their {pl.Name} in a duel.", dies ? $"Their {pw.Name} killed your {pl.Name} in a duel." : mercy ? $"Their {pw.Name} spared your {pl.Name}." : $"Their {pw.Name} beat your {pl.Name} in a duel.");
         if (mercy) { pl.AddLoyalty(-Balance.MercyDebt); Tell(l, NewsKind.Bad, $"{pl.Name} is alive because {NameOf(w)} allowed it, and has {Math.Abs(pl.Feels(-Balance.MercyDebt)):0} less loyalty to you.", tale: Own); }
         if (!dies) return;
         if (l.Relations[w.Seat] != Relation.War) { l.Cause[w.Seat] = true; Tell(l, NewsKind.Politics, $"The blood of {pl.Name} is a debt. You have a just cause for war against {NameOf(w)}.", tale: Own); }
@@ -123,7 +125,7 @@ public sealed partial class Engine
     {
         var old = h.Circle.Find(p => p.Office == office); if (old is { GuestOf: >= 0 }) { Tell(h, NewsKind.Politics, $"{old.Name} left as a guest this turn and keeps the office. {lancer.Name} still waits.", tale: new("appoint") { Won = false, Who = lancer.Name, Whom = old.Name, Detail = office.ToString().ToLowerInvariant() }); return; }
         h.Lancer = old; if (old != null) { h.Circle.Remove(old); old.AddLoyalty(Balance.BenchedMood(old, office)); }
-        lancer.Office = office; lancer.AddLoyalty(Balance.RaisedMood); h.Circle.Add(lancer);
+        lancer.Office = office; lancer.AddLoyalty(Balance.RaisedMood); h.Circle.Add(lancer); Remember(h);
         Tell(h, NewsKind.Politics, $"{lancer.Name} is now your {office}." + (old != null ? $" {old.Name} has to wait for another office." : ""), tale: new("appoint") { Who = lancer.Name, Whom = old?.Name ?? "", Detail = office.ToString().ToLowerInvariant() });
     }
     /// <summary>The lancer in waiting takes the place of somebody who has fallen or left.</summary>

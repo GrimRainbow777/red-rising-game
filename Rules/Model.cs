@@ -146,6 +146,8 @@ public sealed class Decision
     public int Region { get; set; } = -1;
     /// <summary>Whom it is about: the guest that a House offers.</summary>
     public int Person { get; set; } = -1;
+    /// <summary>The second one in a quarrel between two people of the circle. Person is the first.</summary>
+    public int Other { get; set; } = -1;
     /// <summary>The stranger who kneels in front of the House, or null.</summary>
     public Person? Someone { get; set; }
 }
@@ -275,6 +277,14 @@ public sealed class House
     /// <summary>First turn on which another lancer without a name may kneel to this House.</summary>
     public int OathReady { get; set; }
     [JsonIgnore] public IEnumerable<Person> Everyone => Lancer == null ? Circle : Circle.Append(Lancer);
+    /// <summary>What lies between the people of the circle, one for each two of them. Empty in matches that began before version 0.7, until they go on.</summary>
+    public List<Tie> Ties { get; set; } = [];
+    public Tie? Tie(int a, int b) => Ties.Find(t => t.Joins(a) && t.Joins(b));
+    /// <summary>Answers that will come back. No player may know which, and when.</summary>
+    public List<Echo> Echoes { get; set; } = [];
+    /// <summary>What lies between this House and the others, by seat. Empty in matches that began before version 0.7, until they go on.</summary>
+    public Feud[] Feuds { get; set; } = [];
+    public double Heat(int seat) => seat >= 0 && seat < Feuds.Length ? Feuds[seat].Heat : 0;
     public List<string> Reforms { get; set; } = [];
     public List<Decision> Decisions { get; set; } = [];
     public List<News> News { get; set; } = [];

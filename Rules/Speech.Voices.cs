@@ -35,6 +35,20 @@ I do not ask for much. Only for the thing that everyone is waiting for me to ask
 My ancestors would not have waited this long. One of them did, and nobody remembers him.
 @wants patient
 I can wait. I mention it so that you know that I am waiting.
+@rift
+There is a draft at your table, my liege. It comes from the chair opposite.
+I would forgive it all, if I were asked. I count the days on which I was not.
+@rift proud
+One of these two chairs has to go. I trust that you can see which.
+@rift ruthless
+I promised to do nothing about it, my liege. I never promised to stop thinking.
+@rift patient
+A quarrel is a fire. I sit beside mine, and wait until it has eaten.
+@friend
+We opened a bottle last night and solved everything. I have forgotten how.
+I have somebody to laugh with in this House. My enemies find it unsettling.
+@friend brave
+If I fall, give my blade to the chair next to mine. We shook hands on it.
 @low
 Do ask me sometime who writes to me these days, my liege. It might interest you.
 You still pour my wine, my liege. I still taste it first.
@@ -187,6 +201,10 @@ A truce is only a long breath. Do enjoy yours.
 Everybody bows sooner or later. Early bowing is better for the back.
 @cause
 You are still thinking of that small matter between us. I had quite forgotten it. Almost.
+@feud
+We have cut you out of the family portraits. It took all evening. We enjoyed it.
+My youngest asked who you are. Now she sleeps with a knife.
+I lay a place for our dead at every dinner. It faces your chair.
 @weak
 You have so few candles left in your windows. I mention it as a neighbor.
 @peace augustus

@@ -76,6 +76,14 @@ public partial class SidePanel
 }
 
 /// <summary>How firm the Praetorians stand behind the master of the Citadel, in the same words everywhere.</summary>
+/// <summary>What lies between the player and a rival, in words.</summary>
+public static class FeudText
+{
+    /// <summary>The word for it, or null while it is not worth one.</summary>
+    public static string? Word(RivalView r) => r.Feud ? "Blood feud" : r.Heat >= Balance.BloodFeud * .4 ? "Bad blood" : null;
+    public static string Tip(RivalView r) => $"{Word(r) ?? "Bad blood"}\nIt stands at {r.Heat:0} of 100. {r.BloodWhy}\nFrom {Balance.BloodFeud:0} on it is a blood feud: both of you have a just cause for war at any time, they like a war against you better, and they are slower to sign a truce.\nProvinces taken, champions killed and broken words add to it. Peace cools it a little each turn. Mercy, a truce, a guest at the table and the price of blood cool it more.";
+}
+
 public static class GuardText
 {
     static string Whom(PlayerView v, int seat, GameScreen g) => seat == v.Seat ? "you" : g.HouseName(seat);

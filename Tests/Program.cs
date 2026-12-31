@@ -25,7 +25,7 @@ if (args.Length > 1 && args[0] == "export-worlds")
 }
 if (args is ["hc", "watch", ..]) { BroadcastTests.Watch(args[2..]); return 0; } // hc watch Mars 40 4 5 Augustus [leads]: a whole match in front of the HC
 if (args is ["hc", var many, ..] && int.TryParse(many, out int shown)) { BroadcastTests.Print(shown, args.Length > 2 ? args[2] : ""); return 0; }
-if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses")
+if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses" or "claims")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
     int Number(string name) => args.FirstOrDefault(a => a.StartsWith(name)) is { } a ? int.Parse(a[name.Length..]) : 0;
@@ -38,6 +38,7 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     if (args[0] == "players") Measure.Skills(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "curve") Measure.Curve(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3, Named<Player>() ?? Player.Beginner, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "drama") foreach (var (m, t, h) in map is { } one && turns > 0 && houses > 0 ? [(one, turns, houses)] : Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
+    if (args[0] == "claims") Measure.Claims(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 20, houses > 0 ? houses : 4, Named<Player>() ?? Player.Careful, Named<Difficulty>() ?? Difficulty.Fair, Named<HouseId>() ?? HouseId.Augustus);
     if (args[0] == "odds") Measure.Odds(n > 0 ? n : 100, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "uses") Measure.Uses(new[] { "orders", "reforms", "people", "events" }.FirstOrDefault(args.Contains) ?? "all", n > 0 ? n : 1000, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "speed") { var (mean, worst) = Sim.Speed(); Console.WriteLine($"One decision on the System map: {mean:0.00} ms on average, 99% are under {worst:0.00} ms."); }
@@ -62,6 +63,7 @@ void Check(string name, Func<bool> test)
 }
 var sizes = Enum.GetValues<MapSize>();
 if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
+if (args is ["memory"]) { MemoryTests.Run(Check); return failed; }
 if (args is ["hc"] or ["hc", "only", _]) { BroadcastTests.Run(args.Length == 1 ? Check : (name, test) => { if (name.Contains(args[2])) Check(name, test); }); return failed; }
 /// Puts a match into a known state: House 0 and House 1 with the given provinces, and quiet minor Houses everywhere else.
 Engine Set(MapSize map, int[] mine, int[] theirs, int troops = 10, int houses = 2, int turns = 40)
@@ -138,7 +140,7 @@ Check("Everybody has something to say in their own voice, and says it cleanly", 
 {
     var all = Speech.All.SelectMany(v => v.Value.Select(l => (Voice: v.Key, l.When, l.Text))).ToList(); if (all.Count < 250 || all.Select(l => l.Text).Distinct().Count() != all.Count) return false;
     string[] tags = ["any", "calm", .. Enum.GetNames<World>(), .. Enum.GetNames<HouseId>(), .. Enum.GetNames<Obedience>(), .. Enum.GetNames<Trait>(), .. Enum.GetNames<Office>(), .. Enum.GetNames<Office>().Select(o => "for" + o), .. Enum.GetNames<Relation>(), .. Lore.Regions.SelectMany(r => r.Name.Split(' ')),
-        .. "strike slow siege rain uprising rebel rival yours brutal merciful bitter loyal afraid rising black bend bought docks toll plague vipers gas triumph duel guest truth claim empty census content wants low waiting sworn breaking brave sly death cause weak broken".Split(' '),
+        .. "strike slow siege rain uprising rebel rival yours brutal merciful bitter loyal afraid rising black bend bought docks toll plague vipers gas triumph duel guest truth claim empty census content wants low waiting sworn breaking brave sly death cause weak broken rift friend feud".Split(' '),
         .. "under space sky mine works port market barracks high palace park plaza middle fields".Split(' '), "belt", "ice", "attica", "hildas", "ceres"];
     var known = tags.Select(t => t.ToLowerInvariant()).ToHashSet(); var wrong = all.Where(l => l.When.Any(t => !known.Contains(t)) || l.Text.Length > 135 || l.Text.Contains('\u2014') || l.Text.Contains('\u2013') || !".!?".Contains(l.Text.TrimEnd('"')[^1])).ToList();
     foreach (var l in wrong) Console.WriteLine($"  {l.Voice} @{string.Join(' ', l.When)} ({l.Text.Length}): {l.Text}"); return wrong.Count == 0;
@@ -253,7 +255,7 @@ Check("Every event can be answered every way", () =>
 });
 Check("The words under every answer tell what it does", () =>
 {
-    foreach (var ev in Events.All.Where(x => !Events.Special(x.Key))) foreach (var o in ev.Options)
+    foreach (var ev in Events.All.Where(x => !Events.Brought(x.Key) && x.Key is not ("quarrel" or "feud"))) foreach (var o in ev.Options)
     {
         var e = Set(MapSize.Mars, [0, 1], [10, 11]); var h = e.S.Houses[0]; h.Credits = h.Helium = h.Influence = h.Standing = 50;
         foreach (var m in h.Moods) m.Loyalty = m.Fear = 50; foreach (var p in h.Circle) (p.Loyalty, p.Trait) = (50, Trait.Patient); foreach (var r in e.S.Regions) r.Rising = 50;
@@ -286,7 +288,7 @@ Check("People carry the names of their own House, and no name twice", () =>
 
 Check("Every answer does exactly what its hint promises", () =>
 {
-    foreach (var ev in Events.All.Where(x => !Events.Special(x.Key))) foreach (var o in ev.Options)
+    foreach (var ev in Events.All.Where(x => !Events.Brought(x.Key) && x.Key is not ("quarrel" or "feud"))) foreach (var o in ev.Options)
     {
         var e = Set(MapSize.Mars, [0, 1], [10]); var h = e.S.Houses[0]; foreach (var m in h.Moods) (m.Loyalty, m.Fear) = (50, 50); foreach (var p in h.Circle) (p.Loyalty, p.Trait) = (50, Trait.Devoted); foreach (int r in new[] { 0, 1 }) e.S.Regions[r].Rising = 50;
         Dictionary<string, double> Now()
@@ -599,8 +601,8 @@ Check("No view ever leaks what its player should not know", () =>
                 if (x.Favor != r.Favor[h.Seat]) throw new Exception("another House's favor");
             }
             if (v.Rivals.Any(r => r.Circle.Any(p => p.Loyalty != -1)) || v.Scores.Count > 0 || v.Me.SeenEvents.Count > 0) throw new Exception("loyalty, scores or events");
-            // Whatever the screen animates must be something that every House has read in the news.
-            foreach (var x in v.Happenings) if (x.Turn != s.Turn - 1 || !open.Contains(x.Text)) throw new Exception("a happening nobody told: " + x);
+            // Whatever the screen animates must be something that every House has read in the news, or a secret of this House alone.
+            foreach (var x in v.Happenings) if (x.Turn != s.Turn - 1 || !(x.Only < 0 ? open.Contains(x.Text) : x.Only == h.Seat && h.News.Any(n => n.Text == x.Text))) throw new Exception("a happening nobody told: " + x);
         }
     }));
     return true;
@@ -646,6 +648,7 @@ Check("The event stream covers every kind, holds one turn only and survives savi
 });
 
 RealmTests.Run(Check);
+MemoryTests.Run(Check);
 
 // ---------------------------------------------------------------- bugs and exploits that were fixed
 

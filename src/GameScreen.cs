@@ -321,7 +321,7 @@ public partial class GameScreen : Control
         OrderKind.Fleet => (o.House >= 0 ? $"Attack the fleet of {HouseName(o.House)}" : $"Fleet to {Lore.Of(o.World).InText}") + (o.Choice switch { Balance.Board => ", boarding", Balance.Speak => ", voices", _ => "" }),
         OrderKind.Triumph => $"Triumph {Lore.Where(o.Region)}", OrderKind.Docks => (DockRule)o.Choice switch { DockRule.Toll => "Take a toll at Phobos", DockRule.Closed => "Close the docks of Phobos", _ => "Open the docks of Phobos" }, OrderKind.Screens => o.Key switch { Balance.Buy => "Buy the channels", Balance.Bend => "Bend this turn's story", _ => "Black out the screens" },
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
-        OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer",
+        OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? DecideDialog.Worded(this, d).Options[o.Choice].Label : "Answer",
         OrderKind.Hostage => $"{PersonName(o.Person)} to {HouseName(o.House)}", OrderKind.SendHome => $"{(o.Choice == Balance.GuestDead ? "Kill" : "Send home")} {PersonName(o.Person)}", OrderKind.Truth => "The truth for the clans of the ice", _ => o.Kind.ToString(),
     };
     public static string Upper(string text) => char.ToUpperInvariant(text[0]) + text[1..];

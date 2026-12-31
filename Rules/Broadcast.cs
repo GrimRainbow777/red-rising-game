@@ -180,7 +180,7 @@ public static partial class Broadcast
         string Fresh(string plain, HashSet<string> used)
         {
             if (!used.Contains(plain)) return plain; string[] again = ["Again", "Once more", "Still", "Yet again", "As before", "And again", "Another time", "Not over", "Repeat", "Encore"];
-            for (int i = 0; ; i++) { string h = $"{again[(turn + i) % again.Length]}: {plain}{(i < again.Length ? "" : $" {i}")}"; if (!used.Contains(h)) return h; }
+            for (int i = 0; ; i++) { string h = $"{again[(turn + i) % again.Length]}: {plain}{(i < again.Length ? "" : $" {i}")}"; if (!used.Contains(h) && (h.Length <= LongestHeadline || i >= again.Length)) return h; }
         }
 
         /// <summary>Everything that is true about this story, in single words. A line needs all of its words.</summary>
@@ -193,7 +193,7 @@ public static partial class Broadcast
             if (t.By >= 0 && !ours) now.Add(t.By == darling ? "fave" : fame[t.By] < 32 ? "low" : "fair"); if (t.On >= 0 && !onus && t.On == darling) now.Add("favehit");
             if (House(t.By) is { } by) now.Add(by.ToString().ToLowerInvariant()); if (House(t.On) is { } on) now.Add("vs" + on.ToString().ToLowerInvariant());
             now.Add(t.On switch { Region.Minor => n.Region >= 0 && Lore.Holder(n.Region).StartsWith("House ") ? "minor" : "guards", Region.Rebels => "rebels", _ => "house" }); now.Add(t.By >= 0 ? "led" : t.By == Region.Rebels ? "byrebels" : "alone");
-            if (t.Tag == "duel") now.Add(t.Sum == 2 ? "short" : "long"); if (t.Tag == "choice") now.Add(t.Sum switch { 0 => "first", 1 => "second", _ => "third" }); if (t.Whom != "") now.Add("whom"); if (t.Sum > 0) now.Add("sum");
+            if (t.Tag == "duel") now.Add(t.Sum == 2 ? "short" : "long"); if (t.Tag == "choice") now.Add(t.Sum switch { 0 => "first", 1 => "second", 2 => "third", _ => "fourth" }); if (t.Whom != "") now.Add("whom"); if (t.Sum > 0) now.Add("sum");
             now.Add(v.RisingPublic ? "known" : "hidden"); now.Add(v.Regions.Count > Lore.Citadel ? "empire" : "mars"); if (t.Sum > v.Turns) now.Add("forever");
             if (n.Region >= 0)
             {

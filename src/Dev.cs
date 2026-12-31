@@ -9,7 +9,7 @@ namespace RedRising;
 /// menu [again] (with the drawing of the first time) | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
 /// window circle|rivals [SEAT]|reforms|news|claim | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | saves N (fills the Load page) | ending Claim|Conquest|Standing|Rising [SEAT] | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
-/// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
+/// tie A B VALUE (what lies between two people of the circle, counted from 0) | heat SEAT SEAT VALUE (blood between two Houses) | moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N [fallen] (the computer plays N turns for every person, handovers included, or until one of them has fallen)
 /// late [House] [claim] [docks] (a long match on all worlds in which everything happens at once: truces with guests, captured ships, lancers, Obsidians, a Triumph, the Guard, the screens; with "docks" an enemy has closed those of Phobos)
@@ -150,6 +150,13 @@ public partial class Dev : Node
                 Main.Start(new LocalMatch(new(s))); break;
             }
             // moods GOLD SILVER COPPER BLUE GRAY RED [REBELS]: the loyalty of the six Colors, without any fear, and how many provinces the Rising holds in the open. moods reach: everything a claim needs
+            case "tie": G!.Match.Change4Test(s => { var h = s.Houses[G.Seat]; h.Tie(h.Circle[int.Parse(a[1])].Id, h.Circle[int.Parse(a[2])].Id)!.Value = int.Parse(a[3]); }); G.Reload(); break;
+            case "heat":
+                G!.Match.Change4Test(s =>
+                {
+                    var (x, y) = (int.Parse(a[1]), int.Parse(a[2])); s.Houses[x].Feuds[y].Heat = s.Houses[y].Feuds[x].Heat = int.Parse(a[3]); (s.Houses[x].Feuds[y].Why, s.Houses[y].Feuds[x].Why) = ($"Your champion killed theirs in a duel.", $"Their champion killed yours in a duel.");
+                });
+                G.Reload(); break;
             case "moods":
             {
                 G!.Match.Change4Test(s =>
@@ -257,7 +264,7 @@ public partial class Dev : Node
                 {
                     // More than one key makes them wait in line, as they do in a match. Without a key it is the one that waits already.
                     if (a.Length < 3) { G!.NextDecision(); break; }
-                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "yield" or "truce" or "guest" ? G.V.Rivals[0].Seat : -1, Person = G.V.Rivals[0].Circle[0].Id, Region = key is "base" or "refuge" ? Lore.Lykos : -1 });
+                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "yield" or "truce" or "guest" or "feud" ? G.V.Rivals[0].Seat : -1, Person = key == "quarrel" ? G.V.Me.Circle[0].Id : G.V.Rivals[0].Circle[0].Id, Other = key == "quarrel" ? G.V.Me.Circle[1].Id : -1, Region = key is "base" or "refuge" ? Lore.Lykos : -1 });
                     G.NextDecision(); break;
                 }
             } break;

@@ -4,14 +4,16 @@ public sealed record EventOption(string Label, string Hint, Action<Engine, House
 {
     /// <summary>What this answer costs. A House that cannot pay cannot choose it. The last option of every event is free.</summary>
     public Price Price { get; init; }
+    /// <summary>The event with which this answer may come back some turns later, or empty.</summary>
+    public string Echo { get; init; } = "";
 }
 public sealed record EventInfo(string Key, string Title, string Text, Func<GameState, House, bool>? When, EventOption[] Options);
 
 /// <summary>Moments that ask a player to choose. If a player gives no answer, the last option happens.</summary>
-public static class Events
+public static partial class Events
 {
-    static EventOption Opt(string label, string hint, Action<Engine, House> f, double credits = 0, double helium = 0, double influence = 0) =>
-        new(label, hint, (e, h, _) => f(e, h)) { Price = new(0, credits, helium, influence) };
+    static EventOption Opt(string label, string hint, Action<Engine, House> f, double credits = 0, double helium = 0, double influence = 0, string echo = "") =>
+        new(label, hint, (e, h, _) => f(e, h)) { Price = new(0, credits, helium, influence), Echo = echo };
     static void Rising(Engine e, House h, double d) { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) r.Rising = Math.Clamp(r.Rising + d, 0, 100); }
 
     static string Stakes(int terms) { var s = Balance.Stakes(terms); return $"The winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing."; }
@@ -20,8 +22,12 @@ public static class Events
     /// <summary>What a bombed city means for the rest of the match, and what an open ear is worth.</summary>
     const string Never = "never forgiven: the Rising grows faster in your land and no rebel makes terms with you";
     static readonly string Listen = $"see the Rising in all your provinces for {Balance.ListenTurns} turns while it grows";
-    /// <summary>True for what another House or a discovery brings to the table. Such a moment never comes up by chance.</summary>
-    public static bool Special(string key) => IsDuel(key) || key is "truce" or "guest" or "base" or "refuge" or "oath";
+    /// <summary>True for what another House or a discovery brings to the table. It has news of its own, so nobody is told twice.</summary>
+    public static bool Brought(string key) => IsDuel(key) || key is "truce" or "guest" or "base" or "refuge" or "oath";
+    /// <summary>True for every moment that never comes up by chance, because something has to happen before it.</summary>
+    public static bool Special(string key) => Brought(key) || late.Contains(key);
+    static readonly EventInfo[] later = Later();
+    static readonly HashSet<string> late = [.. later.Select(e => e.Key)];
     /// <summary>True for a House with helium-3 to dig.</summary>
     static bool Digs(GameState s, House h) => s.Regions.Any(r => r.Owner == h.Seat && Lore.Regions[r.Id].Helium + r.Mines > 0);
 
@@ -68,28 +74,28 @@ public static class Events
         ]),
         new("collapse", "The tunnel at the ninth level", "A clawDrill struck a gas pocket, and forty miners are behind the rubble. The overseers say that digging them out will cost a week of quota.", Digs,
         [
-            Opt("Dig them out", "-10 helium-3, Red loyalty +9", (e, h) => h.Mood(Color.Red).AddLoyalty(9), helium: 10),
-            Opt("Seal the tunnel", "Red loyalty -6, the Rising +3 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-6); Rising(e, h, 3); }),
+            Opt("Dig them out", "-10 helium-3, Red loyalty +9", (e, h) => h.Mood(Color.Red).AddLoyalty(9), helium: 10, echo: "collapse_gift"),
+            Opt("Seal the tunnel", "Red loyalty -6, the Rising +3 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-6); Rising(e, h, 3); }, echo: "collapse_knock"),
         ]),
         new("song", "The forbidden song", "A young Red was heard singing the forbidden song in the Common, and the whole shift stood still. Nobody joined in, and nobody stopped it. The law of the Society demands a rope.", null,
         [
-            Opt("Let the song be forgotten", "Red loyalty +7, Gold loyalty -5", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); h.Mood(Color.Gold).AddLoyalty(-5); }),
-            Opt("Follow the law", "Red fear +18, Red loyalty -5, the Rising +3 in your provinces, Gold loyalty +4", (e, h) => { h.Mood(Color.Red).AddFear(18); h.Mood(Color.Red).AddLoyalty(-5); Rising(e, h, 3); h.Mood(Color.Gold).AddLoyalty(4); }),
+            Opt("Let the song be forgotten", "Red loyalty +7, Gold loyalty -5", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); h.Mood(Color.Gold).AddLoyalty(-5); }, echo: "song_spreads"),
+            Opt("Follow the law", "Red fear +18, Red loyalty -5, the Rising +3 in your provinces, Gold loyalty +4", (e, h) => { h.Mood(Color.Red).AddFear(18); h.Mood(Color.Red).AddLoyalty(-5); Rising(e, h, 3); h.Mood(Color.Gold).AddLoyalty(4); }, echo: "song_place"),
         ]),
         new("ledger", "Two sets of books", "Your Coppers have found that a Silver banking family has been cheating you for years. The family offers a generous settlement.", null,
         [
-            Opt("Take the settlement", "+30 credits, Copper loyalty -8", (e, h) => { h.Credits += 30; h.Mood(Color.Copper).AddLoyalty(-8); }),
-            Opt("Prosecute them", "Copper loyalty +12, +6 influence, Silver loyalty -6", (e, h) => { h.Mood(Color.Copper).AddLoyalty(12); h.Influence += 6; h.Mood(Color.Silver).AddLoyalty(-6); }),
+            Opt("Take the settlement", "+30 credits, Copper loyalty -8", (e, h) => { h.Credits += 30; h.Mood(Color.Copper).AddLoyalty(-8); }, echo: "ledger_again"),
+            Opt("Prosecute them", "Copper loyalty +12, +6 influence, Silver loyalty -6", (e, h) => { h.Mood(Color.Copper).AddLoyalty(12); h.Influence += 6; h.Mood(Color.Silver).AddLoyalty(-6); }, echo: "ledger_verdict"),
         ]),
         new("captain", "The captain who said no", "A Blue captain refused to fire on a crowded dock. The dock was saved, and so were the smugglers hiding there.", null,
         [
-            Opt("Honor the captain", "Blue loyalty +12, Gray loyalty -5", (e, h) => { h.Mood(Color.Blue).AddLoyalty(12); h.Mood(Color.Gray).AddLoyalty(-5); }),
-            Opt("Strip the captain's rank", "Blue fear +15, Blue loyalty -8", (e, h) => { h.Mood(Color.Blue).AddFear(15); h.Mood(Color.Blue).AddLoyalty(-8); }),
+            Opt("Honor the captain", "Blue loyalty +12, Gray loyalty -5", (e, h) => { h.Mood(Color.Blue).AddLoyalty(12); h.Mood(Color.Gray).AddLoyalty(-5); }, echo: "captain_sails"),
+            Opt("Strip the captain's rank", "Blue fear +15, Blue loyalty -8", (e, h) => { h.Mood(Color.Blue).AddFear(15); h.Mood(Color.Blue).AddLoyalty(-8); }, echo: "captain_flies"),
         ]),
         new("barracks", "Empty mess halls", "Grays in three barracks have gone unpaid for a month. A centurion has come to ask, politely, where the money went.", null,
         [
-            Opt("Pay every one of them", "-15 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 15),
-            Opt("Remind them of their oath", "Gray loyalty -8, Gray fear +12", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-8); h.Mood(Color.Gray).AddFear(12); }),
+            Opt("Pay every one of them", "-15 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 15, echo: "barracks_watch"),
+            Opt("Remind them of their oath", "Gray loyalty -8, Gray fear +12", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-8); h.Mood(Color.Gray).AddFear(12); }, echo: "barracks_rifles"),
         ]),
         new("gala", "An invitation to a gala", "The oldest families of the Society are gathering for a night of music and hidden knives. Everyone will notice who comes, and who does not.", (s, h) => !Balance.Plain(h.Id),
         [
@@ -110,7 +116,7 @@ public static class Events
         new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. Sovereigns come and go, but the old fleets still burn helium-3, and your House is expected to provide it.", (s, h) => s.Regions.Count <= Lore.Citadel || s.Regions[Lore.Citadel].Owner is var o && o != h.Seat && o != Region.Rebels,
         [
             Opt("Pay in full", "-14 helium-3, +7 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 7), helium: 14),
-            Opt("Send excuses", "-6 standing, Copper loyalty +4", (e, h) => { e.Shame(h, 6); h.Mood(Color.Copper).AddLoyalty(4); }),
+            Opt("Send excuses", "-6 standing, Copper loyalty +4", (e, h) => { e.Shame(h, 6); h.Mood(Color.Copper).AddLoyalty(4); }, echo: "quarterly_interest"),
         ]),
         new("ambition", "A private word", "Your {ambitious} asks for a moment alone. The words are courteous. The meaning is that others are paying better.", (s, h) => h.Circle.Any(p => p.Loyalty < 50),
         [
@@ -120,7 +126,7 @@ public static class Events
         new("dockstrike", "The docks go quiet", "Nobody has lifted a crate since morning. The dockers want bread at the price of last year, and somebody has painted a scythe on the largest crane. The Silvers who own the cargo would like to know what you are waiting for.", null,
         [
             Opt("Give them the price of last year", "Red loyalty +8, Silver loyalty -6", (e, h) => { h.Mood(Color.Red).AddLoyalty(8); h.Mood(Color.Silver).AddLoyalty(-6); }),
-            Opt("Have the Grays walk them back to work", "+15 credits, Red fear +15, Red loyalty -8", (e, h) => { h.Credits += 15; h.Mood(Color.Red).AddFear(15); h.Mood(Color.Red).AddLoyalty(-8); }),
+            Opt("Have the Grays walk them back to work", "+15 credits, Red fear +15, Red loyalty -8", (e, h) => { h.Credits += 15; h.Mood(Color.Red).AddFear(15); h.Mood(Color.Red).AddLoyalty(-8); }, echo: "dockstrike_fire"),
         ]),
         new("deserter", "A name in exchange for a life", "A captured courier of the Sons of Ares offers to talk. In return, they want their family moved far away from here.", (s, h) => s.Regions.Any(r => r.Owner == h.Seat && r.Rising > 25),
         [
@@ -165,7 +171,7 @@ public static class Events
         new("bloodprice", "A debt of blood", "A young Gold of your House has killed a guest in a duel that was meant to end with a yield. The mother of the guest did not ask for money. She spat blood on your doorstep, which is how a feud is declared, and a feud outlives everybody who is in it.", null,
         [
             Opt("Kneel at the funeral, and pay for it", "-20 credits, +6 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 6), credits: 20),
-            Opt("Say that the duel was fair", "Gold loyalty +6, -5 standing", (e, h) => { h.Mood(Color.Gold).AddLoyalty(6); e.Shame(h, 5); }),
+            Opt("Say that the duel was fair", "Gold loyalty +6, -5 standing", (e, h) => { h.Mood(Color.Gold).AddLoyalty(6); e.Shame(h, 5); }, echo: "bloodprice_child"),
         ]),
         new("shortweight", "Light cargo", "Every hauler that leaves your docks is a little lighter than its papers. The captains, the clerks and the Silvers who insure the cargo all seem to know why.", null,
         [
@@ -185,13 +191,15 @@ public static class Events
         new("fever", "A fever below", "A fever is climbing up from the lowest level. The Yellows have enough medicine for everyone who matters, and they would like to know who that is.", null,
         [
             Opt("Buy enough for all of them", "-22 credits, Red loyalty +8, the Rising -4 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(8); Rising(e, h, -4); }, credits: 22),
-            Opt("Start at the top", "Silver loyalty +5, Red loyalty -7, the Rising +4 in your provinces", (e, h) => { h.Mood(Color.Silver).AddLoyalty(5); h.Mood(Color.Red).AddLoyalty(-7); Rising(e, h, 4); }),
+            Opt("Start at the top", "Silver loyalty +5, Red loyalty -7, the Rising +4 in your provinces", (e, h) => { h.Mood(Color.Silver).AddLoyalty(5); h.Mood(Color.Red).AddLoyalty(-7); Rising(e, h, 4); }, echo: "fever_list"),
         ]),
         new("slingblades", "Forty wet walls", "The same mark appeared on forty walls in one night: a slingBlade, the curved knife of the mines, in red paint. By dawn people were walking past it very slowly.", (s, h) => s.Turn > s.Config.Turns / 4,
         [
             Opt("Paint over it before breakfast", "-10 credits, the Rising -3 in your provinces", (e, h) => Rising(e, h, -3), credits: 10),
             Opt("Put a Gray at every wall", "Red fear +12, Red loyalty -4, Gray loyalty -3", (e, h) => { h.Mood(Color.Red).AddFear(12); h.Mood(Color.Red).AddLoyalty(-4); h.Mood(Color.Gray).AddLoyalty(-3); }),
         ]),
+        .. later,
     ];
-    public static EventInfo Of(string key) => All.First(e => e.Key == key);
+    static readonly Dictionary<string, EventInfo> named = All.ToDictionary(e => e.Key);
+    public static EventInfo Of(string key) => named[key];
 }

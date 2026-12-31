@@ -132,6 +132,35 @@ Friends until midnight | That is how it was agreed. {Me} and {D} may dislike eac
 An uneasy peace with {d} | No truce, no war, and a great many people on the balconies with telescopes. {Me} says that this is quite normal.
 The calendar says so | The truce between {Me} and {D} ended today. No shot was fired. Somebody dropped a tray, and forty people lay down on the floor.
 
+[feud] Circuit duel pell,flamma 56 | Blood between {a} and {d}
+@ours
+{A} has a feud with {D} | It has been sworn, my dears, in black gloves and before witnesses. The seating plans for the whole season will have to be written again.
+Not in the same room, please | {Me} and {D} have come so far that hosts now ask who will be there first. One of them has already ordered higher walls between two tables.
+@onus
+{Me} has a feud with {A} | One thing too many has happened between them. The tailors sell black, the fencing masters are booked until winter, and the old ladies are delighted.
+{a} and {me} count their dead | And each has found the number too high to stop. From tonight on, it is called a feud. It has its own etiquette, and it is very strict.
+@
+{A} and {D} have a feud | Nobody can say any more who began it, and everybody can say who will end it: whoever has a grandchild left. The Circuit has sold out for the season.
+Black gloves for {A} | And black gloves for {D}. It is a proper feud now, my darlings. You may ask how it began, but please do not ask at dinner.
+Blood calls for blood | It has called at the gates of {A} and at the gates of {D}, and both have asked it in. Our tip for hosts: use two staircases.
+Two Houses and one long memory | {A} and {D} no longer send each other letters. They send each other lists. Weddings will be small for the next few years.
+
+[feud over] Circuit treaty pell,flamma 40 | {a} and {d} bury a feud
+@ours
+{Me} takes off the black gloves | The feud with {D} is over. Nobody has forgiven anybody, my dears. They have only run out of breath, and it looks very much like peace.
+@onus
+{Me} has one feud less | {A} has let it rest, and so has {Me}. The fencing masters are inconsolable, and the hosts have wept for joy.
+@
+A feud goes to sleep | {A} and {D} have stopped counting. An old White has closed a book, and has put it on a shelf where one can still reach it.
+Two staircases, one party | For the first time {A} and {D} came to the same evening. They stood at the two ends of the hall, and not one glass was broken.
+{A} and {D} are bored | Of each other, that is, and of the feud. It is a great loss for the Circuit, and a great relief for the young ones of both families.
+
+[blood paid] Society senate_1 amarant 38 | {A} pays for blood
+@
+Silver at the gate | It came from {A}, with a White in front of it. {Me} has counted it twice, not because of the sum, but because nobody could believe it.
+{A} pays its debt | {Me} had stopped waiting for it. There was no apology, dear citizens. There was a cart, and a silence, and that is how it is done.
+A cart from {A} | {Me} had the guns ready, and then somebody saw what was in it. The price of blood has been paid. The dead remain dead, and the children may go out again.
+
 [turned back] Legions legions harrow 22 | Legions turn around at {P}
 @
 Wrong war, says {Me} | The column had almost reached {P}. Then somebody noticed that {D} is not an enemy, at least not today. The soldiers were told on the road.

@@ -64,11 +64,13 @@ sealed partial class Planner
 
     /// <summary>Whoever broke their word is not trusted easily again, and never by House Raa.</summary>
     bool Resents(RivalView r) => me.Broken.Contains(r.Seat) && (me.Id == HouseId.Raa || Blood(r) || rng.Chance(.6));
+    /// <summary>Whether a feud speaks louder than reason. Whoever would sign otherwise often signs all the same.</summary>
+    bool Hates(RivalView r) => r.Feud && !r.Claiming && claimant == null && rng.Chance(1 - Balance.FeudTrust);
     /// <summary>Whether they have killed a guest from this House. There is no peace after that.</summary>
     bool Blood(RivalView r) => me.Broken.Count(b => b == r.Seat) > 1;
     int ChooseGuest(RivalView? r)
     {
-        if (r == null || r.Claiming || Resents(r)) return 1; if (r.Relation == Relation.Peace) return r != leader && rng.Chance(.6 * self.Trust) ? 0 : 1;
+        if (r == null || r.Claiming || Resents(r) || Hates(r)) return 1; if (r.Relation == Relation.Peace) return r != leader && rng.Chance(.6 * self.Trust) ? 0 : 1;
         return r.Relation == Relation.Truce || WantsPeace(r, mine.Sum(x => x.Troops ?? 0) * .55, v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id))) ? 0 : 1;
     }
     /// <summary>Whoever is strong wants the Rising gone, and whoever has trouble at home buys peace. What people think of a bomb depends on the House.</summary>

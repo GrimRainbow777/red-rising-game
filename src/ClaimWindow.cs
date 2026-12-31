@@ -92,7 +92,8 @@ public sealed class ClaimWindow : GameWindow
     {
         int spare = ClaimPlan.Spare(V); col.Add(Kit.Heading("What breaks it"));
         Say(col, $"At the end of any turn without {Lore.InText(V.Throne)}, or with fewer than {V.ClaimRegions} provinces, the claim collapses. {(spare < 0 ? "" : spare == 0 ? "You have no province to spare." : $"You can lose {WindowParts.Count(spare, "province", "provinces")}.")}", spare == 0 ? Ui.Warn : null);
-        Say(col, $"A collapse costs {Balance.Shame(V.Me.Id, Balance.ClaimShame):0} standing, and every Color fears you {Balance.LossFear:0} less. You can claim again as soon as you meet the terms.");
+        double Fall(int held) => Balance.Shame(V.Me.Id, Balance.ClaimFall(held)); int stood = V.Me.Claiming ? Math.Max(0, V.Me.ClaimTurns) : 0;
+        Say(col, $"If it collapses{(V.Me.Claiming ? " now" : " at once")}, you lose {Fall(stood):0} standing{(Fall(stood + 1) < Fall(stood) ? $", and {Fall(stood) - Fall(stood + 1):0} less for each turn that you have held on" : "")}. Every Color fears you {Balance.LossFear:0} less. You can claim again as soon as you meet the terms.");
         if (Balance.GuardOf(V) is { } guard && guard.Master == V.Seat && guard.Heir >= 0) Say(col, $"The Praetorians look to {Game.HouseName(guard.Heir)}. While a claim stands, they may open the gates. Raise your standing first.", Ui.Bad);
     }
 

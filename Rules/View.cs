@@ -3,9 +3,16 @@ namespace RedRising.Rules;
 public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int Mines, int Markets, double? Rising, double Favor, int StrikeEnds = 0, string Cruelty = "", int CrueltyEnds = 0);
 /// <param name="Refit">The turn until which the fleet of this House lies in the docks after a defeat or an Iron Rain. Everybody saw either.</param>
 /// <param name="Crew">How content its Reds and Blues are, to the nearest 10, as told by informants in one of its provinces. Null when nobody reports from there.</param>
+/// <param name="Heat">How much blood lies between it and the player, from 0 to 100, and BloodWhy is what was done last. See Balance.BloodFeud.</param>
+/// <param name="Feuds">The seats of all Houses with which it has a blood feud. Everybody knows of those.</param>
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
     bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
-    int Prizes = 0, string Screens = "", int Obsidians = 0, bool Freed = false, bool Remembers = false, int Refit = 0, Person? Lancer = null, int? Crew = null);
+    int Prizes = 0, string Screens = "", int Obsidians = 0, bool Freed = false, bool Remembers = false, int Refit = 0, Person? Lancer = null, int? Crew = null,
+    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null)
+{
+    /// <summary>There is a blood feud between this House and the player.</summary>
+    public bool Feud => Heat >= Balance.BloodFeud;
+}
 
 /// <summary>
 /// Exactly what one player is allowed to know. The screen and the computer opponents only ever get this,
@@ -77,7 +84,8 @@ public sealed class PlayerView
             s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Cause[o.Seat], o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
             // A rival's people are public. How loyal they are is not.
             o.Circle.Select(Hidden).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat),
-            o.RainReady, o.Lancer == null ? null : Hidden(o.Lancer), s.Regions.Any(r => r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null)).ToList();
+            o.RainReady, o.Lancer == null ? null : Hidden(o.Lancer), s.Regions.Any(r => r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null,
+            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)])).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,
@@ -99,6 +107,6 @@ public sealed class PlayerView
         Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, Rest = h.Rest, LongMatch = h.LongMatch, PaysToll = h.PaysToll, TollFrom = h.TollFrom, SellsAlone = h.SellsAlone, Triumphs = [.. h.Triumphs],
         Lancer = h.Lancer?.Copy(), OathReady = h.OathReady, Stances = h.Stances, Mercy = h.Mercy,
         Prizes = h.Prizes, TriumphAt = h.TriumphAt, TriumphUntil = h.TriumphUntil, Screens = h.Screens, ScreensUntil = h.ScreensUntil, Broken = [.. h.Broken],
-        Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel),
+        Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel), Ties = [.. h.Ties.Select(t => t.Copy())], Feuds = [.. h.Feuds.Select(f => f.Copy())],
     };
 }

@@ -52,7 +52,7 @@ public sealed class RivalsWindow : GameWindow
         // A House that claims the seat comes first: it has to be stopped, or the match ends.
         foreach (var r in living.OrderByDescending(r => r.Claiming).ThenBy(r => r.Seat))
         {
-            var (word, tone) = r.Claiming ? ("Claims the seat", Ui.Bad) : r.Relation switch { Relation.War => ("At war", Ui.Bad), Relation.Truce => ($"Truce, {Count(r.TruceEnds - V.Turn, "turn", "turns")}", Ui.Good), _ => ("At peace", Ui.Dim) };
+            var (word, tone) = r.Claiming ? ("Claims the seat", Ui.Bad) : r.Relation switch { Relation.War => ("At war", Ui.Bad), Relation.Truce => ($"Truce, {Count(r.TruceEnds - V.Turn, "turn", "turns")}", Ui.Good), _ => r.Feud ? ("Blood feud", Ui.Warn) : ("At peace", Ui.Dim) };
             var tab = c.Add(new HouseTab(() => { seat = r.Seat; Game.Refresh(); }, r == shown, $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}. {Bond(r).Text}", high)); House(tab.Row, r.Id, Lore.Of(r.Id).Name, word, tone, r.Standing, r.Regions, false); c.Add(Kit.Rule());
         }
         if (V.Rivals.Where(r => !r.Alive).ToList() is { Count: > 0 } fallen)
@@ -109,7 +109,8 @@ public sealed class RivalsWindow : GameWindow
         var side = row.Add(Kit.Col(6)); side.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var (icon, name, text, tone) = Bond(r);
         void Tag(Control chip) { chip.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; side.Add(chip); }
         if (icon != "") Tag(Plate(icon, name, tone, name + "\n" + text));
-        if (r.HasCause && !r.Remembers && r.Relation != Relation.War) Tag(Plate("cause", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
+        if (FeudText.Word(r) is { } blood) Tag(Plate("mourning", $"{blood}, {r.Heat:0}", r.Feud ? Ui.Bad : Ui.Warn, FeudText.Tip(r)));
+        if (r.HasCause && !r.Remembers && !r.Feud && r.Relation != Relation.War) Tag(Plate("cause", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (r.Remembers) Tag(Plate("grudge", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
         if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Senate stands behind whoever carries it. A claim of theirs is won after {r.ClaimHold} turns."));
         if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) Tag(Plate("praetorian", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
@@ -130,6 +131,7 @@ public sealed class RivalsWindow : GameWindow
         var row = Kit.Flow(8);
         if (r.Obsidians > 0) row.Add(Chip("warband", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods."), 14));
         if (V.Worlds.Skip(1).Any()) row.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).InText}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).InText}. If you send your own fleet there while you are at war, the two will fight. If both already lie there, open the Attack tab of one of their provinces on that world.", 14));
+        if (r.Feuds is { Count: > 0 } feuds && feuds.Where(s => s != V.Seat && V.Rival(s)?.Alive == true).ToList() is { Count: > 0 } foes) row.Add(Chip("mourning", "Blood feud with " + string.Join(" and ", foes.Select(s => Lore.Of(V.Rival(s)!.Id).Name)), Ui.Dim, "A feud between rivals\nBoth have a just cause for war at any time, and they like it better than a war against anybody else.", 14));
         if (r.Prizes > 0) row.Add(Chip("prize", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip), 14));
         if (r.Lancer is { } waiting) row.Add(Chip("lancer", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}.", 14));
         if (r.Screens != "") row.Add(Chip(GameScreen.Screens(r.Screens), r.Screens == Balance.Black ? "Screens are black" : "Owns the channels", Ui.Dim, r.Screens == Balance.Black ? "Black screens\nThe Rising grows more slowly in their lands, and all their Colors are angry." : "Bought channels\nTheir standing rises a little each turn, and they can bend a story more safely.", 14));

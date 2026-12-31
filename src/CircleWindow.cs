@@ -24,10 +24,35 @@ public sealed class CircleWindow : GameWindow
 
     public override void Build(Container body)
     {
-        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 58; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); tight = room < 300; face = Math.Clamp(room - (tight ? 44 : 110), 112, tight ? 156 : places == 4 ? 226 : 276) / 2 * 2;
-        heard.Clear(); var row = body.Add(Kit.Row(Gap)).Grow(true, true); bool first = true;
+        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 58; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); tight = room < 300; face = Math.Clamp(room - (tight ? 44 : 110), 112, tight ? 156 : places == 4 ? 174 : 220) / 2 * 2;
+        heard.Clear(); var all = body.Add(Kit.Col(6)).Grow(true, true); var row = all.Add(Kit.Row(Gap)).Grow(true, true); bool first = true;
         VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(tight ? 6 : places == 4 ? 10 : 9)).Grow(true, true); }
         foreach (var o in Enum.GetValues<Office>()) Place(Next(), o, V.Me.Circle.Find(p => p.Office == o)); if (V.Me.Lancer is { } waiting) Waiting(Next(), waiting);
+        if (V.Me.Ties.Count > 0 && Game.Aside == 0) Ties(all);
+    }
+
+    // ------------------------------------------------------------ what lies between them
+
+    /// <summary>One line for every two of them: who, how they stand, why, and what it does to their loyalty.</summary>
+    void Ties(Container body)
+    {
+        var row = body.Add(Kit.Row(2 * Gap + 1)).Min(0, 42);
+        foreach (var t in V.Me.Ties)
+        {
+            if (V.Me.Circle.Find(p => p.Id == t.A) is not { } a || V.Me.Circle.Find(p => p.Id == t.B) is not { } b) continue; var (icon, word, tone) = Stand(t); double drift = Balance.Between(t.Value) switch { Bond.Rift => -Balance.RiftDrift, Bond.Friends => Balance.FriendDrift, _ => 0 } * V.Pace;
+            var box = row.Add(new RichBox()).Grow().Tip(Told(a, b, t)); var line = box.Add(Kit.Row(10)).Quiet(); line.Add(Kit.Icon(icon, 24, tone)).Quiet(); var words = line.Add(Kit.Col(1)).Quiet().Grow().Mid();
+            var top = words.Add(Kit.Row(8)).Quiet(); top.Add(Kit.Label($"{FirstName(a)} and {FirstName(b)}", 16, Ui.Text, Ui.Semi)).Quiet(); top.Add(Kit.Label(word, 16, tone, Ui.Medium)).Quiet(); if (drift != 0) top.Add(Kit.Label($"{(a.GuestOf < 0 && b.GuestOf < 0 ? "both" : FirstName(a.GuestOf < 0 ? a : b))} {drift:+0.0#;−0.0#} each turn", 15, Ui.Dim, Ui.Cond)).Quiet();
+            words.Add(Kit.Label(Balance.TieWhy(a, b, t), 15, Ui.Dim, wrap: true)).Quiet();
+        }
+    }
+    static (string Icon, string Word, Color Tone) Stand(Tie t) => Balance.Between(t.Value) switch
+    {
+        Bond.Rift => ("rivals", "quarrel", Ui.Bad), Bond.Strained => ("rivals", "are on bad terms", Ui.Warn), Bond.Friends => ("circle", "are friends", Ui.Good), Bond.Warm => ("circle", "get along well", Ui.Good), _ => ("circle", "work together", Ui.Dim),
+    };
+    string Told(Person a, Person b, Tie t)
+    {
+        double by = Balance.TieGrowth(a, b, t.Value, V.Pace); string turn = by == 0 ? "It does not change on its own now." : $"It {(by > 0 ? "grows" : "falls")} by {Math.Abs(by):0.0#} each turn.";
+        return $"{FirstName(a)} and {FirstName(b)}\nWhat lies between them stands at {t.Value:0;−0}, from −100 to 100. {turn}\n{Balance.TieWhy(a, b, t)}\nAt {Balance.RiftAt:0;−0} two people quarrel: both lose loyalty each turn, and they may ask you to take a side. At {Balance.FriendsAt:0} they are friends: both gain loyalty, and each of them mourns when the other dies or leaves.\nEnvy for an office drives two people apart. Time brings the others together.";
     }
 
     // ------------------------------------------------------------ one place in the gallery
@@ -160,12 +185,13 @@ public sealed class CircleWindow : GameWindow
 
     void Reward(Container c, Person p)
     {
-        var others = V.Me.Everyone.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}");
-        c.Add(Game.Row("reward", "Reward", (tight ? "" : "Loyalty ") + $"{Hud.Points(p.Loyalty)} to {Hud.Points(Math.Min(100, p.Loyalty + Odds.Reward(p, true)))}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}."));
+        var others = V.Me.Everyone.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}"); string envy = string.Join(", ", V.Me.Circle.Where(x => x != p && V.Me.Tie(x.Id, p.Id) != null).Select(x => $"{FirstName(x)} {Balance.WatchedReward(x):+0;−0}")); if (envy != "") envy = $"\nIt also comes between {FirstName(p)} and the others: {envy}.";
+        c.Add(Game.Row("reward", "Reward", (tight ? "" : "Loyalty ") + $"{Hud.Points(p.Loyalty)} to {Hud.Points(Math.Min(100, p.Loyalty + Odds.Reward(p, true)))}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}.{envy}"));
     }
     void Appoint(Container c, Person p, Office to, string title = "")
     {
         var old = V.Me.Circle.Find(x => x.Office == to); var (gain, loss) = Odds.Appoint(p, to, old); string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} and {old.Name} change places. Whoever loses an office they wanted will resent it.";
+        if (old != null && V.Me.Tie(p.Id, old.Id) is { } tie) tip += $"\nWhat lies between them goes from {tie.Value:0;−0} to {Math.Clamp(tie.Value + Balance.Swapped(old, to, p.Office), -100, 100):0;−0}.";
         var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; string Strength(params Order[] orders) => Percent(Balance.TroopQuality(Hud.Ahead(V, orders).Me));
         if (to == Office.Imperator || p.Office == Office.Imperator) tip += $"\nTroop strength goes from {Strength()} to {Strength(order)}.";
         c.Add(Game.Slim(IconOf(to), title == "" ? $"Make {to}" : title, Moods(gain, old, loss), order, tip, room));

@@ -51,6 +51,27 @@ static class Measure
         foreach (int m in marks) if (sums[m] is var s && s[0] > n * .1) Console.WriteLine($" {m,4} {Pct(s[0], n),5:0}% {s[1] / s[0],5:0.0} {s[2] / s[0],6:0} {s[3] / s[0],5:+0;-0} {s[4] / s[0],6:0} {s[5] / s[0],5:+0;-0} {s[6] / s[0],8:0} {s[7] / s[0],9:0} {s[8] / s[0],9:0.0} {s[9] / s[0],5:0.0} {s[10] / s[0],12:0.0} {s[11] / s[0],7:0.0}");
     }
 
+    /// <summary>What becomes of claims: how many a person and the rivals press, how many of them are won, and why and when the others fall.</summary>
+    public static void Claims(int n, MapSize map, int turns, int houses, Player who, Difficulty d, HouseId me)
+    {
+        var count = new Dictionary<string, int>(); void Add(string what, bool mine) { lock (count) { string key = (mine ? "person: " : "rivals: ") + what; count[key] = count.GetValueOrDefault(key) + 1; } } double wars = 0, betrayals = 0;
+        Parallel.For(0, n, Threads, i =>
+        {
+            var c = Config((ulong)(70000 + i), turns, houses, d, map, true); c.Seats.RemoveAll(s => s.House == me); c.Seats.Insert(0, new Seat(me, true)); while (c.Seats.Count > houses) c.Seats.RemoveAt(c.Seats.Count - 1); int throne = -1; var held = new Dictionary<int, int>();
+            var e = Person(c, who, (x, _) =>
+            {
+                throne = Lore.Throne(x.S.Regions.Count); foreach (var h in x.S.Houses)
+                {
+                    if (h.Claiming && !held.ContainsKey(h.Seat)) Add("claims", h.Seat == 0); if (h.Claiming) held[h.Seat] = h.ClaimTurns;
+                    else if (held.Remove(h.Seat, out int turnsHeld)) { Add($"fell after {turnsHeld} counted turns", h.Seat == 0); Add(x.S.Regions[throne].Owner == h.Seat ? "fell for want of land" : "fell with the seat", h.Seat == 0); }
+                }
+                lock (count) { foreach (var h in x.S.Happenings) { if (h.Kind == HappeningKind.WarDeclared) wars++; if (h.Kind == HappeningKind.Betrayal) betrayals++; } }
+            });
+            Add(e.S.Winner == 0 ? "won the match" : "", true); if (e.S.Outcome == Outcome.Claim) Add("won by claim", e.S.Winner == 0); if (e.S.Outcome == Outcome.Standing) Add("won by score", e.S.Winner == 0);
+        });
+        Console.WriteLine($"\n{who} as {me} on {map}, {turns} turns, {houses} Houses, {d}, {n} matches. {wars / n:0.0} wars and {betrayals / n:0.00} betrayals a match."); foreach (var x in count.Where(x => !x.Key.EndsWith(": ")).OrderBy(x => x.Key)) Console.WriteLine($"  {x.Key,-42} {(double)x.Value / n,6:0.00} a match");
+    }
+
     /// <summary>What a match feels like: when it is decided, whether claims are fought over, and how many turns pass without news.</summary>
     public static void Drama(int n, MapSize map, int turns, int houses, Difficulty d = Difficulty.Fair)
     {

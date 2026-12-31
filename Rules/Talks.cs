@@ -21,7 +21,7 @@ public static class Talks
         {
             Relation.War => ("Both sides can attack at any time.", v.Me.Claiming || r.Claiming ? "No truce can be signed while one of you claims the seat." : "The war ends only when one of you offers a truce and the other accepts it."),
             Relation.Truce => ($"No war, no attack and no duel {(last <= v.Turn ? "this turn" : $"up to the end of turn {last}")}{(guest ? ". A guest seals it" : "")}.", $"{(last >= v.Turns ? "It holds to the end of the match." : $"On turn {last + 1} it turns into peace, and either side can declare war again.")} A claim to the seat by either of you ends it at once. Whoever breaks it can attack only one turn later."),
-            _ => ("Nobody can attack without declaring war first.", "Either side can declare war and attack on the same turn. Only a truce protects you from that."),
+            _ => ("Nobody can attack without declaring war first.", (r.Feud ? "But there is blood between you, and both sides have a just cause at any time. " : "") + "Either side can declare war and attack on the same turn. Only a truce protects you from that."),
         };
     }
 
@@ -40,8 +40,8 @@ public static class Talks
         int houses = 1 + v.Rivals.Count(x => x.Alive), mine = v.Mine.Count(), all = mine + v.Rivals.Where(x => x.Alive).Sum(x => x.Regions);
         if (v.Difficulty == Difficulty.Fair && houses > 2 && mine * houses > 1.3 * all && r.Regions * houses <= all && v.Rivals.All(x => x.Regions <= mine)) return (Openness.Closed, "You are too far ahead. The smaller Houses stand together against you.");
         double legions = v.Regions.Where(x => x.Owner == r.Seat).Sum(x => (double)(x.Troops ?? Threats.HiddenGarrison)), strength = legions * Balance.KnownQuality(r) / Math.Max(1, mine * 5 * Balance.TroopQuality(v.Me)) / Character.Of(r.Id).Trust;
-        int wars = r.Relation == Relation.War ? 1 : 0;
-        return strength < .6 ? (Openness.Eager, "They are weaker than you, and they know it.") : strength < .85 ? (Openness.Open, "Neither of you is clearly stronger. It can go either way.") : strength < 1.15 && wars > 0 ? (Openness.Doubtful, "They feel strong enough to go on. Tired people or a second war could change that.") : (Openness.Doubtful, "They think that they are winning.");
+        int wars = r.Relation == Relation.War ? 1 : 0; string blood = r.Feud ? " The feud between you can still spoil it." : "";
+        return strength < .6 ? (Openness.Eager, "They are weaker than you, and they know it." + blood) : strength < .85 ? (Openness.Open, "Neither of you is clearly stronger. It can go either way." + blood) : strength < 1.15 && wars > 0 ? (Openness.Doubtful, "They feel strong enough to go on. Tired people or a second war could change that.") : (Openness.Doubtful, "They think that they are winning.");
     }
 
     /// <summary>Where the courtship of a minor House stands.</summary>

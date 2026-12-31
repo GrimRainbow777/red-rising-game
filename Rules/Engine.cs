@@ -10,7 +10,7 @@ public sealed partial class Engine
     readonly Rng rng;
     readonly double pace;
 
-    public Engine(GameState state) { S = state; rng = new Rng(state.RngState); pace = Balance.Pace(state.Config); }
+    public Engine(GameState state) { S = state; rng = new Rng(state.RngState); pace = Balance.Pace(state.Config); foreach (var h in S.Houses) Remember(h); }
 
     // ---------------------------------------------------------------- setup
 
@@ -58,7 +58,7 @@ public sealed partial class Engine
         }
         // The Rising digs in where nobody important looks: in a mining province that belongs to a minor House.
         s.Base = e.rng.Pick(s.Regions.Where(r => r.Owner == Region.Minor && Lore.Regions[r.Id] is { World: World.Mars, Helium: > 1 }).ToList()).Id;
-        s.RngState = e.rng.State; e.Count();
+        foreach (var h in s.Houses) e.Remember(h); s.RngState = e.rng.State; e.Count();
         return e;
     }
 
@@ -219,8 +219,12 @@ public sealed partial class Engine
                 var answer = orders.FirstOrDefault(x => x.H == h && x.O.Kind == OrderKind.Answer && x.O.Decision == d.Id).O;
                 int choice = answer?.Choice ?? options.Length - 1; var (told, o) = (Events.Of(d.Key).Title, options[choice]);
                 // What another House or a discovery brings to the table has news of its own.
-                if (!Events.Special(d.Key)) Tell(h, NewsKind.Info, $"{told}. {(answer == null ? "You gave no answer, so your House did what costs nothing" : "You decided")}: {char.ToLowerInvariant(o.Label[0])}{o.Label[1..]}.{$" {o.Hint}".Replace(" -", " −")}.", tale: new("choice") { Detail = d.Key, Sum = choice });
-                reply = answer; o.Apply(this, h, d);
+                if (!Events.Brought(d.Key))
+                {
+                    string Said(string text) => Events.Fill(text, d, h, seat => NameOf(S.Houses[seat])); string label = Said(o.Label), hint = Said(o.Hint);
+                    Tell(h, NewsKind.Info, $"{told}. {(answer == null ? "You gave no answer, so your House did what costs nothing" : "You decided")}: {char.ToLowerInvariant(label[0])}{label[1..]}. {Upper(hint)}.".Replace(" -", " −"), tale: new("choice") { Detail = d.Key, Sum = choice });
+                }
+                reply = answer; o.Apply(this, h, d); Promise(h, o);
             }
         }
     }
@@ -288,13 +292,17 @@ public sealed partial class Engine
                 var p = h.Circle.Find(x => x.Id == o.Person); if (p == null || p.Office == o.Office) break;
                 var old = h.Circle.Find(x => x.Office == o.Office); var vacated = p.Office;
                 p.AddLoyalty(Balance.AppointMood(p, o.Office)); p.Office = o.Office;
-                if (old != null) { old.AddLoyalty(Balance.DisplacedMood(old, o.Office, vacated)); old.Office = vacated; }
+                if (old != null)
+                {
+                    double tie = Balance.Swapped(old, o.Office, vacated); Bind(h, p.Id, old.Id, tie, tie > 0 ? "They changed places, and both are glad of it." : $"{First(p)} took the office of {o.Office} from {First(old)}.");
+                    old.AddLoyalty(Balance.DisplacedMood(old, o.Office, vacated)); old.Office = vacated;
+                }
                 Tell(h, NewsKind.Politics, $"{p.Name} is now your {o.Office}." + (old != null ? $" {old.Name} becomes {vacated}." : ""), tale: new("appoint") { Who = p.Name, Whom = old?.Name ?? "", Detail = o.Office.ToString().ToLowerInvariant() });
                 break;
             }
             case OrderKind.Reward:
                 if (h.Everyone.All(p => p.Id != o.Person)) { Refund(h, o, "The person you meant to reward is no longer with you."); break; }
-                foreach (var p in h.Everyone) p.AddLoyalty(Balance.RewardMood(p, p.Id == o.Person));
+                foreach (var p in h.Everyone) { p.AddLoyalty(Balance.RewardMood(p, p.Id == o.Person)); if (p.Id != o.Person) Bind(h, p.Id, o.Person, Balance.WatchedReward(p)); }
                 break;
             case OrderKind.Suborn:
                 if (S.Houses[o.House].Circle.Any(p => p.Id == o.Person && p.GuestOf < 0)) Suborn(h, S.Houses[o.House], o.Person);
@@ -365,7 +373,7 @@ public sealed partial class Engine
             Tell(h, NewsKind.Info, p.Loyalty < (p.Trait == Trait.Devoted ? 5 : 30) ? $"{p.Name} took your bribe, and is close to breaking." : $"{p.Name} took your bribe and said nothing.", tale: new("bribe") { On = target.Seat, Who = p.Name });
             Tell(target, NewsKind.Bad, $"Someone has bribed {p.Name}, who trusts you less now. Nobody can say who paid.", tale: new("bribed") { Who = p.Name }); return;
         }
-        double before = h.Standing; Shame(h, Balance.BribeShame); target.Cause[h.Seat] = true;
+        double before = h.Standing; Shame(h, Balance.BribeShame); target.Cause[h.Seat] = true; Blood(h, target, Balance.BloodBribe, $"You were caught bribing {p.Name}.", $"They were caught bribing {p.Name}.");
         Tell(h, NewsKind.Bad, $"{p.Name} took your bribe, but your agents were caught. It costs you {before - h.Standing:0} standing, and {NameOf(target)} has a just cause for war.", tale: new("bribe") { Won = false, On = target.Seat, Who = p.Name, Sum = Math.Round(before - h.Standing) });
         Tell(target, NewsKind.Politics, $"{NameOf(h)} was caught bribing {p.Name}. You have a just cause for war.", tale: new("bribed") { Won = false, By = h.Seat, Who = p.Name });
     }
@@ -385,7 +393,7 @@ public sealed partial class Engine
         if (!a.Alive || !b.Alive || a.Relations[to] != Relation.War) return;
         if (a.Claiming || b.Claiming) { NoTruce(a, b); return; }
         int ends = S.Turn + Balance.TruceTurns(S.Config.Turns);
-        a.Relations[to] = b.Relations[from] = Relation.Truce; a.TruceEnds[to] = b.TruceEnds[from] = ends;
+        a.Relations[to] = b.Relations[from] = Relation.Truce; a.TruceEnds[to] = b.TruceEnds[from] = ends; Blood(a, b, -Balance.BloodTruce);
         Show(HappeningKind.Truce, NewsKind.Politics, $"{NameOf(a)} and {NameOf(b)} agree to a truce {(ends > S.Config.Turns ? "for the rest of the match" : $"until turn {ends}")}.", attacker: from, defender: to, tale: new("") { Sum = ends });
     }
     void NoTruce(House a, House b) { foreach (var (h, o) in new[] { (a, b), (b, a) }) Tell(h, NewsKind.War, $"No truce between {NameOf(a)} and {NameOf(b)}. One of them has made a claim.", tale: new("truce void") { On = o.Seat }); }
@@ -478,6 +486,8 @@ public sealed partial class Engine
             else if (d == null) { Shame(a, Balance.MinorShame); a.Mood(Color.Gold).AddLoyalty(-Balance.MinorGold); r.Rising = Math.Min(100, r.Rising + Balance.ConquestRising); }
             else
             {
+                bool seat = r.Id == Lore.Throne(S.Regions.Count), crown = seat && d.Claiming; string place = Place(r.Id);
+                Blood(a, d, (seat || Balance.Capital(r.Id) ? Balance.BloodCity : Balance.BloodLand) + (crown ? Balance.BloodClaim : 0), crown ? $"You took {place} from them, and their claim with it." : $"You took {place} from them on turn {S.Turn}.", crown ? $"They took {place} from you, and your claim with it." : $"They took {place} from you on turn {S.Turn}.");
                 Honor(a, Balance.VictoryFame); Shame(d, Balance.LossShame); r.Rising = Math.Min(100, r.Rising + Balance.ConquestRising); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 2 * Balance.LossFear : Balance.LossFear);
                 if (refuge != null) refuge.Troops += retreat;
             }
@@ -630,12 +640,15 @@ public sealed partial class Engine
     void Circles()
     {
         foreach (var h in Alive.ToList())
+        {
+            AgeTies(h);
             foreach (var p in h.Circle.Where(p => p.GuestOf < 0).ToList())
             {
-                p.AddLoyalty(Balance.OfficeDrift(h.Id, p, pace)); p.AddLoyalty(Balance.Patience(p, pace));
+                p.AddLoyalty(Balance.OfficeDrift(h.Id, p, pace)); p.AddLoyalty(Balance.Patience(p, pace)); p.AddLoyalty(Balance.TieDrift(h.Id, h.Ties, p.Id, pace));
                 if (Balance.MayBetray(p) && rng.Chance(Balance.BetrayalChance(pace))) Betray(h, p);
             }
-        GuestsAndGrudges();
+        }
+        GuestsAndGrudges(); Feuds();
     }
 
     void Betray(House h, Person p)
@@ -657,15 +670,15 @@ public sealed partial class Engine
         else { Shame(h, Balance.HeirShame); h.Mood(Color.Gold).AddLoyalty(-Balance.HeirGold); cost = $"Your Golds lose {Balance.HeirGold} loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
         Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat, tale: new("") { Detail = p.Office.ToString().ToLowerInvariant(), Who = p.Name, Sum = along });
         Tell(h, NewsKind.Bad, $"{cost}The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.", tale: Own);
-        Replace(h, p);
+        Replace(h, p, dead: false);
     }
 
-    void Replace(House h, Person p)
+    void Replace(House h, Person p, bool dead = true)
     {
-        if (h.Lancer is { } waiting) { StepIn(h, waiting, p); return; }
+        Mourn(h, p, dead); if (h.Lancer is { } waiting) { StepIn(h, waiting, p); Remember(h); return; }
         // Named before the old one is gone, so that nobody is followed by their own name. A lancer from a smaller House takes the place, and keeps the name of their family.
         var next = NewPerson($"{FreshName(h)} au {rng.Pick(Lore.Families)}", h.Id, p.Office); h.Circle.Remove(p); h.Circle.Add(next);
-        Tell(h, NewsKind.Politics, $"{next.Name} has been your lancer for years, and now swears a new oath as your {next.Office}.", tale: Own);
+        Tell(h, NewsKind.Politics, $"{next.Name} has been your lancer for years, and now swears a new oath as your {next.Office}.", tale: Own); Remember(h);
     }
 
     void Claims()
@@ -683,7 +696,7 @@ public sealed partial class Engine
             if (!h.Claiming) continue;
             // Standing and Gold support are needed to begin a claim. Only land is needed to keep it.
             if (S.Regions[Lore.Throne(S.Regions.Count)].Owner == h.Seat && Held(h).Count() >= Balance.ClaimRegions(S.Config)) { h.ClaimTurns++; continue; }
-            h.Claiming = false; h.ClaimTurns = 0; Shame(h, Balance.ClaimShame); FearBreaks(h, Balance.LossFear);
+            Shame(h, Balance.ClaimFall(h.ClaimTurns)); h.Claiming = false; h.ClaimTurns = 0; FearBreaks(h, Balance.LossFear);
             Show(HappeningKind.Claimed, NewsKind.Politics, $"The claim of {NameOf(h)} has collapsed.", Lore.Throne(S.Regions.Count), attacker: h.Seat, success: false);
         }
     }
@@ -708,7 +721,7 @@ public sealed partial class Engine
         {
             // Whoever has informants near the base may find it. The answer is given the turn after.
             if (S.Base >= 0 && h.Watched[S.Base] >= S.Turn && rng.Chance(Balance.CityFind(S.Rumor) * pace)) { h.Decisions.Add(new Decision { Id = S.NextId++, Key = S.Rumor >= Balance.Town ? "refuge" : "base", Region = S.Base }); continue; }
-            if (h.Decisions.Count > 0 || !rng.Chance(.36 * Math.Max(1, pace))) continue;
+            if (h.Decisions.Count > 0 || Recalls(h) || !rng.Chance(.36 * Math.Max(1, pace))) continue;
             var pool = Events.All.Where(e => !Events.Special(e.Key) && !h.SeenEvents.Contains(e.Key) && (e.When == null || e.When(S, h))).ToList();
             if (pool.Count == 0) { h.SeenEvents.Clear(); continue; }
             var ev = rng.Pick(pool); h.SeenEvents.Add(ev.Key);

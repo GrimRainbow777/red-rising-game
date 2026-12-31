@@ -406,6 +406,7 @@ sealed partial class Planner
         double w = .75;
         bool room = v.Regions.Any(x => x.Owner == Region.Minor && v.Borders(x.Id));
         w *= room ? .75 : 1.15;
+        if (r.Feud) w *= Balance.FeudWar;
         if (r.HasCause) w *= 1.3;
         else if (me.Standing < 30) w *= .6;
         if (r == leader) w *= .9;
@@ -570,12 +571,15 @@ sealed partial class Planner
         }
         if (d.Key == "truce")
         {
-            if (rival == null || rival.Claiming || Resents(rival)) return 1;
+            if (rival == null || rival.Claiming || Resents(rival) || Hates(rival)) return 1;
             bool touches = v.Regions.Any(x => x.Owner == rival.Seat && v.Borders(x.Id));
             return WantsPeace(rival, mine.Sum(x => x.Troops ?? 0) * .85, touches) ? 0 : 1;
         }
         if (d.Key == "guest") return ChooseGuest(rival); if (d.Key is "base" or "refuge") return ChooseBase(d);
         if (gentle) return rng.Int(options.Length);
+        // Whoever pays for peace has better things to do than to hate: a war elsewhere, or a claim.
+        if (d.Key == "feud") return rival == null || me.Id == HouseId.Bellona && !me.Claiming ? 1 : me.Credits > 45 && (wars > 0 || me.Claiming || held >= v.ClaimRegions - 2) ? 0 : 2;
+        if (d.Key == "quarrel") return me.Influence > Balance.QuarrelPrice + 15 ? 2 : me.Circle.Find(p => p.Id == d.Person) is { } one && me.Circle.Find(p => p.Id == d.Other) is { } two && Math.Abs(one.Loyalty - two.Loyalty) > 20 ? one.Loyalty < two.Loyalty ? 0 : 1 : 3;
         double Mood(Color c) => me.Mood(c).Hold;
         return d.Key switch
         {
@@ -597,6 +601,8 @@ sealed partial class Planner
             "slingblades" => me.Credits > 20 ? 0 : 1,
             "stranger" => me.Influence > 30 ? 0 : 1, "luxury" => me.Credits < 40 ? 0 : 1,
             "oath" => Mood(Color.Gold) > 63 ? 0 : 1,
+            "captain_sails" => Mood(Color.Blue) > 75 ? 1 : 0, "collapse_gift" => me.Helium < 30 && Mood(Color.Red) > 60 ? 0 : 1, "ledger_again" => 1, "ledger_verdict" => me.Credits < 30 && Mood(Color.Silver) > 70 ? 0 : 1,
+            "song_spreads" => Mood(Color.Gold) < 62 && Mood(Color.Red) > 65 ? 1 : 0, "bloodprice_child" => me.Credits > 45 ? 0 : 1, "quarterly_interest" => me.Helium > 32 ? 0 : 1,
             _ => 0,
         };
     }

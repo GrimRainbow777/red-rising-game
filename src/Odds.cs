@@ -26,7 +26,7 @@ public static class Odds
     /// <summary>How much loyalty this person gains or loses each turn while nothing else happens.</summary>
     public static double Drift(PlayerView v, Person p)
     {
-        if (p.GuestOf >= 0) return p.Feels(-Balance.GuestDrift * v.Pace); double office = Balance.OfficeDrift(v.Me.Id, p, v.Pace); var then = p.Copy(); then.AddLoyalty(office); return p.Feels(office) + Balance.Patience(then, v.Pace);   // the patient recover from where the office has left them
+        if (p.GuestOf >= 0) return p.Feels(-Balance.GuestDrift * v.Pace); double office = Balance.OfficeDrift(v.Me.Id, p, v.Pace); var then = p.Copy(); then.AddLoyalty(office); return p.Feels(office) + Balance.Patience(then, v.Pace) + p.Feels(Balance.TieDrift(v.Me.Id, Balance.Grown(v.Me, v.Pace), p.Id, v.Pace));   // the patient recover from where the office has left them
     }
 
     /// <summary>Loyalty won or lost when a person takes an office, and by the one who has to make room for them.</summary>

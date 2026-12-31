@@ -19,7 +19,7 @@ public static partial class Speech
     public static IReadOnlyDictionary<string, Line[]> All => lines;
 
     /// <summary>What nobody in the middle of it could keep quiet about.</summary>
-    static readonly HashSet<string> loud = ["strike", "siege", "rain", "uprising", "rebel", "plague", "vipers", "gas", "triumph", "breaking", "guest", "death", "broken", "claim"];
+    static readonly HashSet<string> loud = ["strike", "siege", "rain", "uprising", "rebel", "plague", "vipers", "gas", "triumph", "breaking", "guest", "death", "broken", "claim", "feud"];
     /// <summary>
     /// One line for somebody. The same person says the same thing until the turn changes, or until they are asked again, which is what nth counts.
     /// Lines in heard are left out as long as others fit. Null when nobody has written a line that fits.
@@ -76,7 +76,7 @@ public static partial class Speech
         if (p.Loyalty < Balance.Breaking) t.Add("breaking");
         else
         {
-            t.Add(p.Office.ToString().ToLowerInvariant()); if (v.Rivals.Any(r => r.Alive && r.Relation == Relation.War)) t.Add("war"); else t.Add("peace"); if (v.Me.Claiming) t.Add("claim"); if (p.Blade >= 8) t.Add("brave"); if (p.Cunning >= 8) t.Add("sly");
+            t.Add(p.Office.ToString().ToLowerInvariant()); if (v.Rivals.Any(r => r.Alive && r.Relation == Relation.War)) t.Add("war"); else t.Add("peace"); if (v.Me.Claiming) t.Add("claim"); foreach (var tie in v.Me.Ties) if (tie.Joins(p.Id)) { var bond = Balance.Between(tie.Value); if (bond == Bond.Rift) t.Add("rift"); else if (bond == Bond.Friends) t.Add("friend"); } if (p.Blade >= 8) t.Add("brave"); if (p.Cunning >= 8) t.Add("sly");
             if (p.Loyalty < 42) t.Add("low"); else if (p.Wants == p.Office) t.Add("content"); if (p.Wants != p.Office) { t.Add("wants"); t.Add("for" + p.Wants.ToString().ToLowerInvariant()); }
         }
         return t;
@@ -90,7 +90,7 @@ public static partial class Speech
     /// <summary>How the head of a rival House speaks to the player.</summary>
     public static HashSet<string> OfRival(PlayerView v, RivalView r)
     {
-        var t = new HashSet<string> { r.Id.ToString().ToLowerInvariant(), r.Relation.ToString().ToLowerInvariant() }; if (r.Claiming) t.Add("claim"); if (r.HasCause && r.Relation == Relation.Peace) t.Add("cause"); if (v.Mine.Count() < 3) t.Add("weak"); if (r.Remembers) { t.Add("broken"); t.Remove("peace"); }
+        var t = new HashSet<string> { r.Id.ToString().ToLowerInvariant(), r.Relation.ToString().ToLowerInvariant() }; if (r.Claiming) t.Add("claim"); if (r.HasCause && r.Relation == Relation.Peace) t.Add("cause"); if (v.Mine.Count() < 3) t.Add("weak"); if (r.Remembers) { t.Add("broken"); t.Remove("peace"); } if (r.Feud) { t.Add("feud"); t.Remove("peace"); }
         if (v.Me.Circle.Any(p => p.GuestOf == r.Seat)) t.Add("guest"); return t;
     }
     /// <summary>Who speaks for a Color before the player.</summary>

@@ -137,7 +137,7 @@ public sealed partial class Engine
         if (a.Claiming || b.Claiming) { NoTruce(a, b); return; }
         if (a.Circle.Find(p => p.Id == person) is not { GuestOf: < 0 } g) { Tell(a, NewsKind.War, $"{NameOf(b)} would have opened the door, but the guest you promised is no longer with you.", tale: new("guest refused") { On = to }); return; }
         int ends = Math.Max(a.Relations[to] == Relation.Truce ? a.TruceEnds[to] : 0, S.Turn + Balance.GuestTruce(S.Config.Turns, b.Id));
-        a.Relations[to] = b.Relations[from] = Relation.Truce; a.TruceEnds[to] = b.TruceEnds[from] = ends; g.GuestOf = to;
+        a.Relations[to] = b.Relations[from] = Relation.Truce; a.TruceEnds[to] = b.TruceEnds[from] = ends; g.GuestOf = to; Blood(a, b, -Balance.BloodTable, $"Your {g.Name} went to live with them as a guest.", $"Their {g.Name} came to live with you as a guest.");
         Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(a, g)} goes to live with {NameOf(b)} as a guest. {(b.Id == HouseId.Raa ? "They eat fruit from the garden and are given a word, which is worth more there than a treaty. " : "")}The two Houses agree to a truce {(ends > S.Config.Turns ? "for the rest of the match" : $"until turn {ends}")}.", attacker: from, defender: to, detail: "sent", tale: new("") { Who = g.Name, Sum = ends });
     }
     public void RefuseGuest(int from, int to, int person) => Tell(S.Houses[from], NewsKind.War, $"{NameOf(S.Houses[to])} sends {S.Houses[from].Circle.Find(p => p.Id == person)?.Name ?? "your guest"} back from the door. There is no truce.", tale: new("guest refused") { On = to, Who = S.Houses[from].Circle.Find(p => p.Id == person)?.Name ?? "" });
@@ -147,6 +147,7 @@ public sealed partial class Engine
         p.GuestOf = -1; p.AddLoyalty(Balance.GuestReturn);
         // Nobody praises a House for giving back what a truce already covers.
         if (kindly && host.Relations[from.Seat] != Relation.Truce) { Honor(host, Balance.GuestFame); host.Mood(Color.Gold).AddLoyalty(Balance.GuestGold); }
+        if (kindly) Blood(host, from, -Balance.BloodHome, $"You sent {p.Name} home with an escort.", $"They sent {p.Name} home with an escort.");
         if (kindly) Show(HappeningKind.Hostage, NewsKind.Politics, $"{NameOf(host)} sends {p.Name} home to {NameOf(from)} before anybody had asked, with an escort and a gift.", attacker: from.Seat, defender: host.Seat, detail: "home", tale: new("") { Who = p.Name });
         else { Tell(from, NewsKind.Politics, $"{p.Name}, your {p.Office}, comes home from {NameOf(host)}.", tale: new("guest leaves") { On = host.Seat, Who = p.Name }); Tell(host, NewsKind.Politics, $"{Title(from, p)} leaves your house as they came, a guest and a stranger.", tale: new("guest leaves") { By = from.Seat, Won = false, Who = p.Name }); }
     }
@@ -156,6 +157,7 @@ public sealed partial class Engine
         Infamy(host, Balance.MurderShame); host.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); host.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in host.Circle) x.AddLoyalty(-Balance.MurderCircle);
         foreach (var x in Alive.Where(x => x != host)) x.Cause[host.Seat] = true; Offend(from, host); from.Broken.Add(host.Seat);
         if (from.Relations[host.Seat] != Relation.War) { from.Relations[host.Seat] = host.Relations[from.Seat] = Relation.War; from.Cause[host.Seat] = false; }
+        Blood(host, from, Balance.BloodGuest, $"You killed {p.Name}, who was your guest.", $"They killed {p.Name}, who was their guest.");
         Show(HappeningKind.Hostage, NewsKind.War, $"{p.Name} ate at the table of {NameOf(host)} as a guest, and will not be coming home. {NameOf(from)} is at war with them, and every House in the Society has a just cause.", attacker: from.Seat, defender: host.Seat, detail: "killed", tale: new("") { Who = p.Name });
         Replace(from, p);
     }
@@ -166,7 +168,7 @@ public sealed partial class Engine
     void BreakWord(House a, House b)
     {
         bool guest = Guests(a).Any(g => g.From == b) || Guests(b).Any(g => g.From == a);
-        Infamy(a, Balance.BreakShame(a.Id, guest)); a.Mood(Color.Gold).AddLoyalty(-Balance.BreakGold(guest)); Offend(b, a);
+        Infamy(a, Balance.BreakShame(a.Id, guest)); a.Mood(Color.Gold).AddLoyalty(-Balance.BreakGold(guest)); Offend(b, a); Blood(a, b, Balance.BloodBreak, "You broke your word to them.", "They broke their word to you.");
     }
 
     /// <summary>Guests grow tired of being guests, and House Raa never tires of remembering.</summary>

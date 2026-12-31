@@ -339,6 +339,8 @@ public static partial class Balance
     public const double DefeatGray = 5, LossFear = 8;
     /// <summary>For a province lost to the Rising, one won back from it, a minor House won over, a claim that collapses, and an Heir who turns. The Heir also takes the trust of many Golds along.</summary>
     public const double UprisingShame = 7, ReturnFame = 4, CourtFame = 2, ClaimShame = 12, HeirShame = 14, HeirGold = 10;
+    /// <summary>What it costs when a claim collapses. Whoever has held the seat against everybody for a turn or two falls less deep than somebody who only reached for it.</summary>
+    public static double ClaimFall(int held) => Math.Max(ClaimShame / 2, ClaimShame - 3 * Math.Max(0, held));
 
     // ---------------------------------------------------------------- duels, bribes and the inner circle
 
