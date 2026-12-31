@@ -91,8 +91,13 @@ public partial class SidePanel : GamePanel
         float Top() => c!.GlobalPosition.Y - body.GlobalPosition.Y; float Low() => Top() + c!.Size.Y + Foot; float top = Top(), low = Low(), at = scroll.ScrollVertical;
         // Where only the empty foot is out of sight, nothing moves, because that would cut the first line.
         float to = low - scroll.Size.Y; if (to <= Foot + 1) to = 0; if (low - top <= scroll.Size.Y) to = Math.Min(top, Math.Max(at, to));
-        // A line that would be cut through goes out of sight as a whole.
-        if (to > at) to = body.GetChildren().OfType<Control>().Select(x => x.GlobalPosition.Y - body.GlobalPosition.Y).Where(y => y >= to && y <= Math.Min(top, to + 20)).DefaultIfEmpty(to).Min(); if (moved) scroll.ScrollVertical = (int)Math.Max(at, to); else if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        // A line that would be cut through goes out of sight as a whole, and the few pixels for it are added below the list.
+        if (to > at)
+        {
+            to = body.GetChildren().OfType<Control>().SelectMany(x => x is VBoxContainer ? x.GetChildren().OfType<Control>().Prepend(x) : [x]).Select(x => x.GlobalPosition.Y - body.GlobalPosition.Y).Where(y => y >= to && y <= Math.Min(top, to + 36)).DefaultIfEmpty(to).Min();
+            int foot = under.GetThemeConstant("margin_bottom"); float most = body.Size.Y + foot - scroll.Size.Y; if (to > most) { under.AddThemeConstantOverride("margin_bottom", foot + (int)MathF.Ceiling(to - most)); await Frames(2); if (Gone()) return; }
+        }
+        if (moved) scroll.ScrollVertical = (int)Math.Max(at, to); else if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
     /// <summary>Whether what comes next stays at the foot of the panel, below the list that scrolls.</summary>
