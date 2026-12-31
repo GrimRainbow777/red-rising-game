@@ -10,14 +10,14 @@ STUFFS = dict(  # softness of the threads along, across the diagonal, and agains
 
 def threads(q, reach=(2, 4)):
     """Edges, diagonals, and the threads against bending: straight on from a point over two and over four edges. The long ones make folds as wide as those of thick cloth."""
-    k = 4; n = int(q.max()) + 1; c = lambda i, j: np.stack([q[:, i % k], q[:, j % k]], 1); edge = np.unique(np.sort(np.concatenate([c(i, i + 1) for i in range(k)]), 1), axis=0); dia = np.concatenate([c(0, 2), c(1, 3)])
+    k = 4; n = int(q.max()) + 1; c = lambda i, j: np.stack([q[:, i % k], q[:, j % k]], 1); edge = base.rows(np.sort(np.concatenate([c(i, i + 1) for i in range(k)]), 1)); dia = np.concatenate([c(0, 2), c(1, 3)])
     # Across an edge i, i+1 lie two quads. Behind i comes the corner i-1 of the one and the corner next to i of the other.
     e = np.concatenate([np.c_[c(i, i + 1), q[:, (i - 1) % k]] for i in range(k)] + [np.c_[c(i + 1, i), q[:, (i + 2) % k]] for i in range(k)]); key = e[:, 0].astype(np.int64) * n + e[:, 1]; o = np.argsort(key, kind="stable"); key, e = key[o], e[o]; two = np.nonzero(key[1:] == key[:-1])[0]
     A, M, B = e[two, 2], e[two, 0], e[two + 1, 2]; calm = np.bincount(edge.ravel(), minlength=n)[M] == 4; A, M, B = A[calm], M[calm], B[calm]; go = np.r_[A.astype(np.int64) * n + M, B.astype(np.int64) * n + M]; to = np.r_[B, A]; o = np.argsort(go); go, to = go[o], to[o]
     def on(a, b): i = np.searchsorted(go, a.astype(np.int64) * n + b).clip(0, len(go) - 1); return np.where((go[i] == a.astype(np.int64) * n + b) & (a >= 0) & (b >= 0), to[i], -1)
     a, b, c_ = np.r_[A, B], np.r_[M, M], np.r_[B, A]; far = {2: np.stack([a, c_], 1)}; last, now = b, c_
     for r in range(3, max(reach) + 1): last, now = now, on(last, now); far[r] = np.stack([a, now], 1)
-    return edge, dia, [np.unique(np.sort(far[r][far[r][:, 1] >= 0], 1), axis=0) for r in reach]
+    return edge, dia, [base.rows(np.sort(far[r][far[r][:, 1] >= 0], 1)) for r in reach]
 
 
 def fall(key, p, q, form=None, stuff="wool", steps=80, hold=None, home=None, grow=1., gap=.003, close=0., blur=0., selfgap=0., rest=None, gravity=1., friction=.25, damp=2.5, sub=14, push=None, bend=1., press=1.):

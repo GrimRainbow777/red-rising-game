@@ -12,9 +12,9 @@ public static class HcPresenter
     /// <summary>Those who sit around the Evening Table: a Gold, a Copper, a White and a Green. Everybody else speaks alone.</summary>
     public static readonly string[] Table = ["table1", "table2", "table3", "table4"];
     /// <summary>Where the eyes are, as a part of the height of the picture. No two of them are painted alike, but a camera looks everybody in the eyes at the same height.</summary>
-    static float Eyes(string key) => key switch { "flamma" or "harrow" => .268f, "table1" or "table3" => .281f, "lorne" => .297f, "pell" or "throne" => .306f, "table4" or "helm" => .326f, _ => .292f };
+    static float Eyes(string key) => key switch { "flamma" => .275f, "pell" => .281f, "amarant" => .288f, "table4" or "table3" => .295f, "lorne" => .300f, "throne" => .304f, "helm" => .363f, _ => .291f };
     /// <summary>By how much a picture of this height has to be lower.</summary>
-    public static float Level(string key, float high) => (.292f - Eyes(key)) * high;
+    public static float Level(string key, float high) => (.291f - Eyes(key)) * high;
     /// <summary>The figure for a key of Broadcast.Who, without any ground behind it, or null while it is being read and for a key that has no face.</summary>
     public static Texture2D? Presenter(string key, int width) => Exists(key) ? Portrait.Cutout(key) : null;
     public static bool Exists(string key) => key != "" && Portrait.HasCutout(key);

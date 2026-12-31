@@ -1,7 +1,7 @@
 """Brings finished pictures into the game: python3 install.py [FROM=/tmp/v6_heads/final] ; then `godot --headless --path . --import` and commit assets/people.
 
-Copies what is new or newer and writes the import settings beside it: lossy, with mipmaps, never larger than 768 pixels."""
-import os, shutil, sys
+Copies what is new or different and writes the import settings beside it: lossy, with mipmaps, never larger than 768 pixels."""
+import filecmp, os, shutil, sys
 SET = """[remap]
 
 importer="texture"
@@ -27,7 +27,7 @@ def main(src="/tmp/v6_heads/final"):
     for n in sorted(os.listdir(src)):
         if not n.endswith(".webp"): continue
         a, b = f"{src}/{n}", f"{to}/{n}"
-        if not os.path.exists(b) or os.path.getmtime(a) > os.path.getmtime(b): shutil.copy2(a, b); k += 1
+        if not os.path.exists(b) or not filecmp.cmp(a, b, shallow=False): shutil.copyfile(a, b); k += 1
         if not os.path.exists(b + ".import"): open(b + ".import", "w").write(SET.format(n=n))
     print(k, "new pictures,", len([n for n in os.listdir(to) if n.endswith(".webp")]), "in all")
 if __name__ == "__main__": main(*sys.argv[1:])

@@ -53,13 +53,23 @@ def _index():
         d = {}
         for root, ext in ((MPFB / "targets", ".target.gz"), (MH / "targets", ".target")):
             for f in sorted(root.rglob("*" + ext)):
-                n = f.name[:-len(ext)]; d[str(f.relative_to(root))[:-len(ext)]] = f; d.setdefault(n, f)
+                n = f.name[:-len(ext)]; d[f.relative_to(root).as_posix()[:-len(ext)]] = f; d.setdefault(n, f)
         _mem["index"] = d
     return _mem["index"]
+
+def _rise(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+# Targets of our own, written as a formula over the bare mesh in meters. One unit is a lot.
+OWN = {
+    "own-crown": lambda V: np.stack([0 * V[:, 0], 0 * V[:, 0], np.maximum(V[:, 2] - .752, 0) * _rise(.752, .800, V[:, 2]) * .25], 1),                                                      # the skull above the brows higher
+    "own-round": lambda V: np.stack([V[:, 0] * (.075 * _rise(.735, .79, V[:, 2]) * _rise(-.110, -.070, V[:, 1]) - .055 * _rise(.755, .80, V[:, 2]) * (1 - _rise(-.110, -.070, V[:, 1]))), np.maximum(V[:, 1] + .055, 0) * .16 * _rise(.70, .77, V[:, 2]), .008 * _rise(.795, .840, V[:, 2]) * np.maximum(1 - (V[:, 0] / .07) ** 2, 0)], 1),                             # a round, full skull behind and above the temples
+    "own-lids": lambda V: np.stack([0 * V[:, 0], 0 * V[:, 0], .0016 * np.exp(-((np.abs(V[:, 0]) - .0315) / .0080) ** 2 - ((V[:, 2] - .7345) / .0045) ** 2) * (V[:, 1] < -.105)], 1),       # the upper lid as an arch: its middle higher, the corners stay
+}
 
 def target(name):
     """(vertex numbers, offsets in Blender meters) of one target."""
     k = "t:" + name
+    if k not in _mem and name in OWN:
+        V = raw()[0]; d = OWN[name](V); i = np.nonzero(np.abs(d).max(1) > 1e-7)[0]; _mem[k] = i, d[i]
     if k not in _mem:
         f = CACHE / (name.replace("/", "+") + ".npz")
         if f.exists(): z = np.load(f); _mem[k] = z["i"], z["d"]
@@ -169,10 +179,17 @@ class Body:
     def __init__(s, obj, marks, co): s.obj, s.marks, s.co = obj, marks, co; s.old2new = np.r_[np.arange(BODY), np.full(len(co) - BODY, -1)]
     def __iter__(s): return iter((s.obj, s.marks))
 
+def rows(a, **k):
+    """np.unique(a, axis=0) for pairs of whole numbers from 0 on, ten times as fast and in the same order."""
+    n = int(a.max()) + 1 if len(a) else 1; r = np.unique(a[:, 0].astype(np.int64) * n + a[:, 1], **k); u = r[0] if k else r; u = np.stack([u // n, u % n], 1).astype(a.dtype); return (u, *r[1:]) if k else u
+
 def mesh(name, co, faces, uv=None, smooth=True):
     """A mesh object from numpy arrays, linked into the scene."""
     import bpy
-    me = bpy.data.meshes.new(name); me.from_pydata(np.asarray(co).tolist(), [], [list(map(int, f)) for f in faces]); 
+    me = bpy.data.meshes.new(name); co = np.asarray(co, "f").reshape(-1, 3); F = faces if isinstance(faces, np.ndarray) else None
+    if F is None: k = np.array([len(f) for f in faces], np.int32); i = np.fromiter((int(v) for f in faces for v in f), np.int32, int(k.sum()))
+    else: ok = F >= 0; k = ok.sum(1).astype(np.int32); i = F[ok].astype(np.int32)                                                                  # -1 in a row: a triangle among quads
+    me.vertices.add(len(co)); me.vertices.foreach_set("co", co.ravel()); me.loops.add(len(i)); me.loops.foreach_set("vertex_index", i); me.polygons.add(len(k)); me.polygons.foreach_set("loop_start", np.r_[0, np.cumsum(k)[:-1]].astype(np.int32)); me.update(calc_edges=True)
     if uv is not None: me.uv_layers.new(name="uv").data.foreach_set("uv", np.asarray(uv, "f").ravel())
     if smooth: me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     me.update(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o

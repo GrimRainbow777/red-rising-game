@@ -156,7 +156,7 @@ def form(body, low=.70):
 
 def split(q, n):
     """One step of Catmull and Clark for quads as a matrix: matrix @ values of the coarse points = values of the fine points. It carries places, weights and colors, for every body."""
-    m = len(q); a = np.sort(np.stack([q, np.roll(q, -1, 1)], 2).reshape(-1, 2), 1); e, back, cnt = np.unique(a, axis=0, return_inverse=True, return_counts=True); back = back.reshape(m, 4); k = len(e); rim = cnt == 1
+    m = len(q); a = np.sort(np.stack([q, np.roll(q, -1, 1)], 2).reshape(-1, 2), 1); e, back, cnt = base.rows(a, return_inverse=True, return_counts=True); back = back.reshape(m, 4); k = len(e); rim = cnt == 1
     F = sparse.csr_matrix((np.full(m * 4, .25), (np.repeat(np.arange(m), 4), q.ravel())), (m, n)); mid = sparse.csr_matrix((np.full(k * 2, .5), (np.repeat(np.arange(k), 2), e.ravel())), (k, n))
     ef = sparse.csr_matrix((np.ones(m * 4), (back.ravel(), np.repeat(np.arange(m), 4))), (k, m)); inner = sparse.diags((~rim).astype(float)); E = inner @ (.5 * mid + .25 * (ef @ F)) + sparse.diags(rim.astype(float)) @ mid
     pf = sparse.csr_matrix((np.ones(m * 4), (q.ravel(), np.repeat(np.arange(m), 4))), (n, m)); pe = sparse.csr_matrix((np.ones(k * 2), (e.ravel(), np.repeat(np.arange(k), 2))), (n, k)); nf = np.maximum(1, np.asarray(pf.sum(1)).ravel()); ne = np.maximum(1, np.asarray(pe.sum(1)).ravel())

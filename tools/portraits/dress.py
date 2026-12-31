@@ -131,13 +131,15 @@ TUCK = .003                                      # so far the cloth goes on unde
 
 class Collar:
     """A standing collar as a surface: at(u, v) with u from the left end of the opening round the back to the right end (0..1) and v from the seam up (0..1). Everything that sits on a collar is made from this function."""
-    def __init__(s, fit, skin, h=.056, back=.060, lean=.10, gap=.006, round_=.018, inset=.0, seat=.001, tight=.007, flare=0.):
+    def __init__(s, fit, skin, h=.056, back=.060, lean=.10, gap=.006, round_=.018, inset=.0, seat=.001, tight=.007, flare=0., like=None):
         l = skin.lines("neck", TUCK)[0]; p = l.p[:-1] if l.loop else l.p; i = int(np.argmin(np.abs(p[:, 0]) + 9 * (p[:, 1] > fit.nc[1]))); p = np.roll(p, -i, 0)
         if p[min(6, len(p) - 1), 0] < p[0, 0]: p = np.roll(p[::-1], 1, 0)
-        p = np.r_[p, p[:1]]; n = np.zeros_like(p); n[:, 2] = 1; e = T.Line(p, n).even(.0025, 4); m = len(e.p); s.len = e.length; s.fit = fit; s.gap, s.round, s.h, s.back = gap, round_, h, back; s.u = np.linspace(0, 1, m); s.seam = e.p - [0, 0, seat]
+        p = unfold(np.r_[p, p[:1]], fit); n = np.zeros_like(p); n[:, 2] = 1; e = T.Line(p, n).even(.0025, 4); m = len(e.p); s.len = e.length; s.fit = fit; s.gap, s.round, s.h, s.back = gap, round_, h, back; s.u = np.linspace(0, 1, m); s.seam = e.p - [0, 0, seat]
         c = fit.nc; d = s.seam - c; out = np.stack([d[:, 0] / fit.nr[0] ** 2, d[:, 1] / fit.nr[1] ** 2, np.zeros(m)], 1); s.out = out / np.linalg.norm(out, axis=1, keepdims=True); s.lean, s.tight, s.flare = lean, tight, flare; f = fit.f; s.cap = None; H = s.height(s.u); s.rows = []
         # Where the jaw is low, the collar is lower, or the chin would stand in it.
-        z = np.arange(.012, H.max() + .010, .002); up = f.at(f.field(), (s.seam[:, None] + s.out[:, None] * (tight - .001) + np.array([0, 0, 1.]) * z[:, None]).reshape(-1, 3)).reshape(m, -1); base_ = np.maximum(up[:, :3].max(1), .001)[:, None]; hit = (up < np.minimum(base_ * .6, .002)) & (z > .016); cap = np.where(hit.any(1), z[hit.argmax(1)] - .005, 1.); cap = T.nd.minimum_filter1d(cap, 9, mode="wrap"); s.cap = T.nd.gaussian_filter1d(np.minimum(cap, H + .004), 5, mode="wrap") if hit.any() else None; H = s.height(s.u)
+        z = np.arange(.012, H.max() + .010, .002); up = f.at(f.field(), (s.seam[:, None] + s.out[:, None] * (tight - .001) + np.array([0, 0, 1.]) * z[:, None]).reshape(-1, 3)).reshape(m, -1); base_ = np.maximum(up[:, :3].max(1), .001)[:, None]; hit = (up < np.minimum(base_ * .6, .002)) & (z > .016); cap = np.where(hit.any(1), z[hit.argmax(1)] - .005, 1.); cap = T.nd.minimum_filter1d(cap, 9, mode="wrap"); s.cap = T.nd.gaussian_filter1d(np.minimum(cap, H + .004), 5, mode="wrap") if hit.any() else None
+        if like is not None: s.cap = None if like.cap is None else np.interp(s.u, like.u, like.cap) + min(h - like.h, .006)      # the linen in a collar shows above it all the way round
+        H = s.height(s.u)
         # Straight up from the seam, a little toward the neck, but never into it. The rows are smoothed along the ring, because a collar is stiff.
         for v in np.linspace(0, 1, 9): q = s.seam + np.array([0, 0, 1.]) * (H * v)[:, None] - s.out * (lean * H * v)[:, None] + s.out * (flare * H * v ** 3)[:, None]; q = f.snap(q, tight * min(1., .35 + 2.6 * v), .01, .006, only=True); s.rows.append(q)
         s.rows = np.array(s.rows); s.rows[1:, :, :2] = _loop_blur(s.rows[1:, :, :2], 5); s.rows = _col_blur(s.rows)
@@ -155,6 +157,14 @@ class Collar:
     def edge(s, lift=0., inset=0.):
         """From the seam up along the opening, round the back and down again."""
         e0, e1 = s.ends(); k = 24; u = np.r_[np.full(k, e0), e0 + (np.linspace(0, 1, 60) ** 2) * (s.round * 1.15 / s.len), np.linspace(e0 + s.round * 1.2 / s.len, e1 - s.round * 1.2 / s.len, 300), e1 - (np.linspace(1, 0, 60) ** 2) * (s.round * 1.15 / s.len), np.full(k, e1)]; t = s.top(u); v = t.copy(); v[:k] = np.linspace(0, t[0], k); v[-k:] = np.linspace(t[-1], 0, k); p, n = s.at(u, v, lift); l = T.Line(p, n); return l.even(.0022, 1.5)
+
+
+def unfold(p, fit):
+    """Where the cloth of the coat fell into a fold at the throat its neckline doubles back, and the collar on it would be folded too. It then becomes a plain ring: one place for every direction seen from the middle of the neck."""
+    q = (p[:, :2] - fit.nc[:2]) / fit.nr; a = np.unwrap(np.arctan2(q[:, 0], -q[:, 1])); s = a - a[0]
+    if (np.maximum.accumulate(s) - s).max() < .12: return p
+    g = np.linspace(0, 2 * np.pi, 241); d = (g[:, None] - s + np.pi) % (2 * np.pi) - np.pi; w = np.exp(-(d / .06) ** 2) * np.r_[0, np.linalg.norm(np.diff(p, axis=0), axis=1)] + 1e-12; w /= w.sum(1, keepdims=True); r = w @ np.linalg.norm(q, axis=1); g += a[0]; print("  collar unfolded", flush=True)
+    return np.stack([fit.nc[0] + np.sin(g) * r * fit.nr[0], fit.nc[1] - np.cos(g) * r * fit.nr[1], w @ p[:, 2]], 1)
 
 
 def _loop_blur(a, k): return T.nd.gaussian_filter1d(a[:, :-1], k, axis=1, mode="wrap")[:, np.r_[0:a.shape[1] - 1, 0]]
@@ -230,11 +240,13 @@ def fan(nu, nv, top, bottom, long):
     r = np.linspace(0, long, nv); w = top + (bottom - top) * r / long; a = (bottom - top) / long; ro = top / max(a, 1e-6); u = np.linspace(-.5, .5, nu); an = u[:, None] * a; R = ro + r[None]; return np.stack([np.sin(an) * R, np.zeros((nu, nv)), -np.cos(an) * R], -1) if a > 1e-3 else np.stack([u[:, None] * w[None], np.zeros((nu, nv)), -np.broadcast_to(r, (nu, nv))], -1)
 
 
-def cloth2(s, name, sh, stuff, lining=None, thick=.0022, fine=2, edge=True, flip=False, edge_stuff=None):
-    """A sheet with two sides and rounded edges."""
+def cloth2(s, name, sh, stuff, lining=None, thick=.0022, fine=2, edge=True, flip=False, edge_stuff=None, facing=0.):
+    """A sheet with two sides and rounded edges. facing: so far from its first edge the lining is the cloth of the outside, as a tailor does it, because an edge that turns over shows it."""
     f = sh.finer(fine) if fine > 1 else sh; k = f.skin(); m = -1 if flip else 1
     if flip: k = T.Skin(k.p, k.q[:, ::-1], **k.v)
-    s.add(name, k.moved(thick / 2), stuff); b = T.Skin(k.p, k.q[:, ::-1], **k.v); s.add(name + " inside", b.moved(thick / 2), lining or stuff)
+    s.add(name, k.moved(thick / 2), stuff); b = T.Skin(k.p, k.q[:, ::-1], **k.v); own = (b.q // f.P.shape[1]).max(1) < facing / f.size[0] * f.P.shape[0]
+    for w, st in ((own, stuff), (~own, lining or stuff)): w.any() and s.add(name + " inside", T.Skin(b.p, b.q[w], **b.v).moved(thick / 2), st)
+    
     if edge: l = (f.rim() if not sh.loop else None); [s.add(name + " edge", T.tube(x.even(.002, 1.), thick / 2 * 1.03, 8), edge_stuff or stuff) for x in ([l] if l else [f.line((0, 1), 0.), f.line((0, 1), 1.)])]
     return f
 
@@ -296,6 +308,9 @@ def board(s, skin, side, stuff=None, w=.050, border=True, rank=1, metal=False, l
     W = lambda a: w * np.sqrt(np.clip(1 - np.clip((w * .55 - a) / (w * .55), 0, 1) ** 2, .02, 1)) * (1 + .10 * a / L); f0 = beside(l); bow = lambda b_, a: -(np.abs(b_) / w) ** 2 * .009
     def f(a, b_, lift): p, n = f0(a, b_, 0.); return p + n * (lift + bow(b_, a))[..., None], n
     na, nb = 90, 15; A, X = np.meshgrid(np.linspace(0, L, na), np.linspace(-1, 1, nb), indexing="ij"); B = X * W(A) / 2; hump = np.where(np.abs(X) > .995, -.0035, 0.); p, n = f(A, B, .0025 + hump); q = T.grid(na, nb); q = q if (np.cross(p[1, 0] - p[0, 0], p[0, 1] - p[0, 0]) @ n[0, 0]) > 0 else q[:, ::-1]; st = stuff or ("wool", dict(color=s.pal.accent)); s.add(f"board {side}", (p.reshape(-1, 3), q, np.stack([B, A], -1).reshape(-1, 2)), st)
+    # Cloth under it on both sides, where it stands off from a narrow shoulder: otherwise one looks through between board and coat.
+    a = np.linspace(L * .04, L * .86, 60)[:, None]; low = np.linspace(0, 1, 5)[None]; dip = .018 * low * np.minimum(1, np.minimum(a - L * .04, L * .86 - a) / (L * .12))
+    for x in (-1, 1): p, n = f(a + 0 * low, x * (W(a) / 2 - .003) + 0 * low, .001 - dip); q = T.grid(60, 5); s.add(f"board {side} felt", (np.r_[p.reshape(-1, 3), p.reshape(-1, 3)], np.r_[q, q[:, ::-1] + 300], np.zeros((600, 2))), ("wool", dict(color=s.pal.cloth)))
     if border:
         for i, (ins, rr) in enumerate(((.0025, .0021), (.0068, .0011))):
             u = np.r_[np.linspace(L, w * .56, 60), np.linspace(w * .56, 0, 60) ** 1.0]; ww = W(u) / 2 - ins; aa = np.r_[u, u[::-1]] + np.r_[np.linspace(0, ins, 120), np.linspace(ins, 0, 120)]; bb = np.r_[ww, -ww[::-1]]; p, n = f(aa, bb, np.full(240, .0030)); ln = T.Line(p, n).even(.0018, 1.2); s.add(f"board {side} braid {i}", T.rope(ln, rr, 2, .0062) if i == 0 else T.tube(ln, rr, 7), ("thread", dict(color=s.pal.trim)))
@@ -326,7 +341,7 @@ def objects(d, names=None):
     import bpy, dress_stuff as M
     for a in d.parts:
         if a["stuff"][0] == "fur": d.objects.append(_hair(a)); continue
-        o = base.mesh(a["name"], a["p"], [[int(i) for i in f if i >= 0] for f in a["q"]]); _uv(o, a["uv"]); d.objects.append(o)
+        o = base.mesh(a["name"], a["p"], np.asarray(a["q"], int)); _uv(o, a["uv"]); d.objects.append(o)
         for k, v in a["vals"].items(): x = o.data.attributes.new(k, "FLOAT", "POINT"); x.data.foreach_set("value", np.asarray(v, "f").ravel())
         o.data.materials.append(getattr(M, a["stuff"][0])(**a["stuff"][1]))
         if a["sub"]: x = o.modifiers.new("fine", "SUBSURF"); x.levels = x.render_levels = a["sub"]
@@ -339,6 +354,8 @@ def _uv(o, uv): me = o.data; i = np.empty(len(me.loops), np.int32); me.loops.for
 def _hair(a):
     """Strands: p (n, k, 3), uv holds the radius, vals r and w per strand."""
     import bpy, dress_stuff as M
+    n = len(a["p"]); MOST = 60000
+    if n > MOST: j = np.sort(np.random.default_rng(n).permutation(n)[:MOST]); a = {**a, "p": a["p"][j], "uv": a["uv"].reshape(n, -1)[j].ravel() * min((n / MOST) ** .45, 1.6), "vals": {q: np.asarray(v)[j] for q, v in a["vals"].items()}}
     p = a["p"]; n, k = p.shape[:2]; h = bpy.data.hair_curves.new(a["name"]); h.add_curves([k] * n); h.points.foreach_set("position", p.astype("f").ravel()); t = np.tile(np.linspace(0, 1, k), n); rad = (a["uv"].ravel()[:, None] * np.linspace(1, .12, k)[None] ** .8).ravel(); h.points.foreach_set("radius", rad.astype("f")); x = h.attributes.new("t", "FLOAT", "POINT"); x.data.foreach_set("value", t.astype("f"))
     for q in ("r", "w"): x = h.attributes.new(q, "FLOAT", "CURVE"); x.data.foreach_set("value", np.asarray(a["vals"][q], "f"))
     o = bpy.data.objects.new(a["name"], h); bpy.context.scene.collection.objects.link(o); h.materials.append(M.fur(**a["stuff"][1])); return o
