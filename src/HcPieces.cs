@@ -13,7 +13,9 @@ public static class Hc
     /// <summary>Who speaks, and how they call themselves there. Nobody appears among pirates with their title.</summary>
     public static Speaker Voice(string key, Channel c) => Broadcast.Who(key) is var s && c == Channel.Net ? s with { Role = key switch { "harrow" => "Gray, not on duty", "pell" => "Violet, after midnight", "table" => "Four guests, no camera", _ => s.Role } } : s;
     /// <summary>"Agea, Mars", or the name of the channel for what happened nowhere.</summary>
-    public static string Place(Story s) => s.Region < 0 ? Name(s.Channel) : Lore.Regions[s.Region] is var r && r.Name == Lore.Of(r.World).Name ? r.Name : $"{r.Name}, {Lore.Of(r.World).InText}";
+    public static string Place(Story s) => s.Region < 0 ? Name(s.Channel) : Lore.Regions[s.Region] is var r && (r.Name == Lore.Of(r.World).Name || Whole(s.Key)) ? Lore.Of(r.World).Name : $"{r.Name}, {Lore.Of(r.World).InText}";
+    /// <summary>True for what happens to a whole world. The province that such news carries only tells which one.</summary>
+    static bool Whole(string key) => key.ToLowerInvariant() is "fleet" or "worldtaken";
     /// <summary>The red of what is live, and of a stolen signal.</summary>
     public static readonly Color Live = new("d93a2b"), Gold = new("e2b54a");
     static Font? hand;
