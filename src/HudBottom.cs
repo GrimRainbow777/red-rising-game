@@ -74,7 +74,7 @@ public partial class HudOrders : GamePanel
     void Line(Container col, string icon, Color ink, string text, string more, Action go, string? brief = null)
     {
         bool near = Game.Politico.Here; const int all = GameScreen.OrdersWidth - 26; int room = near ? all - Face - 10 - 16 - 20 - 9 - 12 - 9 : all - 22 - 24 - 24 - 12; var (one, two) = (Hud.Label(text, 15, Ui.Text, Ui.Medium), Hud.Label(more, 14, Ui.Dim)); bool Long(Label l) => l.GetCombinedMinimumSize().X > room; bool cut = Long(one) || Long(two); if (Long(two)) two.Text = brief is not (null or "") ? brief : more.TrimEnd('.').Split(". ").Select(s => s + ".").FirstOrDefault(s => Ui.Body.GetStringSize(s, fontSize: 14).X < room) ?? "";
-        var t = col.Add(new Tile(go, cut ? $"{text}\n{more}\nClick to go there." : "Show me", near ? 8 : 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(near ? 9 : 12)); row.Add(Kit.Icon(icon, near ? 20 : 24, ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); foreach (var l in new[] { one, two }.Where(l => l.Text != "")) say.Add(Long(l) ? Adviser.Trim(l, room) : l); row.Add(new Chevron()).Mid();
+        var t = col.Add(new Tile(go, cut ? $"{text}\n{more}\nClick to go there." : "Show me", near ? 8 : 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(near ? 9 : 12)); row.Add(Kit.Icon(icon, near ? 20 : 24, ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); foreach (var l in new[] { one, two }) if (l.Text == "") l.Free(); else say.Add(Long(l) ? Adviser.Trim(l, room) : l); row.Add(new Chevron()).Mid();
     }
 
     Tile Make(Order o)

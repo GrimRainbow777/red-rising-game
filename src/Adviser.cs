@@ -116,7 +116,7 @@ public sealed class Adviser(GameScreen game)
     /// <summary>The reason in a few words: the chance, or what comes of it. Empty when only the reason itself can tell it.</summary>
     public string Brief(Proposal p) => Odds(p) is var odds && odds != "" ? odds : !double.IsNaN(p.After) ? $"It succeeds with a chance of {WindowParts.Percent(p.After)}." : p.Orders[0].Kind switch
     {
-        OrderKind.Reform => "The earlier, the longer it works for us.", OrderKind.OfferTruce => "They would probably sign it.", OrderKind.Recruit => "They are ready when the next turn begins.",
+        OrderKind.Reform => "The earlier, the longer it works for us.", OrderKind.OfferTruce => "They would probably sign it.", OrderKind.PressClaim => "Everything for it is there.", OrderKind.Recruit => "They are ready when the next turn begins.",
         OrderKind.Court => Talks.Court(g.V, p.Region).Visits is > 1 and var n ? $"After {n} visits they join us." : "They join us after this visit.", _ => "",
     };
     public string Icon(Proposal p) => p.Orders.Count > 0 ? g.IconOf(p.Orders[0]) : "check";
