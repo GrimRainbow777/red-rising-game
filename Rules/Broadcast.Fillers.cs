@@ -83,7 +83,7 @@ The last gate | An old war film. One Gray holds a gate against ten thousand. In 
 Battles that were nearly won | Tonight: a very good plan, a very thick fog, and a general who is not here to defend himself. I was there. I was the fog. | Harrow lost half his face in that fog. He never says so.
 @ > triumph amarant
 Great Triumphs, shown again | White horses, red petals, and the crowds of long ago. Count how often the same woman faints. We counted nine times. | She was paid each time. She now owns a house {at}.
-@ > fleet harrow
+@ > ships harrow
 Know your warships | How do you tell a destroyer from a torchShip? By the noise, says the old hand. After that you will not hear the difference any more. | The Academy uses this program in the first year. It is embarrassed about it.
 Night watch on the bridge | Eight hours in the life of a Blue. She looks at a number. The number changes. She says that it has changed. Our most honest program. | It has the best ratings of all on ships, and none anywhere else.
 Bring your ship home | A quiz for the whole crew. Question one: your engine is on fire. Do you call an Orange, a Yellow or your mother? | Every ship in the fleet has a betting list for it.
@@ -103,10 +103,10 @@ Tinpots | A comedy about two Grays who guard a door. Nobody ever comes. In the l
 Winter camp | How do you sleep at the end of the world? In turns. I spent four nights with recruits in the snow, and I still say thank you to every stove. | One of the recruits was an Obsidian. The film does not say that he carried two of the others home.
 @ > legions table
 Whose turn is it? | Four experts look at the map and say which House will attack next. They were wrong on every evening of this season. Tonight they are very sure again. | They are told what to say. It is worth noting who tells them.
-@ > battle harrow
+@ > legions harrow
 The war in ten objects | Object four: a spoon. Object five: the other half of the spoon. A quiet program for people who were there. | It had been planned as a funny one.
 A song for the march | Forty voices, eight hundred verses, one foot in front of the other. The clean version. You will notice, it is very short. | The full version lasts from Argyre to Agea.
-@ > fleet harrow,table
+@ > ships harrow,table
 How far is far? | From Luna to the Rim, and every week of it looks the same. We counted the stars out of the window. Somebody had done it before and had scratched the number into the glass. | It was a real ship on a real run. Two of the crew were married by the end of the film.
 @ > boarding harrow
 What a soldier carries | A rifle, a spoon, a picture and a stone from home. Forty kilograms, and the stone is the last thing that anybody throws away. | The stores have added up the stones. For the weight of them the fleet could carry another meal for everybody.
@@ -154,7 +154,7 @@ My life in nine mirrors | The first part of my memoirs, my darlings! It ends whe
 The auction of the season | A comb, my dears, one single comb, and nine families want it. By midnight two of them no longer speak to each other. The comb has a tooth missing. | It is an ordinary comb. The seller needed a reason to have nine families in one room.
 @ > guest flamma
 Breakfast with a champion | One egg, one razor, no conversation. I asked about love, and the egg was cut into forty slices. My darlings, I have never been so well entertained. | The hand shook a little at the thirtieth slice. This House has made a note of it.
-@ > weather pell
+@ > ash pell
 What to wear in the ash | Gray is out, my dears, because everything is gray anyway. We walk with a veil, a lantern, and one very bright glove. The other glove stays at home. | The fashion comes from below. They wear cloth over the mouth there because they have to.
 
 [Net]
@@ -165,12 +165,13 @@ The last words of a great man | The doctor has written them down, and the doctor
 Things found in a walnut crate | A shoe, a map without names, and a letter to a mother. No sender. It was on the holoNet for an hour, and then there was only the walnut. | The map shows an air shaft. It has been copied and put in a drawer.
 A lamp where there is no house | A pilot has filmed it from the night boat. It is somewhere {on}, it blinks, and it blinks in a rhythm. Our letterbox is open. | It is a smuggler with a loose wire. Or it is not. A man has been sent.
 Overheard in a lift | Two Coppers, forty floors. One says that he only signs. The other says that he only stamps. Then nobody says anything until the ground floor. | The recording has been shared four million times. Nobody has laughed at it, and that is strange.
-@ > drama pell
+@ > senate_1 pell
 Dogs that look like senators | You have sent them in, and we have looked away for as long as we could. Number nine has had to be removed by order. | Number nine has offered this House a bribe. The senator, not the dog.
+@ > place_33 pell
 The cat of Hildas Station | It sleeps on the radio mast. For three hours nobody could reach the Rim, and nobody had the heart to wake it. Look at those paws. | During those three hours two fleets passed the station without being reported.
 @ > pirate table
 The voice of the machine room | A comedian without a name does all the voices of the Senate. He does them from inside a boiler, one can hear it. Please do not look for him. | He is being looked for. He is a cleaner in the building of the Board.
-@ > pirate helm
+@ > black helm
 Eleven seconds | Black screen, breathing, and somebody who says good night to all those who are still on shift. Nobody knows who it was. It was kind. | The Greens have traced it as far as a laundry. There it goes down.
 @hidden > pirate pell
 A mask is not a crime | A picture of a helmet with spikes is going around. It is only a game among children, says the Board. It has forbidden the game. | The first ones were painted in the mines. Those children are not playing.
@@ -178,13 +179,13 @@ A mask is not a crime | A picture of a helmet with spikes is going around. It is
 Read this and forget it | How to open a door that is locked from the outside. How to stop bleeding with sugar. How to hum without moving the face. Good luck out there. | It is good advice, all of it. The guards of this House have been told what it means when somebody hums.
 @known > uprising helm
 Names, read slowly | No picture tonight, only names, one after the other, for an hour. If you know one of them, light a lamp. | From the citadel one could see the lamps. It took some time to count them.
-@ > weather pell
+@ > ash pell
 The other weather | On the HC it was sunny {at}. We have looked out of the window for you. It was raining ash, and somebody had hung out the washing. | Two pictures from the same hour, side by side. The Politico has kept both.
 @ > strike harrow
 Recipes for the eighth day | What can you cook when there is nothing left? Soup from peel, soup from stones, soup from the memory of soup. With comments from all the worlds. | A good way to find out where the food is running short. The Politico reads the comments first.
 @ > guest pell
 Wanted: a room, any room | Two adults, one child, no questions. Papers are being arranged. Please answer with the picture of a flower. | There were six thousand flowers by the evening. Somebody will have to look into gardeners.
-@ > raid harrow
+@ > place_22 harrow
 Left behind on the night tram | Two umbrellas, a wooden leg, and a bag full of keys with numbers on them. The keys fit nothing up here. The bag has been collected by three different owners. | The keys fit a row of lockers in the old tunnels. The lockers are empty now.
 @ > relief pell
 A stranger paid for the bread | At nine bakeries {on}, on the same morning, for everybody in the line. No name was given. The Board is looking for a motive. | It was a Silver who is dying and does not want it known. This House knows it now.
@@ -206,17 +207,17 @@ How many crates fit in a fog? | A camera forgot to switch itself off at a pier. 
 What is really in the wine | A Brown who has poured it for thirty years reads out the list. He stops at the ninth word, because he has to laugh. Then he pours himself some water. | He served in four great Houses. He can also say who sat beside whom, and that is what the Board is worried about.
 @ > legions harrow
 Numbers from a night watch | A voice reads numbers, very slowly, every night at two. They are not coordinates and not a code. We have checked. They are service numbers. | They belong to Grays who were reported as missing. The voice has read four thousand of them and has not said one name.
-@ > fleet harrow
+@ > ships harrow
 Who turned the ship around? | For eleven minutes a whole destroyer flew the wrong way. The log says that nothing happened. Four hundred people have seen nothing, and all in the same words. | There was a lifeboat out there, and an order not to look at it. Somebody on the bridge looked.
-@ > gala pell
+@ > treaty pell
 The party after the party | When the last guests have gone, the cooks sit down at the long table and use the good forks. Eleven seconds of it, and nobody in it looks at the camera. | They drink to each other and use the names of the hosts. The one who plays the host is very good.
 @ > gallows pell
 A list on a wall | It hung there for one hour and then it was painted over. Whoever comes past at noon, when the Sun stands right, can still read it through the paint. | There are forty names. The painter used very thin paint, and he has been asked why.
 @ > ceremony table
 Speeches with the sound off | We watch the great speeches without a word, and look only at the hands. My colleague says that he will never listen to anybody again. | The hands do say more. Our own were in the program, twice.
-@ > advert harrow
+@ > docks_1 harrow
 How to be nobody | Walk slowly, carry a ladder, and look a little annoyed. Nobody has ever stopped a person with a ladder. This was a film for my grandmother. She has a ladder now. | Two guards were asked about it. They remember the ladder.
-@ > circuit flamma
+@ > refuge flamma
 The fight they never showed | No marble, no White and no names. Two people in a cellar, for bread. I should not talk about it, my darlings. I could not talk for an hour after it. | The winner gave half of the bread to the loser. That is why it was forbidden.
 @ > pirate table
 The wrong subtitles | Somebody writes new words under the speeches of the high families. We are not amused, my colleague says. He says it with a cushion in front of his face. | The writer is good. This House has been quoted twice, and both times it sounded more honest.

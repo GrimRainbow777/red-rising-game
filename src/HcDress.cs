@@ -75,19 +75,21 @@ public partial class HcDress : Control
         var c = new Color("dfe6dc", .72f); float jump = Hc.Dice((int)(clock * 7), 5) > .93f ? 4 : 0; int bits = (int)(clock * 1.4f), strength = 38 + (int)(Hc.Dice(bits, 9) * 22); string[] lines = [$"mirror {seed % 40 + 2} of 41", $"signal {strength}%", "sender unknown"]; Back(60, 65, 145); for (int i = 0; i < 3; i++) { int seen = Math.Clamp((int)(clock * 26) - i * 14, 0, lines[i].Length); Note(Ui.Cond, new(38 + jump, 80 + i * 18), lines[i][..seen], 15, .8f); }
         for (int i = 0; i < 9; i++) DrawRect(new(121 + i * 6, 87, 4, 11), i < strength / 11f ? c : new(c, .18f));
         // Somebody has drawn on the glass: a ring around what matters, three times round and never closed.
-        if (s!.Speaker == "table" || Subject(Footage.Of(s)) is not { } p) return; p = On(p); float grown = Math.Clamp((clock - 1.2f) / .7f, 0, 1); if (grown <= 0) return; const float w = 5; var red = new Color(Ui.RebelRed, .92f);
-        var o = new Vector2(Math.Clamp(p.X * Size.X, 470, 940), Math.Clamp(p.Y * High, 160, 290)); var ring = new List<Vector2>(); int n = (int)(110 * grown); for (int i = 0; i < n; i++) { float a = -2.2f + i * .125f, k = 1 + .05f * MathF.Sin(i * .19f + seed) + i * .0007f; ring.Add(o + new Vector2(MathF.Cos(a) * 118 * k, MathF.Sin(a) * 74 * k)); }
+        if (s!.Speaker == "table" || Subject(Footage.Of(s)) is not { } p || !Round(p).HasPoint(p * new Vector2(Size.X, High))) return; p = On(p); float grown = Math.Clamp((clock - 1.2f) / .7f, 0, 1); if (grown <= 0) return; const float w = 5; var red = new Color(Ui.RebelRed, .92f);
+        var o = Round(p).GetCenter(); var ring = new List<Vector2>(); int n = (int)(110 * grown); for (int i = 0; i < n; i++) { float a = -2.2f + i * .125f, k = 1 + .05f * MathF.Sin(i * .19f + seed) + i * .0007f; ring.Add(o + new Vector2(MathF.Cos(a) * 118 * k, MathF.Sin(a) * 74 * k)); }
         if (ring.Count > 1) DrawPolyline([.. ring], red, 3.6f, true); if (grown < 1) return;
         // The arrow comes from the side on which there is room.
         float side = o.X > 660 ? -1 : 1; var tip = o + new Vector2(124 * side, -30); HcSign.Slash(this, tip + new Vector2(96 * side, -52), tip, Math.Clamp((clock - 2) / .2f, 0, 1), red, w); if (clock <= 2.2f) return;
         HcSign.Slash(this, tip, tip + new Vector2(28 * side, -4), 1, red, w); HcSign.Slash(this, tip, tip + new Vector2(9 * side, -28), 1, red, w);
         string say = new[] { "here", "look", "this one", "not a studio" }[seed % 4]; var at = tip + new Vector2(side > 0 ? 100 : -100 - Hc.Hand.GetStringSize(say, fontSize: 38).X, -56); DrawStringOutline(Hc.Hand, at, say, fontSize: 38, size: 9, modulate: new(0, 0, 0, .7f)); DrawString(Hc.Hand, at, say, fontSize: 38, modulate: Ui.RebelRed);
     }
-    /// <summary>What somebody would point at in a picture. Nobody draws on the pictures of the dead.</summary>
+    /// <summary>What a ring around this point has inside it. Between whoever speaks and the edge, and above the words, there is not room for it everywhere, and a ring that does not reach what it means is not drawn at all.</summary>
+    Rect2 Round(Vector2 p) => new(new Vector2(Math.Clamp(p.X * Size.X, 470, 980), Math.Clamp(p.Y * High, 160, 312)) - new Vector2(94, 60), new(188, 120));
+    /// <summary>What somebody would point at in a picture. Where nothing stands out nobody draws, and nobody draws on the pictures of the dead.</summary>
     static Vector2? Subject(string footage) => footage switch
     {
-        "massacre" or "gallows" => null, "mutiny" => new(.53f, .49f), "pirate" => new(.50f, .30f), "bribe" => new(.41f, .27f), "boarding" => new(.45f, .48f), "relief" => new(.56f, .58f), "plague" => new(.35f, .60f), "guest" => new(.53f, .47f), "ice" => new(.54f, .42f), "strike_1" => new(.55f, .48f), "strike_2" => new(.47f, .39f),
-        "uprising_1" => new(.62f, .35f), "uprising_2" => new(.50f, .38f), "raid" => new(.72f, .47f), "battle_1" => new(.47f, .47f), "rain_2" => new(.72f, .42f), "docks_1" => new(.84f, .47f), "refuge" => new(.53f, .65f), "mine_1" => new(.565f, .485f), "mine_2" => new(.53f, .65f), "base" => new(.51f, .46f), "duel_1" or "duel_2" => new(.54f, .33f), "kneel" => new(.46f, .52f), "ceremony" => new(.49f, .60f), _ => new(.5f, .42f),
+        "throne" => new(.50f, .55f), "senate_1" => new(.60f, .40f), "gala" => new(.49f, .24f), "place_33" => new(.455f, .24f), "ships" => new(.60f, .46f), "ash" => new(.57f, .43f), "mutiny" => new(.53f, .49f), "pirate" => new(.50f, .30f), "bribe" => new(.41f, .27f), "boarding" => new(.45f, .48f), "relief" => new(.56f, .58f), "plague" => new(.35f, .60f), "guest" => new(.53f, .47f), "ice" => new(.54f, .42f), "strike_1" => new(.55f, .48f), "strike_2" => new(.47f, .39f),
+        "uprising_1" => new(.62f, .35f), "uprising_2" => new(.50f, .38f), "raid" => new(.72f, .47f), "battle_1" => new(.47f, .47f), "rain_2" => new(.72f, .42f), "docks_1" => new(.84f, .47f), "refuge" => new(.53f, .65f), "mine_1" => new(.565f, .485f), "mine_2" => new(.53f, .65f), "base" => new(.51f, .46f), "duel_1" => new(.565f, .32f), "duel_2" => new(.585f, .29f), "circuit" => new(.545f, .36f), "kneel" => new(.46f, .52f), "ceremony" => new(.49f, .60f), _ => null,
     };
 
     /// <summary>The score: a duel round by round, or, when nobody fought, the best blades of the season as everybody knows them.</summary>
