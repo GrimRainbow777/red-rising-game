@@ -37,7 +37,7 @@ public static partial class HelpDialog
                 }),
             new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Sign("rising", Blood), "pirate", "pirate", Channel.Net, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "It works where rebels are many. Where they are few, it makes more of them.", Rebel);
+                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "A crackdown works where rebels are many. Where they are few, it makes more of them.", Rebel);
                 }),
         ];
         // The film goes on while the pages turn, so only the words are made again.
