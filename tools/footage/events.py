@@ -250,11 +250,11 @@ def raid():
     for k in range(9): x, y = -19 + d.uniform(-7, 7), 63 + d.uniform(-3, 3); flame(x, y, 8 + d.uniform(0, 8), d.uniform(7, 12), d.uniform(10, 20), k, 2.6)
     for k in range(5): flame(12 + d.uniform(-4, 4), 70, 6 + d.uniform(0, 5), d.uniform(4, 7), d.uniform(6, 10), 20 + k, 2.2)
     smoke(-19, 66, 14, 34, 74, .09, "4a4240", 2, (.30, 0), 1.0, ("ff5a1a", .5)); smoke(13, 74, 12, 18, 50, .08, "4a4240", 7, (.25, 0), 1.0, ("ff5a1a", .35)); point(-17, 56, 17, "ff8a3a", 190000, 5); point(11, 62, 12, "ff8a3a", 52000, 3); area((-4, 52, 20), (0, 0, 0), 30, 16, "ff8a44", 30000)
-    run_ = lambda q: folk.P(ll=(.75 - q, .35 + q, 0), lr=(-.45 + q, .95 - q * .5, .5), al=(.25, .30, 2.0, .9), ar=(.70 - q, .12, 1.25, .25), sp=(.20, -.08 + q * .2, 0, -.10), drop=.03); mask = "241c1a"
+    run_ = lambda q, up=0: folk.P(ll=(.75 - q, .35 + q, 0), lr=(-.45 + q, .95 - q * .5, .5), al=(1.76, .36, 1.70, -.02) if up else (.25, .30, 2.0, .9), ar=(.70 - q, .12, 1.25, .25), sp=(.20, -.08 + q * .2, 0, -.10), drop=.03); mask = "241c1a"
     for f, x, y, yaw, q, own, load in (("miner_m", -1.35, 6.2, 12, 0, .3, 1), ("red_man", .95, 7.6, -8, .9, .5, 2), ("red_woman", 1.75, 4.9, -14, .1, .9, 0), ("docker_m", -3.1, 9.4, 20, .8, .1, 1), ("miner_m", 3.6, 10.6, -14, .2, .7, 2), ("red_man", -.3, 12.6, 4, .7, .2, 1), ("docker_m", -4.8, 13.8, 26, .1, .6, 1)):
-        folk.stand(f, x, y, 0, yaw, mask, run_(q), own); t = math.radians(yaw); up_ = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)); X, Y = up_(.21, .04)
+        folk.stand(f, x, y, 0, yaw, mask, run_(q, load), own); t = math.radians(yaw); up_ = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)); X, Y = up_(.24, .06)
         if load == 1: sack(X, Y, 1.50, (.21, .33, .19), (.3, .5, t))
-        elif load == 2: X, Y = up_(.23, -.02); crate(X, Y, 1.42, .5, .30, yaw + 90, "6a4a2a")
+        elif load == 2: X, Y = up_(.25, .02); crate(X, Y, 1.42, .5, .30, yaw + 90, "6a4a2a")
         else: a_, b_ = (hand(f, x, y, 0, yaw, run_(q), own, e)[0] for e in (True, False)); c = (a_ + b_) / 2; sack(c.x + .10 * math.sin(t), c.y - .10 * math.cos(t), c.z + .05, (.17, .25, .19), (.2, .3, t + 1.5))
     for x, y, a in ((-2.6, 4.4, 20), (1.7, 3.6, -30), (5.4, 6.8, 50), (-6.5, 8.6, 10)): crate(x, y, 0, .8, .42, a, "6a4a2a")
     for k in range(5): o = ball(-2.0 + .5 * k, 4.2 + .2 * (k % 2), .06, .06, flat("tin", "8a8f96", .3, .9), .8)
@@ -873,7 +873,7 @@ def rain_1():
     kit.light(night=1); star((-.55, .80, .16), "ffd8b0", 4.2); orb("mars", 200, 2700, -5000, 4250, "ff9a60", (30, 40, 200), .8, 3.2); space(.55); d = random.Random(21); way = Vector((.10, .46, -.88))
     for k in range(430):
         y = 24 + 1500 * d.random() ** 1.6; x = d.uniform(-.70, .70) * y; z = -y * d.uniform(-.24, .92); w = way + Vector((d.gauss(0, .025), 0, d.gauss(0, .02))); kit.comet((x, y, z), w, d.uniform(.10, .22) * y ** .92 * 1.5, .0013 * y * d.uniform(.6, 1.5) + .05, "ffb060", 8)
-    for x, y, z, yaw in ((-3.0, 10.5, .4, .35), (4.6, 14.5, -2.6, -.3), (1.5, 21, -7.6, .1), (-9.5, 24, -4.6, .2), (11.5, 27, 1.6, -.4), (-5.4, 37, -15, 0)): kit.ship("starshell", (x, y, z), (yaw * .3, .30, -1), 3.0, "2a2e38", "7a2020", "d0a040", 1, (yaw, -1, -.2)); kit.comet(Vector((x, y, z)) + way * .6, way, 13 + y * .5, .50, "ff9030", 2.4, "burn"); point(x + .4, y - 1.2, z - 2.2, "ffa050", 700, .6)
+    for x, y, z, yaw in ((-3.0, 10.5, .4, .35), (4.6, 14.5, -2.6, -.3), (1.5, 21, -7.6, .1), (-9.5, 24, -4.6, .2), (11.5, 27, 1.6, -.4), (-5.4, 37, -15, 0)): kit.ship("starshell", (x, y, z), (yaw * .3, .30, -1), 3.0, "2a2e38", "7a2020", "d0a040", 1, (yaw, -1, -.2)); kit.comet(Vector((x, y, z)) - way * 1.05, way, 13 + y * .5, .42, "ff9030", 2.4, "burn"); point(x + .4, y - 1.2, z - 2.2, "ffa050", 700, .6)
     for x, y, z in ((-26, 74, 4), (30, 96, -18), (8, 130, -44)): kit.ship("droppod", (x, y, z), way, 7, "4a4e58", "7a2020", "d0a040", 1, (0, -1, 0)); kit.comet(Vector((x, y, z)) - way * 1.5, way, 60, 2.2, "ffa040", 3.2, "burn"); point(x, y - 5, z - 5, "ffa050", 9000, 2)
     kit.ship("torchship", (-116, 250, 78), (.55, .55, .05), 300, "6a6e78", "7a1c1c", "d0a040", 1, roll=-30); kit.ship("destroyer", (170, 420, 96), (-.4, 1, 0), 150, "6a6e78", "7a1c1c", "d0a040", 1, roll=20); area((4, 2, 6), (0, 12, -1), 10, 6, "8ea8e0", 700)
     eye((0, 0, 0), (0, 10, -3.5), 64); S.camera.data.clip_end = 20000

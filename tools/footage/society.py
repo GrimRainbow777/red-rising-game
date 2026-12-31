@@ -326,12 +326,15 @@ def strike_1():
         for i in range(m + 1): a = math.pi * (i / m * 1.5 - .25); q = Vector((math.cos(a) * 4, math.sin(a) * 4, j / h * 2.2)); r = 41 - 5 * noise.ridged_multi_fractal(q, .8, 2.1, 6, 1, 2) - 3.4 * abs(noise.fractal(q * 3.1, .7, 2.2, 6)) - 1.2 * (int(j / h * 9 + noise.noise(q * 1.5) * 1.4) % 2) - 9 * (j / h) ** 2.4 * 1.8; v.append((math.cos(a) * r, 14 + math.sin(a) * r, j / h * 46 - 1))
     solid("cave", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(h) for i in range(m)], rock, False)
     o = folk.piece("famous1.glb", "claw_drill", iron); o.location = (3.0, 31, 26.5); o.scale = (.265,) * 3; o.rotation_euler = (0, 0, .5); lamp = plain("lamp", "ffa850", 1, 0, 16)
-    tone = ["7a3a24", "6a3a2a", "5a3a2c", "6e3a2a", "57483c"]; row = [("miner_m", "slumps"), ("miner_f", "slumps"), ("miner_m", "sits"), ("red_man", "slumps"), ("miner_m", "sits_l"), ("miner_f", "sits_r"), ("red_woman", "sits")]
+    tone = ["7a3a24", "6a3a2a", "5a3a2c", "6e3a2a", "57483c"]; 
+    # They sit on the bare ground: knees drawn up, or one leg stretched out.
+    knees = folk.P(ll=(2.22, 1.72, 0), lr=(2.12, 1.50, 0), al=(1.0, .10, .42, .55), ar=(1.0, .10, .42, .55), sp=(.24, 0, 0, .10), drop=.42); tired = folk.P(ll=(2.10, 1.45, 0), lr=(2.24, 1.80, 0), al=(.98, .08, .50, .75), ar=(.98, .08, .50, .75), sp=(.36, 0, 0, .38), drop=.42); leg = folk.P(ll=(2.24, 1.78, 0), lr=(1.52, .06, 0), al=(1.0, .10, .42, .55), ar=(.10, .22, .30, .1), sp=(.10, .10, .2, .02), drop=.42)
+    row = [("miner_m", knees), ("miner_f", tired), ("miner_m", leg), ("red_man", tired), ("miner_m", tired), ("miner_f", leg), ("red_man", knees), ("red_woman", knees)]
     for r in range(9):
         for i in range(17 + r): 
             x = (i - 8 - r / 2) * 1.35 + dice.uniform(-.3, .3); y = 2.6 + r * 1.75 + dice.uniform(-.3, .3)
             if dice.random() < .12 or (y < 4.6 and abs(x - .5) < 1.9): continue
-            f, p = row[dice.randrange(7)]; z = rough((x + 60, y + 12, 0), .16, .32); folk.stand(f, x, y, z - .30, dice.uniform(-28, 28), tone[dice.randrange(5)], p, dice.randrange(5) / 5 + .1)
+            f, p = row[dice.randrange(8)]; z = rough((x + 60, y + 12, 0), .16, .32); folk.stand(f, x, y, z, dice.uniform(-28, 28), tone[dice.randrange(5)], p, dice.randrange(5) / 5 + .1)
             if dice.random() < .16: lathe(x + .5, y - .5, [(.05, z), (.05, z + .16)], lamp, 10)
     for x, y, a, f in ((-1.75, 1.9, 10, "miner_m"), (3.0, 2.2, -18, "miner_f")): folk.stand(f, x, y, rough((x + 60, y + 12, 0), .16, .32), a, "7a3a24", "waits", .3 + a / 60)
     # What they have laid down.

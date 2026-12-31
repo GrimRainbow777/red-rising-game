@@ -72,7 +72,7 @@ def lanes(q):
         lo, hi = (ends[i - 1] if i else -1), ends[i]; at = a.above(lo) * (1 - a.above(hi)); edge = at * (1 - (a - hi).abs().ramp(.04, .06)); dyed = s.times(s.color(m), s.vec(l, l, l) if i > 1 else s.color((.9, .9, .9))); col = s.mix(at * (.34 if i == 13 else .20), col, dyed); col = s.mix(edge * .8, col, tuple(c * .72 for c in m)); glow = s.mix(edge, glow, tuple(c * .6 * max(q["night"], q["gloom"]) for c in m))
     dark = max(q["night"], q["gloom"]); glow = s.mix(1.0, glow, s.times(col, s.color(tuple(c * dark * .5 for c in lin(hx(q["lamp_tint"]))))), "ADD"); return quiet(s.set(Base_Color=col, Roughness=.6, Emission_Color=glow, Emission_Strength=1.0))
 
-def vault(tint="dfeaf0"):
+def vault(tint="f5f9fb"):
     """Clear glass over a town: nearly nothing where one looks straight through it, a mirror where one looks along it."""
     if "vault" in kit._looks: return kit._looks["vault"]
     s = Skin("vault"); f = s.n.new("ShaderNodeFresnel"); f.inputs[0].default_value = 1.35; t = s.n.new("ShaderNodeBsdfTransparent"); t.inputs[0].default_value = (*lin(tint), 1); g = s.n.new("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .04; m = s.n.new("ShaderNodeMixShader"); k = (s.v(f.outputs[0]) * .6).least(.35); s.t.links.new(k.o, m.inputs[0]); s.t.links.new(t.outputs[0], m.inputs[1]); s.t.links.new(g.outputs[0], m.inputs[2]); s.t.links.new(m.outputs[0], s.n["Material Output"].inputs[0]); s.n.remove(s.b); kit._looks["vault"] = s.m; return s.m
@@ -150,6 +150,10 @@ def build(name):
         S.collection.objects.link(o); a = f["at"]; o.matrix_world = AXES @ Matrix((a[0:4], a[4:8], a[8:12], (0, 0, 0, 1))) @ AXES.inverted(); o.color = (1, 1, 1, .5)
         if kind == "town_glass": o.visible_shadow = False
     # The models of the kit, thousands of them.
+    # Far away the ground is coarser than the height a tree was planted at: plants and stones come down onto what is really there.
+    from mathutils.bvhtree import BVHTree; soil = [(o.matrix_world, o.data) for o in S.objects if o.name.startswith("face_town_ground")]; vs, fs = [], []
+    for m, me in soil: k = len(vs); vs += [m @ v.co for v in me.vertices]; fs += [[i + k for i in f.vertices] for f in me.polygons]
+    soil = BVHTree.FromPolygons(vs, fs) if fs else None; grown = ("acacia", "palm", "cypress", "pine", "shrub", "tree_a", "tree_b", "tree_c", "tree_d"); snows = min([f["look"].get("snow_line", 1e6) for f in d["faces"]] or [1e6])
     count = 0
     for what, rows in d["things"].items():
         if what not in kit._kit() and what not in models: print("no model", what); continue
@@ -158,6 +162,10 @@ def build(name):
             m = AXES @ Matrix((q[0:4], q[4:8], q[8:12], (0, 0, 0, 1))) @ AXES.inverted(); p = m.translation; r = size * m.median_scale; far = (p - eye).length
             # Whoever is neither seen nor near enough to throw a shadow into the picture stays at home.
             if r / max(far, 1) < .0011 or not seen(p, r) and far > r * 3 + 260: continue
+            if what in grown and what != "pine" and p.z > max(snows, 0) + 60: continue      # nothing but pines stands in the snow
+            if soil and (what in grown or what[:5] == "rock_" and what[5:] in "abcd"):
+                low = soil.ray_cast(p + Vector((0, 0, 400)), Vector((0, 0, -1)))[0]
+                if low and low.z < p.z - .2 and p.z - low.z < 120: m.translation.z = low.z - .1 * m.median_scale
             o = bpy.data.objects.new(what, me); S.collection.objects.link(o); o.matrix_world = m; o.color = (*lin(hx(q[12:15])), min(abs(q[15]) % 1, .98)); count += 1; kit.fires(o)
             if what == "lamp" and night and far < 420 and seen(p, 30): kit.point(p.x, p.y, p.z + 5.4 * m.median_scale, hx(l["Lamp"]), own.get("street", 420) * night, .2)
     for q in d["ships"]:
