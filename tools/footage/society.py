@@ -159,8 +159,8 @@ def backdrop(name, x, y, z, wide, high, power):
     m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"]; i = n.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(str(HERE / name)); i.extension = "EXTEND"; l.new(i.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = power; b.inputs["Base Color"].default_value = (0, 0, 0, 1); b.inputs["Specular IOR Level"].default_value = 0
     o = solid("sky", [(x - wide / 2, y, z), (x + wide / 2, y, z), (x + wide / 2, y, z + high), (x - wide / 2, y, z + high)], [(0, 1, 2, 3)], m); u = o.data.uv_layers.new(name="uv"); u.data.foreach_set("uv", [c for q in o.data.loops for c in ((o.data.vertices[q.vertex_index].co.x - x) / wide + .5, (o.data.vertices[q.vertex_index].co.z - z) / high)]); o.visible_shadow = False; o.visible_diffuse = False
 
-def morning(front=0):
-    """The hall of the Morning Throne: black marble, columns, and one great window towards the rising sun. The throne stands at y = 30."""
+def morning(bowls=2):
+    """The hall of the Morning Throne: black marble, columns, and one great window towards the rising sun. The throne stands at y = 30. bowls: how many fires burn on each side, the front ones go first."""
     stone = marble("stone", "19181c", "242329", "8a7a55", .20, .14, .5, 3.6); step_ = marble("step", "26252b", "33323a", "b09a62", .3, .10, .6); seat = marble("seat", "0c0b0d", "17161a", "9a8450", .5, .26, .5); lead = plain("lead", "0c0a09", .5, .6)
     box(0, -6, -.5, 90, 150, 1, stone, 0); high = 44; top = .34 * 8; y = 30.0; n = 40; R = 7.2; head = 26
     for e in (-1, 1): box(e * 22.2, 36, high / 2, 30, 2, high, stone, 0); box(e * 25, 0, high / 2, 1, 90, high, stone, 0)
@@ -182,7 +182,7 @@ def morning(front=0):
     for i in range(25): a = math.pi * i / 24; r0, r1 = 3.4, 7.4 if i % 2 == 0 else 5.6; c, s_ = math.cos(a), math.sin(a); w0, w1 = .15, .03; prism([(c * r0 - s_ * w0, z + s_ * r0 + c * w0), (c * r0 + s_ * w0, z + s_ * r0 - c * w0), (c * r1 + s_ * w1, z + s_ * r1 - c * w1), (c * r1 - s_ * w1, z + s_ * r1 + c * w1)], y + 1.5, y + 1.66, gold, 0)
     for i in range(48): a, b = math.pi * i / 48, math.pi * (i + 1) / 48; prism([(math.cos(a) * 3.2, z + math.sin(a) * 3.2), (math.cos(a) * 3.5, z + math.sin(a) * 3.5), (math.cos(b) * 3.5, z + math.sin(b) * 3.5), (math.cos(b) * 3.2, z + math.sin(b) * 3.2)], y + 1.45, y + 1.7, gold, 0)
     for e in (-1, 1):
-        for k in range(2): x, yy, zz = e * (8.9 - 1.1 * k), 21.4 + 3.2 * k, .34 * (2 + 2 * k); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); flame(x, yy, zz + 2.86, 1.6, 1.9, 7 + e + 3 * k); area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
+        for k in range(2 - bowls, 2): x, yy = e * (8.9 - 1.1 * k - 1.0 * (bowls == 1)), 21.4 + 3.2 * k; zz = on_steps(x, yy); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); flame(x, yy, zz + 2.86, 1.6, 1.9, 7 + e + 3 * k); area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
     backdrop("dawn.png", 0, 92, -9, 46, 76, .95); world("6f86b8", .05)
     sun((-.13, -.95, -.29), "ffc583", 7.5, .8); area((0, -4, 43), (0, 4, 0), 20, 60, "9fb4e6", 9000); area((-4, -24, 26), (0, 30, 7), 12, 12, "d8e0f6", 8000); S.collection.objects[-1].visible_glossy = False
     for e in (-1, 1):
@@ -196,7 +196,7 @@ def throne():
     eye((.9, -21, 1.55), (0, 32, 9.6), 47)
 
 def oath():
-    morning(); air(.0011, "ffe9cc", aniso=.5); tone = ["cfc6b4", "2a2a31", "d8ab4e", "6e1c22", "2a2a31", "2c4270"]
+    morning(1); air(.0011, "ffe9cc", aniso=.5); tone = ["cfc6b4", "2a2a31", "d8ab4e", "6e1c22", "2a2a31", "2c4270"]
     for r in range(5):
         for i in range(12): x = (i - 5.5) * 1.42 + (.9 if i > 5 else -.9); k = r * 12 + i; folk.stand("gold_knight" if (i * 5 + r * 3) % 7 else "gold_knight_f", x + .10 * dice.uniform(-1, 1), 17.0 - r * 2.0 + .1 * dice.uniform(-1, 1), 0, 180 + dice.uniform(-3, 3), tone[(i // 3 + (r // 3) * 2) % 6], "kneels" if (k * 7) % 5 else "vows", round((k * .37) % 1 * 7) / 7)
     folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, on_steps(7.2 - k * .9, 20.4 + k * 3.4), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]

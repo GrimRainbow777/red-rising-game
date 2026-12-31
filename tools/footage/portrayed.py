@@ -23,7 +23,7 @@ class Hand:
 @dataclasses.dataclass
 class Who:
     name: str; color: str; seed: int; male: bool; age: int; skin: int; hair: str; tone: str; dress: dict; l: Hand = None; r: Hand = None
-    house: str = ""; turn: float = 0; chin: float = 0; lean: float = 0; gaze: tuple = (0, 0); mood: str = "doubtful"; more: dict = dataclasses.field(default_factory=dict); shape: dict = dataclasses.field(default_factory=dict); cuff: tuple = ("#17161a", "gold"); long: tuple = ()          # long: cloth, belt and buckle of a coat that goes on below the belt, for who is seen to the hips
+    house: str = ""; turn: float = 0; chin: float = 0; lean: float = 0; gaze: tuple = (0, 0); mood: str = "doubtful"; more: dict = dataclasses.field(default_factory=dict); shape: dict = dataclasses.field(default_factory=dict); cuff: tuple = ("#17161a", "gold"); long: tuple = (); root: float = 1          # root: how much of the tone of the hair lies on the skin at its roots, less for thin light hair that is seen from the side. long: cloth, belt and buckle of a coat that goes on below the belt, for who is seen to the hips
 
 # ------------------------------------------------------------ arms that do something
 
@@ -119,7 +119,7 @@ def built(w):
     if w.long: extra += skirt(d.fit.b, d, *w.long)
     extra += make.hairdo(p, neutral, [o for o in extra if o.type == "MESH"])
     for o in extra: m = np.array(o.matrix_world); q = make.places(o); make.put(o, q @ m[:3, :3].T + m[:3, 3]); o.parent = None; o.matrix_world = Matrix.Identity(4)
-    under = make.shade(p, neutral, extra); h = head.build(p, "here", dress=d, under=under); head.pose(h); go = make.follow(h); own = {o.name for o in d.objects}
+    under = make.shade(p, neutral, extra); under = under and (under[0] * w.root, under[1]); h = head.build(p, "here", dress=d, under=under); head.pose(h); go = make.follow(h); own = {o.name for o in d.objects}
     for o in extra: q = make.places(o); make.put(o, head.bend(go(q) if o.type == "CURVES" and o.name not in own else q, h.move))
     r = extra + list(h.objs) + [bare(d.fit.b, s, p, h.skin.data.materials[0]) for s in has]; [o.__setitem__("wet", 1) for o in h.objs if o.name.startswith(("tears", "line"))]; bpy.data.libraries.write(str(key), set(r), fake_user=True, compress=True); return r
 
@@ -142,12 +142,29 @@ def only(lamp, objs):
     """This lamp falls on these objects alone."""
     c = bpy.data.collections.new("only"); [c.objects.link(o) for o in objs]; lamp.light_linking.receiver_collection = c; return lamp
 
+def points(o): return np.array([v.co for v in o.data.vertices])
+def put(o, q): o.data.vertices.foreach_set("co", np.ravel(q)); o.data.update()
+
+def nape(objs):
+    """From behind, where no portrait looks, the seam of a collar dips deep at the nape and the collar with it, like a neckline cut out in a V. Here its upper edge goes on as high as at the sides, and leans to the neck."""
+    own = [o for o in objs if o.type == "MESH" and o.name.split(".")[0] in ("collar", "collar inside", "collar edge", "collar piping")]; p = points(next(o for o in own if o.name.split(".")[0] == "collar")); c = (p[:, :2].max(0) + p[:, :2].min(0)) / 2; at = lambda q: np.degrees(np.arctan2(q[:, 0] - c[0], q[:, 1] - c[1]))
+    g = np.arange(-75, 76, 1.5); a = at(p); near = [p[np.abs(a - t) < 1.6, 2] for t in g]; lo, hi = np.array([z.min() for z in near]), np.array([z.max() for z in near]); up = np.maximum(np.interp(g, [-75, 75], hi[[0, -1]]) - .010 * np.cos(np.radians(g * 1.2)) - hi, 0)
+    for o in own:
+        q = points(o); a = at(q); k = np.clip((q[:, 2] - np.interp(a, g, lo)) / np.interp(a, g, hi - lo), 0, 1) * np.interp(a, g, up, 0, 0); r = q[:, :2] - c; q[:, 2] += k; q[:, :2] -= r / np.linalg.norm(r, axis=1, keepdims=True) * k[:, None] * .22; put(o, q)
+
+def lined(objs):
+    """A cape folds over at the nape and shows its dark lining there. On these it is of the cloth of the cape."""
+    cloth = next(o for o in objs if o.name.split(".")[0] == "cape").data.materials[0]; [o.data.materials.__setitem__(0, cloth) for o in objs if o.name.startswith("cape inside")]
+
 def bribe(S, area):
     """A Gold holds out a chest, seen over the shoulder of whoever takes it. In all these stories that is a Gold too. Gives back where the chest is, and how it is turned."""
     turn = math.radians(18); hold = lambda m: Hand((m * .178, -.306, 1.166), (-m * .42, -1, .0), (-m * .45, 0, 1), 14, 0, (.55, .55, -1), 2)
     giver = Who("giver", "gold", 9102, True, 47, 2, "slick", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="guard")), hold(1), hold(-1), turn=10, chin=-3, lean=2, gaze=(12, -2), cuff=("#1b1b1f", "gold"), long=("#17161a", "#2a1812", "gold"))
-    taker = Who("taker", "gold", 9203, False, 52, 1, "chignon", "gray_blond", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9b98a", trim="gold")), None, Hand((-.04, -.46, 1.477), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "gold"))
-    a, at = stand(giver, -.10, 0, 0, 18, 1.03); b, _ = stand(taker, .47, -.82, -.02, 225, .97); wet = [o for o in a if o.get("wet")]
+    taker = Who("taker", "gold", 9203, False, 52, 1, "chignon", "gray_blond", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9b98a", trim="gold")), None, Hand((-.04, -.46, 1.477), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "gold"), root=.3, more=dict(hair_opt=dict(loose=False, gray=.22)))          # no loose strand at the temple: against the light it looks like a tusk
+    a, at = stand(giver, -.10, 0, 0, 18, 1.03); b, _ = stand(taker, .46, -.772, -.012, 225, .97); nape(b); wet = [o for o in a if o.get("wet")]
+    for o in b: o.hide_render = o.name.startswith("scalp")          # the shade under the hair of the portraits, from the side a dark stain behind the ear
+    for o in a:
+        if o.name.startswith("flap piping"): q = points(o); q[q[:, 2] < 1.25, 1] += .05; put(o, q)          # its end would hang out below the chest like a thread
     # The headline of the HC covers the lower third and the presenter the left one: what the picture is about lies above and beside them.
     eye(S, (.20, -2.75, 1.60), (.02, 0, 1.375), 36, at((0, -.12, 1.62)), 3.2)
     x, y, z = at((0, -.40, 1.215)); f = at((0, -.12, 1.62)); area((x, y - .02, z + .20), f, .10, .22, "ffbe78", .8); area(f + [-1.2, -.8, .5], f, .45, .45, "ffdcb8", 1.9); only(area(f + [.5, -1.5, .5], f, .6, .6, "ffe9d0", 12), wet)
@@ -159,7 +176,7 @@ def kneel(S, area):
     def lay(m):
         """The hand of the side m on the crown, the fingers towards the back of the head."""
         c = np.array(at((0, -.030, 1.650))); d = unit(np.array([m * .42, .30, .92])); w = c + d * .122 + np.array([0, .085, .012]); return Hand(tuple(w.round(4)), (-m * .10, -1, -.18), tuple((-d).round(4)), 13, 0, (.55, .45, -1), 3)
-    one = Who("kneeler", "gold", 9310, True, 25, 2, "swept", "honey", dict(dress="rimcoat", dress_opt=dict(scarf=False), pal=dict(cloth="#55524a", lining="#2a2723", accent="#6b6558", trim="iron", hide="#33271c")), turn=0, chin=-14, lean=0, gaze=(0, -24), mood="loyal")
+    one = Who("kneeler", "gold", 9310, True, 25, 2, "swept", "honey", dict(dress="rimcoat", dress_opt=dict(scarf=False), pal=dict(cloth="#55524a", lining="#2a2723", accent="#6b6558", trim="iron", hide="#33271c")), turn=0, chin=-14, lean=0, gaze=(0, -24), mood="loyal", long=("#55524a", "#33271c", "iron"))
     lord = Who("lord", "gold", 9320, True, 52, 5, "coils", "bronze", dict(dress="uniform", dress_opt=dict(cut="court"), pal=dict(cloth="#d8d1c2", lining="#5a1420", accent="#7a1a26", trim="gold")), lay(1), lay(-1), turn=3, chin=-15, gaze=(0, -30), mood="loyal", cuff=("#d8d1c2", "gold"), long=("#d8d1c2", "#2a1812", "gold"), more=dict(beard="short_full"))
     a = built(one); b = built(lord); [o.__setattr__("matrix_world", low) for o in a]; [o.__setattr__("matrix_world", high) for o in b]; f = np.array(high @ Vector((0, -.12, 1.62))); g = np.array(low @ Vector((0, -.12, 1.62)))
     eye(S, (-.55, 12.32, .95), (-.03, 16.4, 1.225), 37.4, f, 1.0)
@@ -167,10 +184,11 @@ def kneel(S, area):
     only(area(f + [-1.2, -1.2, .3], f, .5, .5, "ffe9d0", 9), [o for o in a + b if o.get("wet")])
 
 def oath(S, area):
-    """The last ones of a full hall, seen from behind over their shoulders: one of them swears, and far in front of them is the throne."""
+    """The last ones of a full hall, seen from behind over their shoulders: one of them swears, and far in front of them is the throne.
+    He stands on the right: on the left the presenter of the HC would hide him, and his hand would look like hers."""
     suit = lambda cloth, plate, side="l": dict(dress="caped", dress_opt=dict(under="armor", side=side), pal=dict(cloth=cloth, lining="#17161a", accent=cloth, trim="gold", plate=plate, second="#2a282c"))
     who = [Who("swears", "gold", 9440, True, 31, 2, "swept", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#1d1c22", lining="#5a1420", accent="#7a1a26", trim="gold")), None, Hand((-.345, -.13, 1.70), (.03, -.10, 1), (0, -1, -.08), 4, 0, (1, .15, -.8), 2)),
-        Who("sworn_b", "gold", 9420, False, 29, 1, "chignon", "honey", suit("#22365e", "#8f939c", "r"), turn=-9, chin=2), Who("sworn_c", "gold", 9430, True, 44, 5, "cropped", "dark_brown", suit("#cfc6b4", "#5c4526"), turn=-5, chin=3), Who("sworn_a", "gold", 9410, True, 33, 2, "slick", "bronze", suit("#6e1c22", "#2a2a31"), turn=7, chin=2)]
-    got = [stand(w, x, y, 0, yaw, z)[0] for w, (x, y, yaw, z) in zip(who, ((-.50, -6.35, 183, 1.05), (.74, -6.45, 173, 1.0), (1.42, -5.0, 178, 1.05), (-1.30, -5.0, 184, 1.06)))]; al = sum(got, [])
+        Who("sworn_b", "gold", 9420, False, 29, 1, "chignon", "honey", suit("#22365e", "#8f939c", "r"), turn=-9, chin=2, root=.5, more=dict(hair_opt=dict(loose=False))), Who("sworn_c", "gold", 9430, True, 44, 5, "cropped", "dark_brown", suit("#cfc6b4", "#5c4526"), turn=-5, chin=3), Who("sworn_a", "gold", 9410, True, 33, 2, "slick", "bronze", suit("#6e1c22", "#2a2a31"), turn=7, chin=2)]
+    got = [stand(w, x, y, 0, yaw, z)[0] for w, (x, y, yaw, z) in zip(who, ((.395, -6.35, 181, 1.05), (-.47, -6.45, 187, 1.0), (1.50, -5.0, 176, 1.05), (-1.30, -5.0, 184, 1.06)))]; al = sum(got, []); nape(got[0]); [lined(o) for o in got[1:]]
     eye(S, (.10, -8.4, 1.66), (-.02, 27, 4.75), 47, (.1, -6.4, 1.7), 6.3)
     for q in (area((-3.6, -8.6, 3.4), (0, -5.6, 1.6), 1.2, 1.2, "b4c4ec", 45), area((.4, -3.0, 3.6), (0, -6, 1.6), 1.6, 1.6, "ffc88c", 130)): q.visible_glossy = False; only(q, al)
