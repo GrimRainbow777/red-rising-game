@@ -35,7 +35,7 @@ public partial class MapStage
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
         foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
         var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
-        Dodge(dt); Air(dt); bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
+        Dodge(dt); Air(dt); bool popping = Kindle(dt); foreach (var s in sats) popping |= s.Pop < 1;
         bool still = view == lastView && !popping; if (!still || !resting) dirty = true; resting = still; lastView = view; Layer.Pixel = 1 / Math.Max(GetScreenTransform().Scale.X, .1f); brief = Layer.Pixel > 1.3f;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
@@ -43,6 +43,14 @@ public partial class MapStage
         // The layers work in canvas coordinates.
         foreach (var l in layers) { l.Position = -Origin; l.Modulate = new(1, 1, 1, MapGeo.Smooth(0, 1, ink)); l.Visible = ink > 0; if (l.Visible) l.QueueRedraw(); }
         if (ink <= 0) zones.Clear();
+    }
+
+    /// <summary>How far the mark of each province is lit. At the edge of the globe a mark is either there or not: it lights up and goes out in a moment, so that none stays half faded where the globe comes to rest. True while one is changing.</summary>
+    readonly float[] lit = new float[Lore.Regions.Length];
+    bool Kindle(float dt)
+    {
+        bool busy = false; for (int i = 0; i < lit.Length; i++) { var m = MarkOf(i); float from = Selected == i && act == null || hover.Region == i ? .10f : .24f, goal = m != null && (m.Fixed || m.Vis > (lit[i] > .5f ? from - .04f : from)) ? 1 : 0; if (lit[i] == goal) continue; lit[i] = m == null || m.Fixed ? goal : Mathf.MoveToward(lit[i], goal, dt * 6); busy = true; }
+        return busy;
     }
 
     // ------------------------------------------------------------ places
@@ -95,10 +103,10 @@ public partial class MapStage
         }
         // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
         MoorBoxes(); bool flat = surface && Unrolled > 0; float frame = flat ? MapGeo.Smooth(.6f, 1, Unrolled) : 0; var edge = flat ? FlatBox.Grow(-6) : default;
-        int over = lids.Count(x => x.Now.Size.X > 0); float far = 72 + 58 * MapGeo.Ease(lids.Max(x => x.On)), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
+        int over = lids.Count(x => x.Now.Size.X > 0); float far = 72 + 92 * MapGeo.Ease(lids.Max(x => x.On)), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
         for (int round = 0; round < 16; round++)
         {
-            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); var way = Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i]); if (Walled(i, all, way)) way = new(0, moorings[i].Position.Y - all.End.Y - gap); m.At += way * (m.Vis * .6f); }
+            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); var way = Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i]); if (Walled(i, all, way)) way = new(0, moorings[i].Position.Y - all.End.Y - gap); else if (Sunk(i, all, way)) way = Beside(all, moorings[i]); m.At += way * (m.Vis * .6f); }
             for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
             {
                 // The triangle of one may stand beside the words of the other, so all four pairs of boxes count, and the one that covers the most decides.
@@ -118,6 +126,9 @@ public partial class MapStage
         bool Inland(int i, float y) => i >= column && !(i == column && y < moorings[i].GetCenter().Y) && !(i == moorings.Count - 1 && y > moorings[i].GetCenter().Y);
         // On the flat map the frame may close the way to the side of a note or a bar, and then a mark can only get out upwards.
         bool Walled(int i, Rect2 all, Vector2 way) => i < over && frame > .5f && way.X != 0 && (all.Position.X + way.X < edge.Position.X || all.End.X + way.X > edge.End.X);
+        // On the globe the way down from under a note can end below the bars at the foot. Then the shortest of the other three ways counts.
+        bool Sunk(int i, Rect2 all, Vector2 way) => i < over && !flat && way.Y > 0 && all.End.Y + way.Y > room.End.Y;
+        Vector2 Beside(Rect2 a, Rect2 b) { float left = b.Position.X - a.End.X - gap, right = b.End.X - a.Position.X + gap, up = b.Position.Y - a.End.Y - gap, side = right < -left ? right : left; return -up < Math.Abs(side) ? new(0, up) : new(side, 0); }
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
         Vector2 Apart(Rect2 a, Rect2 b)
         {

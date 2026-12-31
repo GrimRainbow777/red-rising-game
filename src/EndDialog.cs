@@ -60,11 +60,11 @@ public static class EndDialog
             c.Add(Kit.Rule()); bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Alive ? "" : $"\nIt {Fell(v, r.Seat)}.") + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
             var card = box.Add(new PanelContainer().Quiet()); var s = Ui.Box(first ? new Color(Ui.Ink(r.Id), .13f) : Colors.Transparent, 5); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; if (first) { s.BorderColor = Ui.Ink(r.Id); s.BorderWidthLeft = 3; s.ContentMarginLeft = 12; } card.AddThemeStyleboxOverride("panel", s);
             var row = card.Add(Kit.Row(0).Quiet()); var ink = r.Alive ? Ui.Text : Ui.Mute; row.Add(Kit.Label(HowToPage.Numerals[place++], 13, r.Alive ? Ui.Dim : Ui.Mute, Ui.Head)).Quiet().Min(28); var sign = row.Add(Kit.Badge(r.Id, crest)); if (!r.Alive) sign.Modulate = new(.5f, .5f, .54f); row.Add(new Control().Quiet()).Min(12);
-            var name = row.Add(Kit.Row(9).Quiet()).Grow(); name.Add(Kit.Label(Lore.Of(r.Id).Name, 17, ink, Ui.Head)).Quiet(); string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 15, Ui.Dim)).Quiet();
+            var name = row.Add(Kit.Row(9).Quiet()).Grow(); name.Add(Kit.Label(Lore.Of(r.Id).Name, 17, ink, Ui.Head)).Quiet(); string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (v.Regions[v.Throne].Owner == r.Seat) note += note == "" ? "in the seat" : ", in the seat"; if (note != "") name.Add(Kit.Label(note, 15, Ui.Dim)).Quiet();
             Number(row, r.Alive ? $"{r.Provinces}" : "0", 19, ink, Ui.CondSemi); if (many) Number(row, $"{r.Worlds}", 19, r.Worlds > 0 ? ink : Ui.Mute, Ui.CondSemi); Number(row, r.Alive ? Hud.Points(r.Standing) : "0", 19, ink, Ui.CondSemi); Number(row, $"{r.Score:0}", 23, ink, Ui.CondBold);
         }
         c.Add(Kit.Rule());
-        if (v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score)) c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label("The seat decided this match, not the score.", 15, Ui.Dim, wrap: true));
+        c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label((v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score) ? "The seat decided this match, not the score. " : "") + "The score also counts the seat, loyal Colors and reforms.", 15, Ui.Dim, wrap: true));
     }
 
     static void Story(VBoxContainer c, GameScreen g)
@@ -72,8 +72,8 @@ public static class EndDialog
         var v = g.V; bool told = v.History.Count > 3; c.Add(Kit.Heading(told ? "Provinces, turn by turn" : "How the provinces ended"));
         if (told) c.Add(new Course(g)).Grow(true, true).Min(0, 216);
         // Without a history, as in an early save, show who held what at the end.
-        var parts = Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (Name: g.HouseName(s), Tint: Ui.Of(g.HouseOf(s)), N: v.Regions.Count(r => r.Owner == s))).OrderByDescending(p => p.N)
-            .Append((Name: "Minor Houses", Tint: Ui.Neutral, N: v.Regions.Count(r => r.Owner == Region.Minor))).Append((Name: "The Rising", Tint: Ui.RebelRed, N: v.RebelRegions)).Where(p => p.N > 0).ToList();
+        var parts = Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (Name: g.HouseName(s), Tint: Ui.Ink(g.HouseOf(s)), N: v.Regions.Count(r => r.Owner == s))).OrderByDescending(p => p.N)
+            .Append((Name: "Minor Houses", Tint: Ui.Neutral, N: v.Regions.Count(r => r.Owner == Region.Minor))).Append((Name: "The Rising", Tint: Ui.RebelRed.Lightened(.15f), N: v.RebelRegions)).Where(p => p.N > 0).ToList();
         var bar = c.Add(Kit.Row(2)).Min(0, told ? 10 : 30);
         foreach (var p in parts)
         {

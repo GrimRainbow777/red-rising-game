@@ -66,12 +66,14 @@ public partial class HudOrders : GamePanel
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         // Land without a fight comes before land that costs legions.
         else if (Game.Get<SidePanel>().Friend() is { } friend) hint = ("court", Ui.Accent, $"One more visit wins over {Lore.Holder(friend)}.", $"{GameScreen.Upper(Lore.InText(friend))} then joins you with its garrison.", () => Game.Get<SidePanel>().Call(friend));
-        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
+        // Festus tells everybody to leave a legion in each province, so nothing is proposed here that would need them all.
+        else if (Game.Get<SidePanel>().Reach().Where(x => Game.Get<SidePanel>().Spares(x.Id)).ToList() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
         else if (golds) People(Caste.Gold, "are slowing down");
         // More legions would burn what is missing for the attack.
         else if (home is not { Troops: 0 } && Game.Get<SidePanel>().Thirst() is { } dry) hint = ("helium", Ui.Accent, $"With {Math.Ceiling(dry.Helium):0} helium-3 you could take {Lore.InText(dry.Id)}.", $"You have {Math.Floor(Checker.Left(v, Game.Orders).Helium):0}. More comes every turn.", () => Game.Get<SidePanel>().Aim(dry.Id));
         else if (home is { Troops: 0 }) Bare("Raise legions there first.");
-        else if (Game.Get<SidePanel>().Reach(true) is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
+        else if (Game.Get<SidePanel>().Reach(true).Where(x => Game.Get<SidePanel>().Spares(x.Id)).ToList() is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
+        else if (home != null && Game.Get<SidePanel>().Reach() is [var near, ..]) hint = ("recruit", Ui.Accent, $"With more legions you could take {Lore.InText(near.Id)}.", "One should stay in every province.", () => Game.Get<SidePanel>().Tend(home.Id, true));
         else if (home != null) hint = ("recruit", Ui.Accent, "No attack is safe yet.", "Raise legions first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
         // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.
         else if (Balance.SellPrice(v.Me) * v.Me.Helium >= 40) hint = ("helium", Ui.Accent, "You are short of credits.", "Luna buys your helium-3. Click here to sell some.", () => Game.Get<HudTop>().Trade());

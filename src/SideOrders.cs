@@ -130,6 +130,7 @@ public partial class SidePanel
         // An attack starts with just enough legions to be nearly sure of it.
         double all = attack ? Together(to, 0) ?? 0 : 0; bool help = from != Everyone && all >= .6 && AllIn(from, to, kind) < .5, more = help && planned.Any(IsArmy); int max = from == Everyone ? Fueled(to) : Most(kind, from, to); if (max < 1) { box.Add(Kit.Label("You have no helium-3 to send them.", 15, Ui.Dim, wrap: true)); return; }
         int few = kind == OrderKind.IronRain && V.Me.LongMatch ? Math.Min(max, Balance.GrandRain) : 1, start = attack ? Enumerable.Range(few, max - few + 1).FirstOrDefault(n => Chance(Make(n), Help(to)) >= Sure, max) : Math.Max(1, max - 1);
+        if (attack && kind == OrderKind.March) start = Guarded(from, to, start) ?? start;
         if (max < free) box.Add(Kit.Label($"You have helium-3 {(from == Everyone ? "and commands " : "")}for {max} of {free} legions.", 14, Ui.Warn, wrap: true));
         var row = box.Add(Kit.Pad(4, 0, 0, 0)).Add(Kit.Row(12)); row.GetParent<Control>().Visible = attack; var odds = row.Add(Kit.Label("", 38, null, Ui.CondBold)).Min(74); var words = row.Add(Kit.Col(-1)).Grow().Mid();
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Semi)).Grow(); var why = line.Add(new Tile(() => { }, " ", 6, 2)).Mid(); why.Explains(Game); why.Body.Add(Kit.Label("Why?", 14, Ui.Accent, Ui.Medium)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
@@ -155,6 +156,15 @@ public partial class SidePanel
                 + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), kind == OrderKind.IronRain ? OrderRow.Kind.Danger : e?.Chance < .5 && !more ? OrderRow.Kind.Calm : OrderRow.Kind.Lead, warn: free == n);
         }
     }
+
+    /// <summary>With how many legions an attack still leaves one in every province that it would empty. Null when it empties none, or when its odds would get much worse.</summary>
+    int? Guarded(int from, int to, int n)
+    {
+        double? At(int amount) => Chance(new(OrderKind.March) { From = from, Region = to, Amount = amount }, Help(to)); var go = from == Everyone ? Columns(to, n) : [new(OrderKind.March) { From = from, Region = to, Amount = n }];
+        int less = n - go.Count(o => o.Amount >= Free(o.From)); return less > 0 && less < n && At(less) is >= .6 and var odds && odds >= At(n) - .2 ? less : null;
+    }
+    /// <summary>True when all the legions next door can take a province and one still stays in each of theirs.</summary>
+    public bool Spares(int to) { int n = Fueled(to); return Columns(to).All(o => o.Amount < Free(o.From)) || Guarded(Everyone, to, n) != null; }
 
     /// <summary>How many legions can go. Fuel can run out before legions do. When the order is refused for another reason, it is all of them.</summary>
     int Most(OrderKind kind, int from, int to) => Enumerable.Range(1, Free(from)).LastOrDefault(n => Game.Why(new Order(kind) { From = from, Region = to, Amount = n }) == null) is > 0 and var n ? n : Free(from);

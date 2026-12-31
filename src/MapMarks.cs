@@ -47,7 +47,7 @@ public partial class MapStage
         zones.Clear(); if (showcase) return; int count = View?.Regions.Count ?? 0;
         // The far ones first, so that the near ones cover them.
         marks.Sort((a, b) => Rank(a) - Rank(b) is var top && top != 0 ? top : a.Vis != b.Vis ? a.Vis.CompareTo(b.Vis) : a.Region.CompareTo(b.Region)); int Rank(Mark m) => m.Region == Selected ? 2 : m.Region == hover.Region ? 1 : 0;
-        if (posted > .01f) foreach (var c in chips) { var what = new Hot(-1, c.To); Signpost(l, c.Box, toWorld[(int)c.To], hover == what, c.Mark.Vis * posted * (1 - c.Mark.Hid)); zones.Add((c.Box.Grow(3), what)); }
+        if (posted > .01f) foreach (var c in chips) { var what = new Hot(-1, c.To); Signpost(l, c.Box, toWorld[(int)c.To], hover == what, (c.Mark.Fixed ? c.Mark.Vis : MapGeo.Smooth(.28f, .40f, c.Mark.Vis)) * posted * (1 - c.Mark.Hid)); zones.Add((c.Box.Grow(3), what)); }
         DrawHavens(l); foreach (var m in marks) Token(l, m, View != null && m.Region < count ? View.Regions[m.Region] : null);
         foreach (var n in notes) Note(l, n);
     }
@@ -63,7 +63,7 @@ public partial class MapStage
 
     void Token(Layer l, Mark m, RegionView? v)
     {
-        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, sel || hot ? .16f : .42f, m.Vis) * Loud(m.Region) * (1 - m.Hid), s = Size01(m); if (a < .01f) return;   // at the edge of the globe marks fade, but whoever has chosen or found one wants to read it
+        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = (m.Fixed ? MapGeo.Smooth(.06f, .42f, m.Vis) : lit[m.Region]) * Loud(m.Region) * (1 - m.Hid), s = Size01(m); if (a < .01f) return;
         var c = OwnerColor(owner); var at = Still(m.At); Vector2 P(float x, float y) => at + new Vector2(x, y) * s; Rect2 R(float x, float y, float w, float h) => new(P(x, y), new Vector2(w, h) * s);
         // A mark that had to step aside keeps a fine line to its land.
         if (m.At.DistanceTo(m.Spot) > 24 && !m.Fixed) { l.Stamp("disc", m.Spot, 4.6f, Night.Alpha(.7f * a)); l.Stamp("disc", m.Spot, 3.2f, White.Alpha(a)); }
