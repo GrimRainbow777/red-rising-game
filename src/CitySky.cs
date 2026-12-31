@@ -14,7 +14,8 @@ public partial class CitySky : Node3D
     public float Hour; public float Night { get; private set; }
     static readonly StringName NightName = "night", Gloom = "gloom", High = "sky_high", Horizon = "sky_low", Land = "land", SunAt = "sun_at", SunTint = "sun_tint", Power = "sun_power", LampTint = "lamp_tint", Clock = "clock", FillName = "fill", Dusk = "dusk", StarAmount = "star_amount", SightName = "sight", BronzeName = "bronze", Overcast = "overcast", Clouds = "cloud_amount", Beam = "beam_at", Moonlit = "moon";
 
-    static string Art(string body, bool low) => low && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
+    /// <summary>Low graphics take the small pictures. That of Luna is amber, as she shines from afar. In the sky of a city she would look like a desert.</summary>
+    static string Art(string body, bool low) => low && body != "luna" && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
     /// <summary>Reads the large pictures of a sky. May run on any thread, and spares the picture on the screen a pause. Whoever keeps the result keeps them in memory.</summary>
     public static Resource[] Read(CityLook l, bool low) => MapArt.Soft ? [] : [.. l.Bodies.Take(2).Select(b => Art(b.Art, low)).Concat(l.Bodies.Any(b => b.Art == "saturn") ? [MapArt.Path("saturn_rings.png")] : []).Append(MapArt.Path("stars.webp")).Select(p => GD.Load(p))];
 
