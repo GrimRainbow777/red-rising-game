@@ -5,4 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>RedRising.Rules</RootNamespace>
   </PropertyGroup>
+  <!-- Without this the finished game would name the folder in which it was built. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
 </Project>
