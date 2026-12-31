@@ -58,6 +58,9 @@ public partial class MapStage
     public (World? World, double Lon, double Lat, double Zoom, Vector2 Pan, float Flat) View4Test => (Current, Projection.Wrap(lon.X), lat.X, Math.Exp(zoom.X), Pan, Unrolled);
     public bool Rests4Test => IsVisibleInTree() && trip == null && !aiming && !panning && (!Unrolls || lon.V == 0 && lat.V == 0) && swing.V == 0 && tilt.V == 0 && panX.V == 0 && panY.V == 0 && Math.Abs(zoom.X - zoom.To) < 1e-4 && (unroll.X == unroll.To) && Ready4Test;
     public (float Length, float T, int Diving) Trip4Test => (trip?.Length ?? 0, trip?.T ?? 1, diving);
+    /// <summary>Holds the Solar System at a moment, so that two versions of the game show the same picture, and says where every world stands on it.</summary>
+    public string Stop4Test(float t) { Godot.Engine.TimeScale = 0; clock = 100 + t; axis = -1; solar.Stop4Test(t); return ""; }
+    public string Chart4Test => $"lens {now.Zoom:G9} {now.Centre.X:G9} {now.Centre.Y:G9}\n" + string.Join("\n", solar.Planets.Select(p => $"  {p.Name} {p.Screen.X:0.0000} {p.Screen.Y:0.0000} {p.Px:0.0000}"));
     public string Shape4Test => MouseDefaultCursorShape.ToString(); public bool Card4Test => tip.Visible; public Vector2 Mid4Test => Disc; public float Sphere4Test => DiscSize; public Rect2 Room4Test => room;
     /// <summary>Where a province stands on the canvas now, whether it can be seen or not.</summary>
     public Vector2 Stands4Test(int region) { var r = Lore.Regions[region]; if (r.Satellite) return sats.Find(s => s.Region == region)?.At ?? new(-9999, -9999); Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out var at, out _); return at; }

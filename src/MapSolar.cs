@@ -97,6 +97,9 @@ public partial class MapSolar : Node3D
 
     /// <summary>The planets move on. They come softly to rest during a flight, so that the target does not run away.</summary>
     public void Advance(float dt, bool free) { pace = MapGeo.Damp(pace, free ? 1 : 0, 3, dt); time += dt * pace; }
+#if DEBUG
+    public void Stop4Test(float t) { time = t; pace = 0; for (int i = 0; i < Planets.Count; i++) (Planets[i].Lon, Planets[i].Drift) = (i * 1.3 - t * .05, 0); }
+#endif
     float pace = 1; readonly Shader starSolid, starFaint;
 
     /// <summary>Works out where the camera sees every planet, and how large.</summary>

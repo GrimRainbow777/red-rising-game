@@ -392,6 +392,8 @@ public partial class Dev : Node
             case "hold": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(int.Parse(a[2])); Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = false }); break;
             case "fly": if (int.TryParse(a[1], out int town)) G!.EnterCity(town); else G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1])); break;
             case "leave": G!.LeaveCity(); break;
+            case "stop": G!.Map.Stop4Test(float.Parse(a[1])); await Frames(20); break;
+            case "chart": GD.Print(G!.Map.Chart4Test); break;
             case "track": G!.Map.Track4Test(a[1] == "off" ? "" : a[1]); break;
             case "look": { float N(int i) => float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture); G!.Map.Look4Test(N(1), N(2), N(3)); break; }
             case "texts": foreach (var c in Main.FindChildren("*", "Control", true, false).OfType<Control>().Where(c => c.IsVisibleInTree())) { string say = c is Label l ? l.Text : c is Button b ? b.Text : c is RichTextLabel r ? r.GetParsedText() : "", tip = a.Length > 1 ? c.TooltipText : ""; if (say + tip != "") GD.Print("| ", say, tip == "" ? "" : " {" + tip.Replace("\n", " / ") + "}"); } break;
