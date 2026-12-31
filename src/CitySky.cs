@@ -64,5 +64,7 @@ public partial class CitySky : Node3D
         foreach (var (k, v) in new (StringName, Variant)[] { (NightName, Night), (High, zenith), (Horizon, rim), (SunAt, at), (SunTint, tint), (Power, power), (Clock, clock), (Dusk, glow * (1 - cover * .75f)), (SightName, look.Sight * (1 - (look.Site == Site.Canyon ? .35f : .72f) * veil)), (BronzeName, look.Bronze), (Overcast, cover), (FillName, look.Under ? simple ? 3.8f : .75f : airless ? Mathf.Lerp(1.6f, 1.9f, day) : Mathf.Lerp(1.5f, .70f, day)) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         air.SetShaderParameter(StarAmount, Mathf.Lerp(1, look.Stars, day) * (1 - cover)); air.SetShaderParameter(Clouds, Mathf.Lerp(look.Clouds, .98f, cover));
         env.TonemapExposure = Mathf.Lerp(1.15f, 1.5f, look.Under ? 1 : Night) * (simple && look.Under ? 1.14f : 1);
+        // Contrast turns everything that is darker than a twentieth into plain black. By day nobody sees it, but by night that would be every cliff, wood and sea.
+        env.AdjustmentContrast = look.Under ? 1.13f : Mathf.Lerp(1.13f, 1.01f, Night);
     }
 }

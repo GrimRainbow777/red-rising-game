@@ -44,7 +44,7 @@ void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	// Soft shadows are made of dots, and a crown of cards would lie in its own shadow everywhere. So it asks for the shadow outside of itself, nearer to the sun, and the slope alone makes its dark side.
 	vec3 beam = (VIEW_MATRIX * vec4(beam_at, 0.0)).xyz; LIGHT_VERTEX = VERTEX + beam * v_way; BACKLIGHT *= mix(1.0, mix(0.12, 1.0, smoothstep(-0.75, 0.45, dot(NORMAL, beam))), v_soft);
-	IRRADIANCE = vec4(around((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * mix(0.45 + 0.35 * v_soft, 1.0 + 0.45 * v_soft, v_inner), 1.0);
+	IRRADIANCE = vec4(around((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * mix(0.45 + 0.35 * v_soft, 1.0 + 0.45 * v_soft, v_inner) + moonlight(vec3(0.0, 1.0, 0.0)) * 0.45, 1.0);   // some of the moon trickles through, or the crown would be black from below
 	// Below an open sky hardly any light of the lamps reaches the leaves.
 	EMISSION = leaf * lamp_tint * (night - moon * 0.85) * 0.05;
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);

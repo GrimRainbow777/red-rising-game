@@ -17,10 +17,18 @@ public partial class CityField : Node3D
     public bool Low; public float Shadows = 700; public int Shown, Triangles;
     static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
+    static bool Tree(string name) => name.StartsWith("tree") || name is "palm" or "cypress" or "shrub" or "pine" or "acacia" or "lilac_crown";
+    /// <summary>Street lamps light the foot of everything at night. Trees and rocks with no lamp near them stay in the moonlight: their random number turns negative, and town_wall.gdshaderinc knows what that means.</summary>
+    public static void Wild(Dictionary<string, List<Thing>> things)
+    {
+        static (int, int) Cell(Vector3 p) => ((int)MathF.Floor(p.X / 24), (int)MathF.Floor(p.Z / 24)); var lit = new HashSet<(int, int)>();
+        if (things.TryGetValue("lamp", out var lamps)) foreach (var l in lamps) { var (x, z) = Cell(l.At); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit.Add((x + i, z + j)); }
+        foreach (var (name, list) in things) if (Tree(name) || name.StartsWith("rock") || name == "ivory_trunk") for (int i = 0; i < list.Count; i++) if (!lit.Contains(Cell(list[i].At))) list[i] = list[i] with { Seed = -Math.Max(Math.Abs(list[i].Seed), .01f) };
+    }
     public void Fill(Dictionary<string, List<Thing>> things) { foreach (var (name, list) in things) Add(name, list); }
     public void Add(string name, List<Thing> list)
     {
-        if (list.Count == 0) return; var p = CityParts.Get(name); float big = Math.Max(p.Size.Y, Math.Max(p.Size.X, p.Size.Z)); bool tree = name.StartsWith("tree") || name is "palm" or "cypress" or "shrub" or "pine" or "acacia" or "lilac_crown", rock = name.StartsWith("rock");
+        if (list.Count == 0) return; var p = CityParts.Get(name); float big = Math.Max(p.Size.Y, Math.Max(p.Size.X, p.Size.Z)); bool tree = Tree(name), rock = name.StartsWith("rock");
         var k = new Kind { Piece = p, Count = list.Count, All = new float[list.Count * Stride], At = new Vector3[list.Count], Size = new float[list.Count], Growth = tree, Small = big < 9 && !tree, Reach = tree ? 260 : rock ? 420 : big < 9 ? 130 : 190 };
         for (int i = 0; i < list.Count; i++)
         {
