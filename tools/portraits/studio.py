@@ -50,10 +50,23 @@ def catch(objs, power=22):
     """The window in the eyes: a small lamp that only the wet film of the eyes can see, so that every glance has its spark at the same spot."""
     l = area("spark", (FACE[0] - .80, FACE[1] - 1.60, FACE[2] + .46), FACE, .75, power, (1, .95, .88), shape="SQUARE"); l.data.diffuse_factor = 0; c = bpy.data.collections.new("wet"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c; return l
 
+def own(name, objs, size, power, color, look):
+    """The lamp of this name no longer falls on these objects, they get one of their own at the same place. Has to be said again for every picture."""
+    old = bpy.data.objects[name]; old.light_linking.receiver_collection = None
+    if not objs: return
+    for l, state in ((old, "EXCLUDE"), (area(f"{name} of its own", old.location, look, size, power, color), "INCLUDE")):
+        c = bpy.data.collections.new(f"{name} {state}"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c
+        for o in c.collection_objects: o.light_linking.link_state = state
+
 def valet(objs, power):
-    """A soft light that only falls on the clothes, from the front and from the side of the shadow, so that black cloth shows its folds."""
-    c = bpy.data.collections.new("valets cloth"); [c.objects.link(o) for o in objs]
-    for l in (area("valet", (-.9, -1.9, 1.75), (0, -.1, 1.40), .9, power, (1, .93, .85)), area("valet2", (1.5, -1.0, 1.55), (.1, -.05, 1.38), .7, power * .55, (.72, .83, 1))): l.light_linking.receiver_collection = c
+    """A soft light that only falls on the clothes, from the front and from the side of the shadow, so that black cloth shows its folds. Large lamps: a polished breastplate mirrors them, and a small one burns a white hole into it."""
+    c = bpy.data.collections.new("valets cloth"); [c.objects.link(o) for o in objs]; key = bpy.data.objects["key"].data; own("key", objs, 1.15, key.energy, tuple(key.color), FACE)
+    for l in (area("valet", (-.9, -1.9, 1.75), (0, -.1, 1.40), 1.9, power, (1, .93, .85)), area("valet2", (1.5, -1.0, 1.55), (.1, -.05, 1.38), 1.3, power * .55, (.72, .83, 1))): l.light_linking.receiver_collection = c
+
+def ember(objs, hair):
+    """The cold rim makes red hair pink and lilac. Hair gets a rim of its own: the redder, the warmer. hair: linear color."""
+    r, g, b = (float(x) ** (1 / 2.2) for x in hair); k = float(np.clip((min(r - g, r - b) / max(r, 1e-3) - .22) / .30, 0, 1)); old = bpy.data.objects["rim"]
+    own("rim", objs if k else [], old.data.size, old.data.energy * (1 - .35 * k), tuple((1 - k) * np.array(old.data.color) + k * np.array([1, .74, .50])), (.02, -.05, 1.6))
 
 def project(p):
     """Places in the world (n, 3) -> pixels of a full size picture."""

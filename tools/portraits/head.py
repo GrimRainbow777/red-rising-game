@@ -137,7 +137,7 @@ MOODS = {
 
 # What the mood does to the drawing of the brows: (how far they go towards the soft ones, mm for each of the five points of eyes.BROW from the nose outwards)
 SOFT = (745.6, 748.2, 749.9, 749.2, 744.6)
-MIEN = {"loyal": (.45, (.9, .8, .5, .2, 0)), "doubtful": (.15, (0, 0, 0, 0, 0)), "hostile": (0, (-1.3, -.8, 0, .5, .4))}
+MIEN = {"loyal": (.45, (.9, .8, .5, .2, 0)), "doubtful": (.35, (.3, .2, 0, 0, 0)), "hostile": (0, (-1.3, -.8, 0, .5, .4))}
 def mien(p, mood):
     t, d = MIEN[mood]; return dataclasses.replace(p, brow_form=tuple(a * (1 - t) + b * t + c for a, b, c in zip(p.brow_form, SOFT, d)), brow_up=p.brow_up * (1 - t)) if p.brow_form else p
 

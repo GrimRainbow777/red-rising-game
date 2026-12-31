@@ -150,7 +150,7 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
     if male and color == "gold":                                        # bred for beauty: a clean jaw, no block, eyes deep under the brow
         for a, v in {"eyebrows-trans-forward": .40, "eyebrows-trans-up": -.20, "cheek-bones": .22, "cheek-inner": -.15, "nose-greek": .15, "chin-width": -.34, "cheek-volume": -.32, "head-invertedtriangular": .12, "chin-height": -.62, "chin-jaw-drop": .10, "mouth-scale-horiz": .18, "mouth-upperlip-volume": .18, "mouth-lowerlip-volume": .15}.items(): p.shape[a] = p.shape.get(a, 0) + v * (.4 if house == "telemanus" else 1)
     if not male:                                                        # a narrower jaw and neck, a smooth brow and a full mouth, so that no woman looks like her brother
-        p.stubble = 0.; w = {"obsidian": .5, "telemanus": .7}.get(house or color, 1.)
+        p.stubble = 0.; w = {"obsidian": .7, "telemanus": .8}.get(house or color, 1.)
         for a, v in WOMAN.items(): p.shape[a] = p.shape.get(a, 0) + v * w
     return p
 

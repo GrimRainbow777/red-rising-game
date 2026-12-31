@@ -77,6 +77,7 @@ def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., sample
         if f and not old: old = True; keep_(f, extra, cloth, d, getattr(h, "gone", None), under)
         for o, q in zip(extra, calm): put(o, head.bend(q, h.move))
         if cloth: studio.valet(cloth, p.valet)
+        studio.ember([o for o in extra if o.type == "CURVES"] + [o for o in h.objs if o.name.startswith("brow")], head.lin(people.TONE.get(p.wear.get("tone"), p.hair)))
         l = studio.catch([o for o in h.objs if o.name.startswith(("tears", "line"))])
         pics[m] = studio.picture(h, None if out is None else f"{out}/{p.name}_{m}", scale, samples, zoom, keep)
         for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o, do_unlink=True)
