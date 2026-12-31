@@ -22,7 +22,7 @@ public partial class SidePanel
     /// <summary>Legions that a rival could move in from next door before the attack arrives.</summary>
     int Help(int r) => Balance.Reinforcements(V, V.Regions[r]);
     /// <summary>The House as it will be when the armies meet. Favors, laws, offices and answers of this turn come before the battles.</summary>
-    House Soon => Hud.Ahead(V, Game.Orders).Me;
+    House Soon => Hud.Ahead(V, Game.Orders.Where(o => o.Key != "obsidians")).Me; // the war band only comes down when the battles are over
     /// <summary>The odds of one more column, together with those already ordered.</summary>
     double? Chance(Order o, int more = 0) => Balance.Forecast(V, o, Game.Orders, Soon, more);
     /// <summary>The odds of the columns already ordered to attack a province.</summary>

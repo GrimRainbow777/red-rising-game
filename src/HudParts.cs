@@ -179,6 +179,7 @@ public static class Hud
             case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Caste.Gold).AddLoyalty(-Balance.BoughtGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Cruelty: h.Cruel[o.Region] = o.Key; if (Balance.CrueltyOf(o.Key)?.Relief > 0) h.Idle &= ~(1UL << o.Region); break;
+            case OrderKind.Recruit when o.Key == "obsidians": h.Mood(Caste.Red).AddFear(Balance.BandFear); h.Mood(Caste.Gray).AddLoyalty(-Balance.BandGray); break; // the band itself fights from the next turn on
             case OrderKind.Recruit when o.Key == "": { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
         }
