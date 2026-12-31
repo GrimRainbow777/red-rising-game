@@ -5,6 +5,8 @@ public static partial class Counsel
 {
     sealed partial class Desk
     {
+        /// <summary>Our legions at the border with a House.</summary>
+        int Guard(RivalView r) => v.Mine.Where(m => v.Links(m.Id).Any(l => v.Regions[l].Owner == r.Seat)).Sum(m => m.Troops ?? 0);
         /// <summary>The option, and words that are true about it. The first number is -1 when there is nothing to choose, but something to say. Null when both ways are about as good, or when the better one cannot be paid.</summary>
         (int Option, string Now)? Verdict(Decision d, Dictionary<string, string> words)
         {
@@ -22,14 +24,14 @@ public static partial class Counsel
                 }
                 case "truce" when r != null:
                 {
-                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = v.Mine.Where(m => v.Links(m.Id).Any(l => v.Regions[l].Owner == r.Seat)).Sum(m => m.Troops ?? 0); var (soft, p) = Softest(r);
+                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = Guard(r); var (soft, p) = Softest(r);
                     (words["Turn"], words["Wars"], words["Host"], words["Guard"], words["P"], words["C"], words["Lack"]) = ($"{v.Turn + Balance.TruceTurns(v.Turns)}", Count(wars, "House"), Legions(host), Legions(guard), soft >= 0 ? Lore.InText(soft) : "", Percent(p), LackText(r));
                     if (me.Claiming) return (-1, "claiming"); if (r.Claiming) return null; if (lacks is { Seat: false, Land: <= 1 } or { Seat: true, Land: 0, Fame: 0 }) return (1, "close"); if (wars > 1) return (0, "two"); if (host > guard) return (0, "losing"); return p >= .6 ? (1, "winning") : (0, "");
                 }
                 case "guest" when r != null:
                 {
-                    var lacks = Lacks(r); (words["Turn"], words["Lack"]) = ($"{Math.Max(r.Relation == Relation.Truce ? r.TruceEnds : 0, v.Turn + Balance.GuestTruce(v.Turns, me.Id))}", LackText(r));
-                    return me.Claiming || r.Claiming ? null : lacks is { Seat: false, Land: <= 1 } ? (1, "") : (0, "");
+                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = Guard(r); (words["Turn"], words["Lack"], words["Wars"], words["Host"], words["Guard"]) = ($"{Math.Max(r.Relation == Relation.Truce ? r.TruceEnds : 0, v.Turn + Balance.GuestTruce(v.Turns, me.Id))}", LackText(r), Count(wars, "House"), Legions(host), Legions(guard));
+                    return me.Claiming || r.Claiming ? null : lacks is { Seat: false, Land: <= 1 } ? (1, "") : (0, host > guard ? "losing" : wars > 1 && r.Relation == Relation.War ? "two" : "");
                 }
                 case "base" or "refuge":
                 {
@@ -107,7 +109,11 @@ Refuse. We can take {P} from them with a chance of {C}, and a truce would save i
 It makes no difference. A claim ends every truce, so do not count on this one.
 [advice guest]
 @0
-Open the door. The truce would hold until {Until}, and whoever breaks it pays twice.
+Open the door. A guest is worth more than a signature, and until {Until} our legions can stand where we need them more.
+@0 losing
+Open the door. They have {Host} on our border and we have {Guard}, and until {Until} that does not matter.
+@0 two
+Open the door. We are fighting {Wars} at once, and this ends one of these wars until {Until}.
 @1
 Send them back. {A} is close to a claim and lacks {Lack}, and this truce would tie our hands until {Until}.
 [advice oath]

@@ -513,7 +513,7 @@ The Rising {at} has reached {N}%. If it takes the province, our enemies win a ba
 
 [weak]
 @any
-# {P} is weak
+# {P} is within reach
 @minor
 {P} has {Guard}, and no great House behind it. With {Host} from next door we take {it} with a chance of {C}.
 @war
@@ -884,11 +884,11 @@ The Praetorians have had enough of {A}, and look to us. This turn they could ope
 [senate]
 @behind
 # The Senate leans to {A}
-If the match ended today, the Senate would choose {A}: {M} points before it counts their Colors, and {N} for us with ours. We have {Left}.
-{A} has {M} points before the Senate counts their Colors, and we have {N} with ours. A province is worth {Each}, and we have {Left}.
+If the match ended today, the Senate would probably choose {A}. We have {N} points in all, and they have {M} before their Colors are even counted.
+{A} has {M} points, and their Colors still come on top of that. We have {N} with everything, and only land can change it: a province is worth {Each}.
 @close
 # The Senate is undecided
-{A} has {M} points before the Senate counts their Colors, and we have {N} with ours. One province could decide it, and we have {Left}.
+{A} has {M} points before the Senate counts their Colors, and we have {N} with ours. That is about even, so one province could decide it.
 @ahead
 # The Senate leans to us
 We have {N} points in the Senate, and {A} comes next with {M} before their Colors are counted. Now we only have to keep what we hold.

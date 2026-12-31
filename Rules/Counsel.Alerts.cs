@@ -316,7 +316,7 @@ public static partial class Counsel
             if (sight == 0) return; bool last = v.Turn == v.Turns;
             if (last) { if (Strikes(.5, .5, null, true) is [var x, ..]) Put(Matter.LastTurn, 60, "last turn", Words(("N", $"{Balance.ScoreProvince}"), ("P", Lore.InText(x.To.Id)), ("C", Percent(x.Chance))), region: x.To.Id, here: false, handled: plan.Any(o => o.Kind == OrderKind.March)); return; }
             if (sight == 1 || Rivals.Any(r => r.Claiming)) return;
-            if (Strikes(.9, .75) is [var best, ..])
+            if (Strikes(.9, .75).Where(x => Least(x.To, x.Orders, x.Chance) >= .25).ToList() is [var best, ..])
             {
                 var (_, t, p, orders) = best; var foe = v.Rival(t.Owner); bool whole = v.On(Lore.Regions[t.Id].World).Count(r => !v.IsMine(r.Id)) == 1; var open = v.Links(t.Id).Where(l => !v.IsMine(l) && !v.Borders(l)).Select(l => Lore.InText(l)).FirstOrDefault() ?? "";
                 Put(Matter.Strike, whole || t.Id == v.Throne ? 42 : 33, "weak", Words(("A", foe == null ? "" : NameOf(foe.Id)), ("P", Lore.InText(t.Id)), ("Guard", Legions(t.Troops!.Value)), ("Host", Legions(orders.Sum(o => o.Amount))), ("C", Percent(p)), ("F", open)), (foe == null ? "minor" : "war") + " reach", "", foe, t.Id, here: false);
