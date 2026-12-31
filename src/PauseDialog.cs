@@ -49,7 +49,7 @@ public static class PauseDialog
         void Check()
         {
             string n = name.Text.Trim(); bool taken = n != "" && LocalMatch.Exists(n), own = LocalMatch.Own(n); save.Disabled = n == "" || own; save.Text = taken ? "Replace" : "Save"; save.TooltipText = n == "" ? "!A save needs a name." : "";
-            note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Match.Halfway ? "The save holds the start of this turn. Orders given since are not part of it, also those of your friends." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
+            note.Text = n == "" ? "A save needs a name." : own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Match.Halfway ? "The save holds the start of this turn. Orders given since are not part of it, also those of your friends." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
         }
         void Write()
         {

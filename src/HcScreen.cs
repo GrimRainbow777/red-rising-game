@@ -77,6 +77,7 @@ public partial class HcScreen : Control
         if (e is not InputEventKey { Pressed: true } k) return;
         // While all reports lie over the box, the arrows and the space bar move the page and not the stories behind it.
         if (reports != null && k.Keycode switch { Key.Up => -80, Key.Down => 80, Key.Pageup => -560, Key.Pagedown or Key.Space => 560, Key.Left or Key.Right => 0, _ => (int?)null } is { } way) { reports.Roll(way); GetViewport().SetInputAsHandled(); return; }
+        if (k.Echo && k.Keycode is Key.Space or Key.T) return;
         switch (k.Keycode) { case Key.Left: Turn(-1); break; case Key.Right: Turn(1); break; case Key.Up: Step(-1); break; case Key.Down: Step(1); break; case Key.Space: Run(!runs); break; case Key.T: Reports(); break; case Key.Escape when reports != null: Reports(); break; default: return; }
         GetViewport().SetInputAsHandled();
     }
