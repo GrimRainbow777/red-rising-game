@@ -117,7 +117,7 @@ HOUSES = {
     "raa": dict(skins=[1, 2, 3, 3], hair=["#9c8456", "#b49c6c", "#7c6844"], build=(.65, .2, .65, .75, .5), shape={"cheek-volume": -.5, "cheek-bones": .35, "eye-height2": -.35, "eye-corner1": .3}, weather=.35),
 }
 
-def light(h, k): c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]; k = min(k, 250 / max(c)); return "#%02x%02x%02x" % tuple(int(x * k) for x in c)      # all three stop together: a red that hits the ceiling alone turns skin into wax
+def light(h, k, green=1.): c = [int(h[i:i + 2], 16) * (green if i == 3 else 1) for i in (1, 3, 5)]; k = min(k, 250 / max(c)); return "#%02x%02x%02x" % tuple(int(x * k) for x in c)      # all three stop together: a red that hits the ceiling alone turns skin into wax
 def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, tone=None):
     """Somebody of a Color, always the same for the same number. Handsome or full of character, never two alike."""
     r = np.random.default_rng((sum(map(ord, color + house)) * 1009 + seed * 37) % 2 ** 31); sk, hair, iris, b = COLORS[color]; h = HOUSES.get(house, {}); male = bool(r.random() < .5) if male is None else male; pick = lambda l: l[r.integers(len(l))]; k = pick(h.get("skins", sk)); k = k if tone is None else tone; b = h.get("build", b)
@@ -140,7 +140,7 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
     if color == "gray": add(ink=legion, ink_color="#1c2126", ink_alpha=.82, stubble=float(r.uniform(.3, .8)), cuts=(cut(),) if r.random() < .6 else (), weather=.4, dry=.02)
     if color == "green": add(ink=circuits, ink_color="#1f8a4c", ink_glow="#46f08c", glow=.025, studs=tuple((float(r.uniform(58, 74)) * f, 14 + 9. * i, 1.6) for f in (1, -1) for i in range(3)))
     if color == "violet": add(ink=gild, ink_color="#5a2c90", ink_alpha=.8, stubble=0., glow=.03); p.shape.update({"nose-scale-vert": .2, "eye-corner1": .6, "ear-shape-pointed": .5, "neck-scale-vert": .1, "cheek-bones": .5})
-    if color == "pink": add(flawless=True, scar=False, stubble=0., flush=.9, glow=.025, lips="#c4606c", tired=0., brow=.7, brow_wide=.65); p.shape.update({"mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "eye-scale": .3, "cheek-bones": .35, "nose-scale-vert": -.15}); p.skin = light(p.skin, 1.07)
+    if color == "pink": add(flawless=True, scar=False, stubble=0., flush=.9, glow=.025, lips="#c4606c", tired=0., brow=.7, brow_wide=.65); p.shape.update({"mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "eye-scale": .3, "cheek-bones": .35, "nose-scale-vert": -.15}); p.skin = light(p.skin, 1.07, .965)
     if color in ("pink", "violet", "blue", "green"): add(bright=1.35)                    # their eyes are what one sees first
     if color == "white": add(pale=1., flush=.3, lips="", tired=.3)
     if color == "copper": add(flush=.95)
@@ -185,7 +185,7 @@ def differ(p, card):
 
 def kinds(p, j, seed):
     """The j-th of a group gets kinds of their own, and with every try (p.turn) the next ones, so that six tries show six noses, mouths, jaws and eyes. The young Golds and the Pinks were made by artists: the broad, the broken and the heavy are only hinted at in them."""
-    r = np.random.default_rng(seed); art = p.color == "pink" or p.color == "gold" and p.age < 45 and p.house != "telemanus"; names = []
+    r = np.random.default_rng(seed); art = p.bred; names = []
     for i, K in enumerate(KINDS):
         k = list(K)[r.permutation(len(K))[(j + p.turn * (1, 5, 1, 5)[i]) % len(K)]]; names.append(k); f = much(p) * (1.10 if p.color in ("obsidian", "red", "gray", "brown", "orange") or p.house == "telemanus" else 1) * ({"broad": .5, "broken": .4, "hooked": .75, "round": .6, "thin": .7, "square": .8 if p.male else .4, "soft": .7, "narrow": .6}.get(k, 1.) if art else 1) * (.6 if not p.male and k in ("snub", "hooked", "heavy", "thin", "small", "broad", "broken") else 1)
         for a, v in K[k].items(): p.shape[a] = p.shape.get(a, 0) + v * f

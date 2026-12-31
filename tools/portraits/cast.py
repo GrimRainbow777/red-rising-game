@@ -105,6 +105,7 @@ def person(key, turn=None):
     if p.brow: people.brows(p, (people.MANS if q["male"] else people.WOMANS)[(j + sum(map(ord, h or c))) % 6])
     if p.age >= 60: p.shape = {**p.shape, **{k: (.7 if p.male else .4) * v + p.shape.get(k, 0) for k, v in AWAKE.items()}}
     if p.age > 44: a = min((p.age - 44) / 25, 1) * (.35 if p.male else .55); p.shape = {**p.shape, **{k: p.shape.get(k, 0) - a for k in ("mouth-upperlip-volume", "mouth-lowerlip-volume", "mouth-upperlip-height", "mouth-lowerlip-height")}}      # the years make the lips thin
+    if p.turn: p.first = person(key, 0).shape
     p.name = key; p.wear = w; p.shape = {**p.shape, **{k: v + p.shape.get(k, 0) for k, v in more.pop("shape", {}).items()}}; p.valet = GROUND.get(own or c, 16)
     if w.get("dress") == "toga" and own == "lune": p.valet = 11
     if c == "gold" and p.age >= 48: p.folds = {k: v + p.folds.get(k, 0) for k, v in dict(nose=.25, brow=.2, crow=.3, glabella=.15).items()}      # lines that tell of decisions, not of tired nights

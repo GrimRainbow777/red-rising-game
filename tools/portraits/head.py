@@ -32,11 +32,16 @@ class Person:
     valet: float = 10.                                  # light that only the clothes see: more for black, little for white
     frame: tuple = (640, 768)                           # width and height of the picture
     turn: int = 0                                       # number of the try: another face for the same person, see face()
+    first: dict = None                                  # the shape of try 0, the tries keep away from it
     pose: tuple = (0, 0, 0, 0)                          # degrees: shoulders turned, head turned (+ = towards the right edge of the picture), chin up, head leaning
     @property
     def years(s):
         """How old somebody looks. Golds are bred to keep their faces: the years only show from fifty on."""
         return float(np.interp(s.age, [20, 35, 50, 60, 75, 90], [21, 27, 44, 57, 72, 84])) if s.color == "gold" else s.age
+    @property
+    def bred(s):
+        """The young Golds and the Pinks, made by artists. The House Telemanus wants bears."""
+        return s.color == "pink" or s.color == "gold" and s.age < 45 and s.house != "telemanus"
     @property
     def brow_color(s):
         c = lin(s.brow_hex or s.hair); y, k = float(c @ [.3, .59, .11]), float(lin(s.skin) @ [.3, .59, .11]); c = c if s.brow_hex else c * min(1, 1.1 * k / y)      # never lighter than the face
@@ -79,11 +84,12 @@ def nets(T):
         else: net[n, *q] = net.get((n, *q), 0) + (v if e == q[0] else -v)
     return net, rest
 def plain(n): return n[2:] if n[:2] in ("l-", "r-") else n
-def calm(T, soft=True, big=False):
+BRED = {"nose-width1": (1, .6), "nose-width2": (1, .45), "nose-width3": (1, .35), "nose-point-width": (1, .4), "nose-flaring": (1, .5), "nose-nostrils-width": (1, .5), "nose-volume": (1, .5), "nose-scale-vert": (.55, .8), "nose-septumangle": (.6, .6)}      # Golds and Pinks have no flat, short or broad noses: what is left of the REACH
+def calm(T, soft=True, big=False, bred=False):
     """Nobody is a caricature: every feature stays within its REACH, every part of the face within its LOUD. soft=False only cuts off what stands over the limit."""
     net, rest = nets(T); size = {}; rest.update({k: float(np.clip(rest[k], -REACH[k][0], REACH[k][1])) for k in rest if k in REACH}); much = lambda n: 1.18 if big and n.startswith(("chin", "neck", "head", "eyebrows")) else 1.
     for k, v in net.items():
-        n = plain(k[0]); lo, hi = REACH.get(n, (.65, .65))
+        n = plain(k[0]); lo, hi = np.array(REACH.get(n, (.65, .65))) * (BRED.get(n, 1) if bred else 1)
         if n.startswith("torso"): continue
         m = (hi if v > 0 else lo) * much(n); net[k] = v = m * np.tanh(v / m) if soft else float(np.clip(v, -m, m)); size.setdefault((k[0][:2] if k[0] != n else "", n.split("-")[0]), {})[k] = v / m
     if soft:
@@ -94,16 +100,38 @@ def calm(T, soft=True, big=False):
         if e > .55: rest.update({n: rest[n] * .55 / e for n in f})
     return {**rest, **{f"{n}-{a if v > 0 else b}": float(abs(v)) for (n, a, b), v in net.items() if v}}
 
+# Six tries that chance alone deals look like brothers: 58 small wishes mostly cancel each other out. So the tries are sent into six corners as far apart as it goes, in the five directions
+# in which a face changes most to the eye. Every single feature only moves a little for it, all of them towards the same corner.
+FAR = 6.0, 5.4                                          # how far from the middle, in mm over the whole face: people of the crowd, and Golds, Pinks
+_views = {}
+def views(male):
+    """What a weight of 1 of a feature does to the face in the five main directions, in mm: function (name of the feature) -> 5 numbers."""
+    if male not in _views:
+        mid = macro(float(male), 32, None, .5, .5, .5, .7); v = base.shape(mid); on = np.flatnonzero((base.raw()[0][:base.BODY, 2] > .640) & (base.raw()[0][:base.BODY, 1] < -.095)); eye = lambda v: v[np.r_[base.group("helper-l-eye"), base.group("helper-r-eye")]].mean(0); done = {}
+        see = v[on]; heavy = lambda c, r: np.exp(-np.minimum(np.linalg.norm((see - c)[:, ::2], axis=1), np.linalg.norm((see * [-1, 1, 1] - c)[:, ::2], axis=1)) ** 2 / r ** 2); w = (1 + 1.6 * heavy(v[base.group("helper-l-eye")].mean(0), .020) + 1. * heavy(v[base.MARKS["mouth"]], .026) + .7 * heavy(v[base.MARKS["nose_tip"]], .016))[:, None]      # what one looks at in a face: eyes, mouth, nose
+        def move(n):
+            if n not in done: q = base.shape(merge(mid, pair(n, .3))); done[n] = (w * ((q[on] - eye(q)) - (v[on] - eye(v)))).ravel() / .3 * 1000 / len(on) ** .5
+            return done[n]
+        A = np.stack([move(n) * s for n, s, *_ in VARY]); D = np.linalg.svd(A, full_matrices=False)[2][:5]; _views[male] = lambda n: D @ move(n)
+    return _views[male]
+def corner(p, dice, wide):
+    """The dice of a try, pushed towards the corner of its number. Corner 0 is where the first try stands."""
+    see = views(p.male); s = np.array([v[1] * wide * (not v[0].startswith(("neck", "ear"))) for v in VARY]); A = np.stack([see(v[0]) for v in VARY], 1) * s; at = lambda d, shape: A @ np.asarray(d) + sum((see(n) * w for n, w in shape.items() if n not in ("own-crown",)), np.zeros(5))
+    r = np.random.default_rng(p.seed * 7919 + 13); d0 = [r.normal(0, 1) for _ in VARY]; q = np.random.default_rng((p.seed, 977)); B = q.normal(0, 1, (5, 5)); B[:, 0] = at(d0, p.first or {}); B = np.linalg.qr(B)[0] * np.sign(B[:, 0] @ np.linalg.qr(B)[0][:, 0])
+    X = np.eye(6) - 1 / 6; X = X @ np.linalg.svd(X)[2][:5].T; X /= np.linalg.norm(X, axis=1)[:, None]; H = np.linalg.qr(np.c_[X[0], np.eye(5)[:, :4]])[0]; H *= np.sign(H[:, 0] @ X[0]); goal = B @ (H.T @ X[p.turn % 6]) * FAR[p.color in ("gold", "pink")]
+    return list(np.asarray(dice) + A.T @ np.linalg.solve(A @ A.T + .02 * np.trace(A @ A.T) / 5 * np.eye(5), goal - at(dice, p.shape)))
+
 def face(p):
     """All targets of a person without a mood. p.turn is the number of the try: another throw of the dice for the face, but the neck, which the collars are made for, stays."""
     r = np.random.default_rng(p.seed * 7919 + 13); q = np.random.default_rng((p.seed * 7919 + 13, p.turn)) if p.turn else r; out = [macro(1. if p.male else 0., p.years if p.male else min(p.years, 27 + (p.years - 27) * .55), p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = .84 - .40 * p.noble
     dice = [r.normal(0, 1) for _ in VARY]; dice = [d if n.startswith("neck") else q.normal(0, 1) for d, (n, *_) in zip(dice, VARY)] if p.turn else dice
+    if p.turn: dice = corner(p, dice, wide)
     for d, (n, s, m, f) in zip(dice, VARY): out.append(pair(n, float(np.clip((m if p.male else f) * .7 + d * s * wide, -.8, .8))))
     r = q; forms = r.dirichlet(np.ones(len(FORMS)) * .45) * np.array([1, 1.1, .9, .7, 1, .6 * (1 - p.noble), .5 * (1 - p.noble)]) * .45; out.append(dict(zip(FORMS, map(float, forms))))
     b = p.bone - .5; out += [pair("chin-bones", b * .9), pair("chin-width", b * .5), pair("cheek-bones", b * .4), pair("neck-scale-horiz", b * 1.1), pair("neck-scale-depth", b * .8), pair("head-scale-horiz", -b * .1), pair("nose-width1", b * .4), pair("forehead-nubian", -b * .5), pair("torso-scale-horiz", b * .9)]
     out += [pair("eye-scale", .36 if p.male else .54), pair("eye-height2", .02 if p.male else .04), pair("eye-height3", .0 if p.male else .04), pair("neck-scale-vert", -.05 if p.male else .1), pair("neck-scale-horiz", -.28 if p.male and p.color == "gold" else 0.), pair("ear-trans", 0.0)]
     for n in r.choice(CROOKED, 5, replace=False): out.append({f"{n}-{r.choice(['l', 'r'])}": float(r.uniform(.05, .28) * (1.2 - p.noble) * (.45 if p.color == "gold" else 1))})
-    out += [pair(n, w) for n, w in p.shape.items()]; big = p.color == "obsidian" or p.house == "telemanus"; T = merge(calm(merge(*out), big=big), {"own-round": .55, "own-lids": .55 if p.male else .7}); return proportion(p, T)
+    out += [pair(n, w) for n, w in p.shape.items()]; big = p.color == "obsidian" or p.house == "telemanus"; T = merge(calm(merge(*out), big=big, bred=p.bred), {"own-round": .55, "own-lids": .55 if p.male else .7}); return proportion(p, T)
 
 # What a painter measures with the thumb: parts of the height of the head from chin to crown. (women from, to, men from, to, lever that moves it)
 RATIO = dict(eyes=(.482, .516, .494, .530, "own-crown"), width=(.628, .692, .630, .735, "head-scale-horiz"), chin=(.162, .203, .166, .208, "chin-height"), lips=(.047, .074, .047, .074, "mouth-trans-up"), mouth=(.134, .180, .143, .215, "mouth-scale-horiz"), jaw=(.405, .475, .455, .555, "chin-bones"), neck=(.415, .485, .530, .680, "neck-scale-horiz"))
@@ -113,13 +141,13 @@ def ratios(T):
 _kept = {}
 def proportion(p, T):
     """Pulls a face that chance made too tall, too narrow or too long back into what is human, softly: inside the limits everybody keeps what they have."""
-    key = repr(sorted(T.items())); big = p.color == "obsidian" or p.house == "telemanus"
+    key = repr((sorted(T.items()), p.bred)); big = p.color == "obsidian" or p.house == "telemanus"
     if key not in _kept:
         R = [(r[0], r[1]) if not p.male else (r[2], r[3] * (1.12 if big and k in ("neck", "jaw") else 1)) for k, r in RATIO.items()]; L = [r[4] for r in RATIO.values()]; T = dict(T)
         for _ in range(3):
             q = ratios(T); want = []
             for a, (lo, hi) in zip(q, R): mid, half = (lo + hi) / 2, (hi - lo) / 2; want.append(mid + half * np.tanh((a - mid) / half * .9))
-            J = np.stack([(ratios(merge(T, pair(n, .25))) - q) / .25 for n in L], 1); w = np.linalg.lstsq(np.vstack([J, .02 * np.eye(len(L))]), np.r_[np.array(want) - q, np.zeros(len(L))], rcond=None)[0]; T = calm(merge(T, *[pair(n, float(np.clip(x, -.8, .8))) for n, x in zip(L, w)]), False, big)      # not at any price: a lever stops where the feature it moves would break
+            J = np.stack([(ratios(merge(T, pair(n, .25))) - q) / .25 for n in L], 1); w = np.linalg.lstsq(np.vstack([J, .02 * np.eye(len(L))]), np.r_[np.array(want) - q, np.zeros(len(L))], rcond=None)[0]; T = calm(merge(T, *[pair(n, float(np.clip(x, -.8, .8))) for n, x in zip(L, w)]), False, big, p.bred)      # not at any price: a lever stops where the feature it moves would break
         _kept[key] = T
     return dict(_kept[key])
 
@@ -132,7 +160,7 @@ MOODS = {
     # targets, folds that come with it, gaze (degrees: side, up), how the head moves (turn, chin, lean)
     "loyal": (units(mouth_corner_puller=.40, eyebrows_left_up=.22, eyebrows_right_up=.22, eyebrows_left_inner_up=.10, eyebrows_right_inner_up=.10), dict(glabella=-.8, root=-.3, nose=-.1, mouth=-.3), (0, -2), (0, 1.5, 0)),
     "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.55, eyebrows_right_down=.30, eye_right_slit=.28, eye_left_slit=.05, mouth_compression=.32, mouth_depression=.09, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
-    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.48, mouth_depression=.18, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
+    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.50, mouth_depression=.26, neck_platysma=.15) | pair("mouth-angles", -.16), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }
 
 # What the mood does to the drawing of the brows: (how far they go towards the soft ones, mm for each of the five points of eyes.BROW from the nose outwards)
