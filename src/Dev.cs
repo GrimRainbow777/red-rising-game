@@ -428,7 +428,7 @@ public partial class Dev : Node
             // strip SEAT TO: gives every province of that House to another one, so that it falls when the turn ends
             // settings: what is chosen now, as the game sees it
             case "settings": GD.Print($"settings: full {Settings.Full}, {Settings.Level}, ceremony {Settings.Rite}, notes {Teach.Hints}, {Main.FindChildren("*", "", true, false).OfType<Hints>().Count()} on the screen, window {GetWindow().Mode} {GetWindow().Size}, 3D {GetViewport().Scaling3DScale} {GetViewport().Msaa3D}, at most {Godot.Engine.MaxFps} pictures"); break;
-            case "strip": G!.Match.Change4Test(s => { foreach (var r in s.Regions.Where(r => r.Owner == int.Parse(a[1]))) r.Owner = int.Parse(a[2]); }); break;
+            case "yield": G!.Match.Change4Test(s => { foreach (var r in s.Regions.Where(r => r.Owner == int.Parse(a[1]))) r.Owner = int.Parse(a[2]); }); break;
             // sit: what a person does who takes the chair, with real clicks and keys: Ready, skips the replay, closes the introduction and answers whatever is asked with 1
             case "sit":
                 await Do(["press", "Ready"]); await Frames(20); for (int i = 0; i < 60 && G!.Map.Playing; i++) { await Do(["key", "Space"]); await Frames(6); }
@@ -466,7 +466,6 @@ public partial class Dev : Node
                 }
                 RenderingServer.RenderLoopEnabled = true; sheet!.SavePng(a[1]); break;
             }
-            case "tap": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["click", $"{p.X}", $"{p.Y}"]); else GD.Print($"nothing to click at {a[1]}"); break; }   // a real click on the mark of a province
             case "over": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["move", $"{p.X}", $"{p.Y}"]); break; }
             case "why": GD.Print($"why not: {G!.Why(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = int.Parse(a[3]), Amount = int.Parse(a[4]), House = a.Length > 5 ? int.Parse(a[5]) : -1 })}"); break;
             case "lands": GD.Print($"you {G!.Seat} {G.V.Me.Id}: " + string.Join(" | ", G.V.Regions.GroupBy(r => r.Owner).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join(" ", g.Select(r => $"{r.Id} {Lore.Regions[r.Id].Name}"))}"))); break;   // who holds what
