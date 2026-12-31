@@ -109,7 +109,7 @@ public sealed class RivalsWindow : GameWindow
         if (icon != "") Tag(Plate(icon, name, tone, name + "\n" + text));
         if (r.HasCause && !r.Remembers && r.Relation != Relation.War) Tag(Plate("cause", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (r.Remembers) Tag(Plate("grudge", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
-        if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
+        if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Senate stands behind whoever carries it. A claim of theirs is won after {r.ClaimHold} turns."));
         if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) Tag(Plate("praetorian", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
     }
     readonly List<string> heard = [];
@@ -137,7 +137,7 @@ public sealed class RivalsWindow : GameWindow
         return row;
     }
     // The lore speaks to whoever plays the House.
-    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
+    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("you send", "they send").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
 
     // ------------------------------------------------------------ their people
 

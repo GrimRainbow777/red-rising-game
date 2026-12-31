@@ -46,7 +46,7 @@ public partial class HudGoal : GamePanel
         var v = Game.V; int n = v.Mine.Count(); var gold = v.Me.Mood(Caste.Gold).Obedience; var r = Free(row); var left = r.Add(Kit.Row(18)); r.Add(Kit.Icon("claim", 26, Ui.Accent)); var right = r.Add(Kit.Row(18)); left.Alignment = BoxContainer.AlignmentMode.End;
         void Need(Container to, bool met, string big, string small) { var x = to.Add(Kit.Row(6)); x.Add(Mark(met)); if (big != "") x.Add(Hud.Label(big, 18, Ui.Text, Ui.CondBold)); x.Add(Hud.Label(small, 15, met ? Ui.Text : Ui.Dim, Ui.Medium)); }
         Need(left, n >= v.ClaimRegions, n >= v.ClaimRegions ? $"{n}" : $"{n} of {v.ClaimRegions}", "provinces"); Need(left, v.IsMine(v.Throne), "", v.IsMine(v.Throne) ? GameScreen.Place(v.Throne) : $"Take {Lore.InText(v.Throne)}");
-        Need(right, v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(right, gold == Obedience.Willing, "", "Willing Golds"); right.Add(More());
+        Need(right, v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{Hud.Points(v.Me.Standing)}" : $"{Hud.Points(v.Me.Standing)} of {Balance.ClaimStanding:0}", "standing"); Need(right, gold == Obedience.Willing, "", "Willing Golds"); right.Add(More());
         float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide);
     }
     /// <summary>The claim is within reach: the button hangs on the axis, in the middle of the line. If only its price is missing, it says what.</summary>
@@ -115,7 +115,7 @@ public partial class HudGoal : GamePanel
                 Say(seat, $"When all of this is true, make your claim. Then keep {throne} and the provinces for {v.ClaimHold} turns.");
                 var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 12); list.AddThemeConstantOverride("v_separation", 1);
                 void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Hud.Label(text, 15, met ? Ui.Good : Ui.Text)); }
-                Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {v.Me.Standing:0}"); Need(v.Me.Mood(Caste.Gold).Obedience == Obedience.Willing, "Willing Golds");
+                Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {Hud.Points(v.Me.Standing)}"); Need(v.Me.Mood(Caste.Gold).Obedience == Obedience.Willing, "Willing Golds");
                 var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
             }
             // The Citadel can be won without a battle. Nobody would think of that without being told.
@@ -123,7 +123,7 @@ public partial class HudGoal : GamePanel
             {
                 int quick = Balance.ClaimHold(v.Turns, true); bool open = v.HomeFleet;
                 if (v.Scepter == v.Seat) Say(Way("scepter", Ui.Accent, "The Dawn Scepter", "yours", Ui.Accent), $"The Senate stands behind you, so your claim is won after {quick} turns instead of {Balance.ClaimHold(v.Turns)}. You keep the Scepter for as long as you hold {throne}.");
-                else if (v.Scepter >= 0) Say(Way("scepter", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Praetorians chose them, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
+                else if (v.Scepter >= 0) Say(Way("scepter", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Senate stands behind whoever carries it, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
                 else if (open) Say(Way("scepter", Ui.Dim, "The quiet way into the Citadel", v.Me.Standing >= Balance.SenateStanding ? "open to you" : $"from {Balance.SenateStanding:0} standing", v.Me.Standing >= Balance.SenateStanding ? Ui.Good : Ui.Dim), $"The walls are high and the home fleet guards Luna. But a House of good standing can court the Praetorians. When they open the gates, the Senate hands over the Dawn Scepter, and a claim is won after {quick} turns.");
             }
             if (Balance.GuardOf(v) is { } guard)
@@ -132,7 +132,7 @@ public partial class HudGoal : GamePanel
             }
             var best = alive.OrderByDescending(r => r.Regions).ThenByDescending(r => r.Standing).FirstOrDefault(); int turns = v.Turns - v.Turn;
             var senate = Way("standing", Ui.Dim, "Be the strongest before the Senate", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);
-            Say(senate, $"After turn {v.Turns} the strongest House wins. Provinces count most, then {throne}, whole worlds, standing, loyal Colors and reforms." + (best == null ? "" : $" You hold {n} and have {v.Me.Standing:0} standing. The largest rival, {Game.HouseName(best.Seat)}, holds {best.Regions} and has {best.Standing:0}."));
+            Say(senate, $"After turn {v.Turns} the strongest House wins. Provinces count most, then {throne}, whole worlds, standing, loyal Colors and reforms." + (best == null ? "" : $" You hold {n} and have {Hud.Points(v.Me.Standing)} standing. The largest rival, {Game.HouseName(best.Seat)}, holds {best.Regions} and has {Hud.Points(best.Standing)}."));
             Say(Way("fallen", Ui.Dim, "Outlast every other House", $"{v.Rivals.Count - alive.Count} of {v.Rivals.Count} fallen", Ui.Dim), "A House falls when it loses its last province.");
         }
         void Lose()

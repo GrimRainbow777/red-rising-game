@@ -139,7 +139,7 @@ public static partial class Broadcast
             (this.v, this.lens, this.turn) = (v, lens, turn); bool mine = lens == v.Seat;
             signal = mine ? SignalAt(v, turn) : Owned(v.Rival(lens)?.Screens ?? ""); bent = day.Any(n => n.Tale is { Tag: "screens", Detail: Balance.Bend, Won: true } t && t.By == lens);
             // The match knows how high everybody stood on the morning after that turn. An old save does not, and then today has to do.
-            fame = turn < Last(v) && v.History.FirstOrDefault(c => c.Turn == turn + 1) is { Standing.Length: > 0 } then ? then.Standing : [.. Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (int)Math.Round(s == v.Seat ? v.Me.Standing : v.Rival(s)!.Standing))];
+            fame = turn < Last(v) && v.History.FirstOrDefault(c => c.Turn == turn + 1) is { Standing.Length: > 0 } then ? then.Standing : [.. Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (int)(s == v.Seat ? v.Me.Standing : v.Rival(s)!.Standing))];
             darling = Enumerable.Range(0, fame.Length).Where(s => s == v.Seat ? v.Me.Alive : v.Rival(s)!.Alive).OrderByDescending(s => fame[s]).FirstOrDefault(-1);
         }
         HouseId? House(int seat) => seat == v.Seat ? v.Me.Id : v.Rival(seat)?.Id;

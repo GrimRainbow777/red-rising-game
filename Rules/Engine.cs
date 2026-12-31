@@ -207,7 +207,7 @@ public sealed partial class Engine
     }
     void Count()
     {
-        S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]) { Standing = [.. S.Houses.Select(h => (int)Math.Round(h.Standing))] });
+        S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]) { Standing = [.. S.Houses.Select(h => (int)h.Standing)] });
         Survey();
     }
 

@@ -31,7 +31,7 @@ public partial class Hints : Control
         new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. That comes before any war."),
         new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Send relief before it needs a crackdown."),
         new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants to the province with the most Reds."),
-        new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
+        new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35 && p.GuestOf < 0), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
         new("rich", g => g.V.Turn >= 3 && g.V.Me.Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
         new("lancer", g => g.V.Me.Lancer != null, "Somebody brilliant is waiting in your hall without an office. Click your inner circle. People like that do not wait for long."),
         new("rumor", g => g.V.BaseStands && g.V.Rumor >= 1, "They whisper about a hidden place under Mars where the frightened go. Every cruelty sends it more people, so be careful whom you frighten."),

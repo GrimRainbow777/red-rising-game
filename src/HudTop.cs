@@ -54,7 +54,6 @@ public partial class HudTop : GamePanel
         double now = double.Parse(number); if (before.TryGetValue(key, out var old) && old != now) { big.Modulate = now > old ? Ui.Good : Ui.Warn; big.CreateTween().TweenProperty(big, "modulate", Colors.White, .7f); }
         before[key] = now; return t;
     }
-    static string Whole(double x) => $"{Math.Floor(x + 1e-6):0}";
     /// <summary>The income if one Color worked at full strength.</summary>
     Income Full(House h, List<(int, int, int, int)> land, Caste c) => Balance.IncomeOf(Hud.Loyal(h, c), land, Game.V.Pace);
     static string Slack(House h, Caste c) => $"because the {c}s are {Hud.State(h.Mood(c).Obedience).Word.ToLower()}";
@@ -62,28 +61,28 @@ public partial class HudTop : GamePanel
     void Credits(double have, Income next, House then, List<(int, int, int, int)> land)
     {
         var v = Game.V; var free = Hud.Copy(then); (free.PaysToll, free.TollFrom) = (false, 0); double full = Full(then, land, Caste.Silver).Credits, toll = full - Full(free, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
-        Show(-2, "credits", "credits", "credits", Whole(have), change, () => Hud.Ledger("Credits",
+        Show(-2, "credits", "credits", "credits", Hud.Points(have), change, () => Hud.Ledger("Credits",
             [(full - toll, "earned by your provinces"), (toll, toll > 0 ? "from the toll at Phobos" : "for the toll at Phobos"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
-            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
+            Hud.Points(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(double have, Income next, House then, List<(int, int, int, int)> land)
     {
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
-        helium = Show(-1, "helium", "helium", "helium-3", Whole(have), next.Helium + bought, () => Hud.Ledger("Helium-3",
+        helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), next.Helium + bought, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos")],
-            Whole(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
+            Hud.Points(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
         double full = Full(then, land, Caste.Copper).Influence, fame = Balance.FameInfluence(then) * Game.V.Pace, change = next.Influence + then.Influence;
-        Show(1, "influence", "influence", "influence", Whole(have), change, () => Hud.Ledger("Influence",
-            [(full - fame, "earned by your House and provinces"), (fame, $"for your standing of {then.Standing:0}"), (then.Influence, "from your answers"), (next.Influence - full, Slack(then, Caste.Copper))],
-            Whole(have + change), $"Pays for informants, courting minor Houses, reforms, bribes, and the claim to {Game.V.Prize}."));
+        Show(1, "influence", "influence", "influence", Hud.Points(have), change, () => Hud.Ledger("Influence",
+            [(full - fame, "earned by your House and provinces"), (fame, $"for your standing of {Hud.Points(then.Standing)}"), (then.Influence, "from your answers"), (next.Influence - full, Slack(then, Caste.Copper))],
+            Hud.Points(have + change), $"Pays for informants, courting minor Houses, reforms, bribes, and the claim to {Game.V.Prize}."));
     }
     void Standing(House then)
     {
         var v = Game.V; var me = v.Me; double rest = Balance.NaturalStanding(then, v.IsMine(v.Throne)), chosen = then.Standing - me.Standing, drift = Balance.StandingDrift(then, v.IsMine(v.Throne), v.Pace), praise = then.Screens == Balance.Buy ? Balance.BoughtFame * v.Pace : 0;
-        Show(2, "standing", "standing", "standing", $"{me.Standing:0}", chosen + drift, () => Hud.Ledger("Standing",
+        Show(2, "standing", "standing", "standing", Hud.Points(me.Standing), chosen + drift, () => Hud.Ledger("Standing",
             [(chosen, "from your choices this turn"), (drift - praise, $"as it drifts toward {rest:0}"), (praise, "from the channels you bought")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nVictories over rivals and rebels raise it. Defeats, scandals, unjust wars and force against minor Houses lower it.\nHolding {Lore.InText(v.Throne)} or a whole world raises the value it drifts to."));
     }
 
@@ -118,9 +117,9 @@ public partial class HudTop : GamePanel
     {
         var v = Game.V; if (Game.Window is NewsWindow) read = (v.Seat, v.Turn);
         var now = (v, Game.Window?.GetType(), string.Concat(new[] { "circle", "rivals", "reform", "news" }.Select(p => Game.Guide?.Shows(p) == false ? '0' : '1')) + read + Hud.Tight); if (now == lit) return; lit = now; doors.Clear();
-        var shaky = v.Me.Circle.Where(p => p.Loyalty < 35).ToList(); var empty = Enum.GetValues<Office>().Where(o => v.Me.Holder(o) == null).ToList(); var claims = v.Rivals.Where(r => r.Claiming).ToList();
-        int fresh = read == (v.Seat, v.Turn) ? 0 : v.Me.News.Count(n => n.Turn == v.Turn - 1), passed = v.Me.Reforms.Count;
-        Open(5, "circle", "circle", "C", "Circle", "Inner circle\nThe three people you rule through." + string.Concat(empty.Select(o => $"\n!{(v.Me.Circle.Find(p => p.Office == o) is { } away ? $"{away.Name}, your {o}, is a guest of {Game.HouseName(away.GuestOf)}." : $"Nobody is your {o}.")}")) + string.Concat(shaky.Select(p => $"\n!{p.Name} may soon betray you.")), empty.Count + shaky.Count, Ui.Bad, () => new CircleWindow());
+        var shaky = v.Me.Circle.Where(p => p.GuestOf < 0 && (Balance.MayBetray(p) || p.Trait != Trait.Devoted && p.Loyalty < 35)).ToList(); var empty = Enum.GetValues<Office>().Where(o => v.Me.Holder(o) == null).ToList(); var claims = v.Rivals.Where(r => r.Claiming).ToList();
+        int fresh = read == (v.Seat, v.Turn) ? 0 : Broadcast.Of(v, Broadcast.Last(v)).Count, passed = v.Me.Reforms.Count;
+        Open(5, "circle", "circle", "C", "Circle", "Inner circle\nThe three people you rule through." + string.Concat(empty.Select(o => $"\n!{(v.Me.Circle.Find(p => p.Office == o) is { } away ? $"{away.Name}, your {o}, is a guest of {Game.HouseName(away.GuestOf)}." : $"Nobody is your {o}.")}")) + string.Concat(shaky.Select(p => $"\n!{p.Name} may {(Balance.MayBetray(p) ? "betray you on any turn" : "soon betray you")}.")), empty.Count + shaky.Count, Ui.Bad, () => new CircleWindow());
         Open(4, "rivals", "rivals", "R", "Rivals", "Rival Houses\nTheir strength, and what you can do with or against them." + string.Concat(claims.Select(r => $"\n!{Game.HouseName(r.Seat)} claims {v.Prize}.")), claims.Count, Ui.Bad, () => new RivalsWindow());
         Open(3, "reform", "reform", "F", "Reforms", $"Reforms\nLasting laws, bought with influence. {passed} of {Lore.Reforms.Length} have passed.", 0, Ui.Bad, () => new ReformsWindow());
         Open(2, "news", "hc", "N", "HC", "HC\nWhat the holoCans in your lands are showing. " + (fresh > 0 ? $"{fresh} new since your last turn." : "What has happened in the last turns."), fresh, Ui.Silver, () => new NewsWindow());
