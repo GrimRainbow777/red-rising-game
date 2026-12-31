@@ -3,7 +3,7 @@
 A garment is a Skin: points, faces (three or four corners, -1 for none) and any number of values per point. Lines on it are found as the places where a value is zero, so a seam that was drawn on the
 smooth cloth stays in its place when the cloth has fallen into folds.
 """
-import math, subprocess
+import math, re
 import cv2, numpy as np
 from scipy import ndimage as nd, sparse
 from scipy.spatial import cKDTree
@@ -214,17 +214,25 @@ def pillow(mask, width, power=.5, floor=0.):
     d = nd.distance_transform_edt(mask > .5); h = np.clip(d / width, 0, 1); return np.where(mask > .5, floor + (1 - floor) * (1 - (1 - h) ** 2) ** power, 0.)
 
 
+def sigil(f, n=512):
+    """A Sigil out of its SVG as it lies in the game: polygons in a square, the plane behind paler. Nothing else can draw it on every machine, and a copy as PNG grows old."""
+    t = f.read_text(encoding="utf8"); k = 2 * n * 16 / float(re.search(r'viewBox="0 0 ([\d.]+)', t)[1]); a = np.zeros((2 * n, 2 * n))
+    for q in re.findall(r"<path[^>]*>", t):
+        d = re.search(r'\sd="([^"]*)', q)[1]; o = re.search(r'fill-opacity="([\d.]+)', q); assert not set(re.sub(r"[\d.\s,-]", "", d)) - set("MLZ"), f"{f.name}: only straight lines"; m = np.zeros((2 * n, 2 * n), np.uint8)
+        cv2.fillPoly(m, [np.round(np.array(re.findall(r"-?[\d.]+", c), float).reshape(-1, 2) * k).astype(np.int32) for c in d.split("M")[1:]], 255, cv2.LINE_8, 4); a = np.maximum(a, m * float(o[1] if o else 1))
+    return cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA)
+
+
 def emblem(name, size=320, width=9):
     """The mark of a House as a relief, 0..1, first row on top. The new marks have the same file names."""
     def make():
         A = next((p / "assets" for p in (D.HERE.parent, D.HERE.parents[1]) if (p / "assets/crests").exists())); f = A / "crests" / f"{name}_mark.png"
-        # The Sigils of the Colors ("red", "white") and words ("text:XIII") can be worn too.
+        # The Sigils of the Colors ("red", "white") and words ("text:XIII") can be worn too. The plane behind of a Sigil is half as high.
         if name.startswith("text:"): a = np.zeros((300, 200 * len(name)), np.uint8); cv2.putText(a, name[5:], (20, 220), cv2.FONT_HERSHEY_DUPLEX, 7, 255, 22, cv2.LINE_AA)
         elif f.exists(): a = cv2.imread(str(f), cv2.IMREAD_UNCHANGED); a = a[..., 3] * (a[..., :3].max(2) / 255.) if a.shape[2] == 4 else a[..., 0]
-        elif (A / "sigils" / f"{name}.png").exists(): a = cv2.imread(str(A / "sigils" / f"{name}.png"), cv2.IMREAD_UNCHANGED)[..., 3].astype(float)      # a machine without rsvg-convert brings them along drawn
-        else: a = cv2.imdecode(np.frombuffer(subprocess.run(["rsvg-convert", "-w", "512", str(A / "sigils" / f"{name}.svg")], capture_output=True, check=True).stdout, np.uint8), cv2.IMREAD_UNCHANGED)[..., 3].astype(float)
+        else: a = sigil(A / "sigils" / f"{name}.svg")
         ys, xs = np.nonzero(a > 60); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = a.shape; k = (size - 16) / max(h, w)
-        a = cv2.resize(a.astype("f"), None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC) / 255; o = np.zeros((size, size), "f"); y, x = (size - a.shape[0]) // 2, (size - a.shape[1]) // 2; o[y:y + a.shape[0], x:x + a.shape[1]] = a; r = pillow(o, width * size / 320, .55, .35); wide = nd.gaussian_filter((o > .3).astype(float), size * .05); return np.clip(nd.gaussian_filter(r, size / 420) * (.62 + .38 * np.clip(wide * 1.3, 0, 1)), 0, 1)
+        a = cv2.resize(a.astype("f"), None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC) / 255; o = np.zeros((size, size), "f"); y, x = (size - a.shape[0]) // 2, (size - a.shape[1]) // 2; o[y:y + a.shape[0], x:x + a.shape[1]] = a; r = pillow(o, width * size / 320, .55, .35); r = r if f.exists() or name.startswith("text:") else np.maximum(r, .5 * pillow(np.clip(o / .45, 0, 1), width * size / 320, .55, .35)); wide = nd.gaussian_filter((o > .3).astype(float), size * .05); return np.clip(nd.gaussian_filter(r, size / 420) * (.62 + .38 * np.clip(wide * 1.3, 0, 1)), 0, 1)
     return once(("emblem", name, size, width), make)
 
 
