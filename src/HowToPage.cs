@@ -24,14 +24,15 @@ public partial class HowToPage : MenuPage
     {
         var col = Frame("How to play", Span, 24); var grid = col.Add(new GridContainer { Columns = 2 }).Grow(); grid.AddThemeConstantOverride("h_separation", 48); grid.AddThemeConstantOverride("v_separation", 34);
         for (int i = 0; i < points.Length; i++) Chapter(grid, Numerals[i], points[i].Film, points[i].Title, points[i].Text);
-        col.Add(Kit.Spring()).Grow(false, true); var foot = col.Add(Kit.Col(12)); foot.Add(Kit.Heading("Keys")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 6);
+        // A high window gives its room to the chapters, all of them alike, so that no hole opens above the keys.
+        grid.SizeFlagsVertical = SizeFlags.ExpandFill; var foot = col.Add(Kit.Col(12)); foot.Add(Kit.Heading("Keys")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 6);
         // The keys are read down each column, and the words of a column start on one line.
         int rows = (keys.Length + 3) / 4; int[] caps = [58, 98, 58, 46];
         for (int i = 0; i < rows * 4; i++) { var r = strip.Add(Kit.Row(12)).Grow(); if (i % 4 * rows + i / 4 is var k && k < keys.Length) { r.Add(Kit.Row(0)).Min(caps[i % 4]).Add(Cap(keys[k].Key)); r.Add(Kit.Label(keys[k].What, 15, Ui.Dim)); } }
     }
     static void Chapter(Container into, string numeral, string film, string title, string text)
     {
-        var row = into.Add(Kit.Row(20)).Grow(); row.SizeFlagsStretchRatio = 1; var frame = row.Add(new PanelContainer().Quiet()).Min(224, 126); frame.SizeFlagsVertical = SizeFlags.ShrinkBegin; frame.AddThemeStyleboxOverride("panel", Kit.Shared("still", () => { var s = Ui.Box(Colors.Black, 1, Ui.Line); return s; }));
+        var row = into.Add(Kit.Row(20)).Grow(true, true); var frame = row.Add(new PanelContainer().Quiet()).Min(224, 126); frame.SizeFlagsVertical = SizeFlags.ShrinkBegin; frame.AddThemeStyleboxOverride("panel", Kit.Shared("still", () => { var s = Ui.Box(Colors.Black, 1, Ui.Line); return s; }));
         if (Footage.Has("small/" + film)) frame.Add(new Still("small/" + film));
         var body = row.Add(Kit.Col(7)).Grow(); var head = body.Add(Kit.Row(12)); head.Add(Kit.Label(numeral, 18, Ui.Mute, Ui.Title)); head.Add(Kit.Label(title, 18, Ui.Text, Ui.Head)); var l = body.Add(Kit.Label(text, 15, new("dcdddf"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 7);
     }

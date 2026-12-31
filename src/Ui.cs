@@ -33,13 +33,14 @@ public static class Ui
     };
 
     static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}.woff2");
-    /// <summary>The condensed cut has a space so narrow that a word runs into the number before it, so its space is a little wider here.</summary>
+    /// <summary>Archivo has a space so narrow that words run into each other in a small window, where a letter can only stand on a whole pixel. So its space is a little wider here, and that of the condensed cut even more.</summary>
+    static Font Plain(string weight) => new FontVariation { BaseFont = F("archivo-" + weight), SpacingSpace = 1 };
     static Font Narrow(string weight) => new FontVariation { BaseFont = F("archivo-condensed-" + weight), SpacingSpace = 2 };
     /// <summary>
     /// Title and Head are the lettering of the Golds, for names, windows, sections and headlines. It only has capitals. Everything else uses the plain faces,
     /// Cond is for numbers and tight labels, and Serif is the voice of the book: descriptions and what people say.
     /// </summary>
-    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = F("archivo-400"), Medium = F("archivo-500"), Semi = F("archivo-600"), Bold = F("archivo-700"),
+    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = Plain("400"), Medium = Plain("500"), Semi = Plain("600"), Bold = Plain("700"),
         Cond = Narrow("500"), CondSemi = Narrow("600"), CondBold = Narrow("700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
 
     static readonly Dictionary<string, Texture2D> icons = [];

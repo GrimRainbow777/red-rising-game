@@ -91,7 +91,7 @@ public sealed class RivalsWindow : GameWindow
         if (r.Circle.Count == 0) circle.Add(Kit.Label("Nobody holds an office there.", 16, Ui.Dim)); for (int i = Math.Max(1, r.Circle.Count); i < 3; i++) circle.Add(new Control().Quiet()).Grow();
         c.Add(Kit.Spring()).Grow(false, true); var deeds = c.Add(Kit.Col(6)); deeds.Add(Kit.Heading("What you can do")); var acts = deeds.Add(Kit.Row(20)).Min(0, 100);
         // War and peace stand under the first of their people, everything about duels under the other two.
-        float cell = (wide - 40) / 3; var peace = acts.Add(Kit.Col(0)).Grow(); var fight = acts.Add(Kit.Col(0)).Grow(); if (!narrow) (peace.SizeFlagsStretchRatio, fight.SizeFlagsStretchRatio) = (cell, 2 * cell + 20); War(peace, r); Duel(fight, r); if (tags.GetChildCount() > 0) c.Add(tags); else tags.Free();
+        float cell = (wide - 40) / 3; var peace = acts.Add(Kit.Col(0)).Grow(); var fight = acts.Add(Kit.Col(0)).Grow(); if (!narrow) (peace.SizeFlagsStretchRatio, fight.SizeFlagsStretchRatio) = (cell, 2 * cell + 20); War(peace, r); Duel(fight, r, cell); if (tags.GetChildCount() > 0) c.Add(tags); else tags.Free();
     }
 
     /// <summary>The badge, the name and the voice of the House in front of its first city, and what lies between it and the player.</summary>
@@ -165,11 +165,13 @@ public sealed class RivalsWindow : GameWindow
         if (Game.Pledge(r) is { } pledge) c.Add(Game.Dressed(pledge)); else c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(r.Relation == Relation.Peace ? "Neither side can attack before that." : Bond(r).Text, 14, Ui.Dim, wrap: true));
     }
 
-    void Duel(Container c, RivalView r)
+    void Duel(Container c, RivalView r, float cell)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.Serving(Office.Heir); bool fight = mine != null && theirs != null;
         if (!fight) { c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(mine == null ? "Nobody is there to fight a duel for you." : "They have no champion whom you could call out.", 15, Ui.Dim, wrap: true)); return; }
-        Container two = narrow ? c : c.Add(Kit.Row(20)); foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; Bet(two.Add(Game.Row("duel", Odds.DuelName(terms), $"Standing\u00a0+{Balance.Stakes(terms).Fame:0} or\u00a0−{Balance.Shame(V.Me.Id, Balance.Stakes(terms).Shame):0}", DuelDialog.For(Game, r, terms), tip)).Grow(), Balance.DuelChance(V.Me.Id, mine!, r.Id, theirs!), effect); }
+        Container two = narrow ? c : c.Add(Kit.Row(20)); List<OrderRow> rows = []; foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; var row = two.Add(Game.Row("duel", Odds.DuelName(terms), $"Standing\u00a0+{Balance.Stakes(terms).Fame:0} or\u00a0−{Balance.Shame(V.Me.Id, Balance.Stakes(terms).Shame):0}", DuelDialog.For(Game, r, terms), tip)).Grow(); Bet(row, Balance.DuelChance(V.Me.Id, mine!, r.Id, theirs!), effect); rows.Add(row); }
+        // Side by side each has only the width of one person. If one of the names is too long for it, both are set in the condensed letters.
+        if (!narrow && rows.Any(x => ((Control)x.GetChild(0)).GetCombinedMinimumSize().X > cell)) foreach (var x in rows) if (x.GetChild(0).GetChild(0).GetChild(1).GetChild(0) is Label name) { name.AddThemeFontOverride("font", Ui.CondSemi); name.AddThemeFontSizeOverride("font_size", 17); }
         DuelDialog.Button(c, Game, r, () => Game.Open(new RivalsWindow(r.Seat)), true);
     }
     /// <summary>The chance to win stands large before the price, as the odds of an attack do in the side panel.</summary>

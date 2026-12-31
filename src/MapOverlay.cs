@@ -127,7 +127,7 @@ public partial class MapStage
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
             if (n == 0) continue; float total = -8, widest = 0; for (int i = 0; i < n; i++) { float w = ChipWide(to[i]); total += w + 8; widest = Math.Max(widest, w); }
-            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
+            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - (region == Selected && act == null ? Math.Max(m.Top, RingSize + 3) : m.Top), sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
@@ -143,7 +143,13 @@ public partial class MapStage
             void Lay(int way, ReadOnlySpan<int> worlds)
             {
                 row.Clear(); way = Side(way);
-                if (way < 2) { float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return; }
+                if (way < 2)
+                {
+                    // What a row would only touch at one end, like the words of the next mark, it makes room for.
+                    float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)), aside = 0; var strip = new Rect2(x, way == 0 ? low : high - ChipHigh, total, ChipHigh).Grow(4);
+                    foreach (var t in taken) if (strip.Intersection(t) is { Area: > 0 } o && o.Size.X < total / 4) aside = t.GetCenter().X < strip.GetCenter().X ? Math.Max(aside, o.Size.X) : Math.Min(aside, -o.Size.X);
+                    x = Math.Clamp(x + aside, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return;
+                }
                 float tall = worlds.Length * (ChipHigh + 6) - 6; bool east = way % 2 == 0; var mid = way < 4 ? m.At + new Vector2(0, sat == null ? -6 : 8) : way < 6 && sat != null ? sat.At : m.At + new Vector2(0, 48); float gap = way is 4 or 5 && sat != null ? ring + 10 : out1, y = mid.Y - tall / 2;
                 foreach (int w in worlds) { row.Add(new Rect2(east ? mid.X + gap : mid.X - gap - ChipWide(w), y, ChipWide(w), ChipHigh)); y += ChipHigh + 6; }
             }
