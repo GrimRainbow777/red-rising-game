@@ -21,8 +21,8 @@ namespace RedRising;
 /// counsel (prints what the Politico says now: the card, the line above the orders, the council and every open matter) | counsel open | counsel card | counsel memory [WORD] (prints what they remember, or first puts something into it) | counsel check (saves and loads that memory, and opens saves without one or with a broken one) | alert KIND (the card brings up an open matter, such as WarOnUs or LandWeak, whatever was said before) | politico Always|Urgent|Asked (when they speak up) | notes on|off (Festus)
 /// advice long|off (makes every sentence of the Politico as long as the longest that there may be) | faith N N N (loyalty of Imperator, Politico and Heir, -1 for an empty chair)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
-/// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
-/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
+/// quality Low|Medium|High | rush (as many frames as there can be, to measure the time of one) | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
+/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | mouse wheel|backwards|mirrored|rolls|flights VALUE (the settings for it) | hands [drags|clicks|zooms|flights|finds|backs|notches|replays|orbits|settings|page|path] (takes the map in a real hand and says what is wrong, see HandTest.cs) | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | round DEGREES DOWN ZOOM [X Z] (shows the Solar System from another side at once) | stop SECONDS (holds the Solar System at that moment) | chart (says where every world stands) | bare (hides the panels) | texts [tips] (prints every text on the screen)
 /// burn NAME (what a frame costs without a graphics card, to compare shaders) | adds (what it costs to put 400 nodes on the screen) | jank SECONDS (the longest frames of that time, and how many pipelines the graphics card had to learn) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | tap ID (a real click on a province) | hover TEXT (rests the pointer on the control with that text or tooltip) | say (the match in one line) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// shoot | reel | city eye, light, sky, set .. (pictures for the news without any interface: see Footage4Test and tools/footage/takes.py)
 /// </summary>
@@ -302,7 +302,7 @@ public partial class Dev : Node
             }
             // ending Claim|Conquest|Standing|Rising [SEAT] : the match is over like this, and that seat has won
             case "ending": G!.Match.Change4Test(s => { s.Outcome = Enum.Parse<Outcome>(a[1]); s.Winner = a[1] == "Rising" ? -1 : a.Length > 2 ? int.Parse(a[2]) : 0; }); G.Reload(); Dialogs.End(G); break;
-            case "pointer": Pointer.Show4Test(a[1], float.Parse(a[2])); break;   // pointer PATH SCALE : its three forms as pictures, which no screenshot shows
+            case "pointer": Pointer.Show4Test(a[1], float.Parse(a[2])); break;   // pointer PATH SCALE : its forms as pictures, which no screenshot shows
             case "save": GD.Print("save ", G!.Match.SaveAs(a[1])); break;
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
@@ -375,6 +375,7 @@ public partial class Dev : Node
                 // freeze [PICTURE.png] keeps one picture of the city, which costs nothing to draw from then on, and writes it down. still PICTURE.png shows such a file, thaw ends it
                 else if (a[1] == "freeze") { CityStage.Still4Test = true; await Frames(3); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = stage.View4Test(); if (a.Length > 2) img.SavePng(a[2]); stage.Freeze4Test(img); }
                 else if (a[1] == "wait") { var w = System.Diagnostics.Stopwatch.StartNew(); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70) await Frames(1); }
+                else if (a[1] is "track" or "pull" or "monkey" or "hands" or "time") await CityHand4Test.Do(a, stage);
                 else if (a[1] is "still" or "thaw") stage.Freeze4Test(a[1] == "thaw" ? null : Image.LoadFromFile(a[2]));
                 else if (a[1] is "mark" or "order") { if (stage.GetChildren().OfType<CityHud>().First().Mark4Test(a[2]) is { } p) await Do([a[1] == "mark" ? "move" : "click", $"{p.X}", $"{p.Y}"]); else GD.Print("no such marker in the picture"); }   // the pointer on the marker with this icon, or a click there
                 else if (a[1] is "meet" or "ask")
@@ -390,6 +391,7 @@ public partial class Dev : Node
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
             case "soft": MapArt.Soft = true; MapArt.Whole = a.Length > 1; break;
             case "quality": Settings.Level = Enum.Parse<Quality>(a[1]); if (a.Length > 2) GetViewport().MeshLodThreshold = float.Parse(a[2]); break;
+            case "rush": Godot.Engine.MaxFps = 0; break;
             case "blind": RenderingServer.RenderLoopEnabled = a.Length > 1 && a[1] == "off"; break;
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
@@ -414,6 +416,9 @@ public partial class Dev : Node
             case "hold": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(int.Parse(a[2])); Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = false }); break;
             case "fly": if (int.TryParse(a[1], out int town)) G!.EnterCity(town); else G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1])); break;
             case "leave": G!.LeaveCity(); break;
+            case "round": { float N(int i, float or = 0) => a.Length > i ? float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture) : or; G!.Map.Around4Test(N(1), N(2), N(3, 1), N(4), N(5)); break; }
+            case "stop": G!.Map.Stop4Test(float.Parse(a[1])); await Frames(20); break;
+            case "chart": GD.Print(G!.Map.Chart4Test); break;
             case "track": G!.Map.Track4Test(a[1] == "off" ? "" : a[1]); break;
             case "look": { float N(int i) => float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture); G!.Map.Look4Test(N(1), N(2), N(3)); break; }
             case "texts": foreach (var c in Main.FindChildren("*", "Control", true, false).OfType<Control>().Where(c => c.IsVisibleInTree())) { string say = c is Label l ? l.Text : c is Button b ? b.Text : c is RichTextLabel r ? r.GetParsedText() : "", tip = a.Length > 1 ? c.TooltipText : ""; if (say + tip != "") GD.Print("| ", say, tip == "" ? "" : " {" + tip.Replace("\n", " / ") + "}"); } break;
@@ -562,6 +567,8 @@ public partial class Dev : Node
             case "jank": { static string Made() => string.Join('/', new[] { Performance.Monitor.PipelineCompilationsCanvas, Performance.Monitor.PipelineCompilationsMesh, Performance.Monitor.PipelineCompilationsSurface, Performance.Monitor.PipelineCompilationsDraw, Performance.Monitor.PipelineCompilationsSpecialization }.Select(m => Performance.GetMonitor(m))); string had = Made(); int drawn = Godot.Engine.GetFramesDrawn(); var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms, {Godot.Engine.GetFramesDrawn() - drawn} drawn, pipelines {had} to {Made()}"); break; }
             case "hc": await HcTest4Test.Run(a, Main, Frames); break;   // pictures of the HC, see HcTest.cs
             case "quit": Main.Quit(); break;
+            case "mouse": switch (a[1]) { case "wheel": Settings.Wheel = float.Parse(a[2]); break; case "backwards": Settings.Backwards = a[2] == "on"; break; case "mirrored": Settings.Mirrored = a[2] == "on"; break; case "rolls": Settings.Rolls = a[2] == "on"; break; case "flights": Settings.Flights = Enum.Parse<Trips>(a[2]); break; } break;
+            case "hands": await this.Add(new HandTest { Main = Main }).Run(a.Length > 1 ? a[1] : ""); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
             // guide STEP [CHAPTER] : the lessons at one step, with everything prepared for it. guide steps : prints the names of all steps. guide finish : the page after the last one. guide note KEY : one of the notes in the first match

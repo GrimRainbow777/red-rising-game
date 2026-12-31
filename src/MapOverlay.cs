@@ -30,8 +30,8 @@ public partial class MapStage
     World? face;
     void UpdateOverlay(float dt)
     {
-        bool late = trip == null || trip.T > .70f, ready = Current == null ? late : late && built == Current && hold > .6f && diving < 0; if (face != Current && ink == 0 && ready) { face = Current; hover = Hot.None; if (Current is { } at && !Playing && !showcase && MoonsOf(at).Length > 0) Sfx.Play("map_moons"); }
-        float to = face == Current && ready && !showcase ? 1 : 0; ink = to >= ink ? Math.Min(to, ink + dt * 3.2f) : Math.Max(0, ink - dt * 6);
+        bool late = trip == null || trip.T > .55f, ready = Current == null ? late : late && built == Current && hold > .6f && diving < 0; if (face != Current && ink == 0 && ready) { face = Current; hover = Hot.None; if (Current is { } at && !Playing && !showcase && MoonsOf(at).Length > 0) Sfx.Play("map_moons"); }
+        float to = face == Current && ready && !showcase ? 1 : 0; ink = to >= ink ? Math.Min(to, ink + dt * 4.5f) : Math.Max(0, ink - dt * 6);
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
         foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
         var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
@@ -39,7 +39,7 @@ public partial class MapStage
         bool still = view == lastView && !popping; if (!still || !resting) dirty = true; resting = still; lastView = view; Layer.Pixel = 1 / Math.Max(GetScreenTransform().Scale.X, .1f); brief = Layer.Pixel > 1.3f;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
-        dirty = false; if (face != null && face == built) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(); }
+        dirty = false; if (face != null && face == built) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(dt); }
         // The layers work in canvas coordinates.
         foreach (var l in layers) { l.Position = -Origin; l.Modulate = new(1, 1, 1, MapGeo.Smooth(0, 1, ink)); l.Visible = ink > 0; if (l.Visible) l.QueueRedraw(); }
         if (ink <= 0) zones.Clear();

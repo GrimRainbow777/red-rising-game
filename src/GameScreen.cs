@@ -59,7 +59,7 @@ public partial class GameScreen : Control
         Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, PanelTop, -Edge, -foot);
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
-        modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
+        modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); }; Steer();
         layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this); Politico = new(this); Map.Word = Politico.OnAir; Map.Heard = Politico.Heard; Card = this.Add(new CounselCard(this));
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);

@@ -107,7 +107,7 @@ public static partial class HelpDialog
     /// <summary>The chapters. Film is the picture of the HC that opens one, and nothing where the page begins with pictures of its own.</summary>
     public static readonly (string Name, string Icon, string Film, Action<VBoxContainer, GameScreen> Fill)[] Pages =
     [
-        ("Goal", "claim", "throne", Goal), ("What you see", "globe", "", See), ("Your turn", "endturn", "senate_1", Turn), ("The Colors", "loyalty", "market_1", Colors), ("Your circle", "circle", "ceremony", Circle), ("The HC", "hc", "address", Screens), ("War", "attack", "battle_1", War), ("The Rising", "rising", "base", Rising), ("Worlds and lanes", "solar", "fleet_1", Worlds), ("Keys", "click", "", Controls),
+        ("Goal", "claim", "throne", Goal), ("What you see", "globe", "", See), ("Your turn", "endturn", "senate_1", Turn), ("The Colors", "loyalty", "market_1", Colors), ("Your circle", "circle", "ceremony", Circle), ("The HC", "hc", "address", Screens), ("War", "attack", "battle_1", War), ("The Rising", "rising", "base", Rising), ("Worlds and lanes", "solar", "fleet_1", Worlds), ("Mouse and keys", "click", "", Controls),
     ];
 
     /// <summary>The manual: the chapters stand on the left like a table of contents, and the open one is set like the page of a book, with signs in its margin.</summary>
@@ -346,11 +346,18 @@ public static partial class HelpDialog
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {
-        Lead(c, "Everything can be done with the mouse. These are for people in a hurry."); int worlds = g.V.Worlds.Count(); var grid = Facts(c);
+        Lead(c, "The left button takes hold, the right button turns the view, and the wheel goes nearer."); int worlds = g.V.Worlds.Count(); Part(c, "The mouse on the map", "map"); var f = Facts(c);
+        Fact(f, "click", "Click", "Selects a province, or flies to a world or along a lane. It also stops a world that still rolls.");
+        Fact(f, "city", "Double click", "Goes one step nearer: to a world, to a province, and from there down into the city. On empty space between the worlds it brings back the usual view.");
+        Fact(f, "land", "Drag", "Whatever you take hold of stays under the pointer: the ground of a world, the space between the worlds, or a street in a city. Let go while your hand is moving, and it rolls on.");
+        Fact(f, "globe", "Drag with the right button", "Leads you around the Sun, or around a place in a city. Up and down change how steeply you look at it. A globe turns with either button.");
+        Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back. Between two places it takes two notches more, so that nobody falls out of a world.");
+        Fact(f, "play", "In a replay", "A click skips it. If you move the map instead, the replay goes on, and the map stays where you put it.");
+        Part(c, "Keys", "click"); c.Add(Words("Everything can be done with the mouse. The keys are for people in a hurry.")); var grid = Facts(c); grid.AddThemeConstantOverride("v_separation", 14);
         void K(string what, params string[] keys) { var r = grid.Add(Kit.Row(6)).Grow().Min(0, 32); var caps = r.Add(Kit.Row(5)).Min(150); foreach (var k in keys) caps.Add(k is "to" or "or" ? Kit.Label(k, 15, Ui.Dim) : HowToPage.Cap(k, 16)); r.Add(Kit.Label(what, 16, Ui.Text)).Grow(); }
-        K("End the turn", "Enter"); K("Close, one level up, or pause", "Esc"); K("One level up", "Backspace"); K("Globe or flat map", "M"); K("Turn or move the view", "W", "A", "S", "D");
-        if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("The HC", "N"); K("Ask your Politico", "P"); K("Full screen", "F11");
-        Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "click", "Click", "Selects a province, or flies to a world or along a lane. A double click moves closer, and a second one leads into the city."); Fact(f, "globe", "Drag", "Turns the world under you. With the right button you move the picture once you are closer."); Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back.");
+        K("End the turn", "Enter"); K("Close, one level up, or pause", "Esc"); K("One level up", "Backspace"); K("Globe or flat map", "M"); K("Move the view", "W", "A", "S", "D"); K("Nearer or farther", "+", "or", "-"); K("Turn the view in a city", "Q", "or", "E");
+        if (worlds > 1) { K("Next world", "Q", "E", "or", "Tab"); K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("The HC", "N"); K("Ask your Politico", "P"); K("Full screen", "F11");
+        c.Add(Kit.Gap(2)); c.Add(Words("How fast the wheel is, which way it turns and how long a flight takes can be changed in the menu, under Mouse and view."));
     }
     /// <summary>A step of the introduction, to click on: a small pyramid.</summary>
     sealed partial class Dot : RichButton

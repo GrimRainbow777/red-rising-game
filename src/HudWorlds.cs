@@ -86,7 +86,7 @@ public partial class HudWorlds : GamePanel
         static readonly ShaderMaterial skin = new() { Shader = look }; const float R = 50; static readonly Vector2 at = new(-14, Axis);
         readonly bool on;
         public Star() { }
-        public Star(bool on, Action go) : base(go, "The Solar System\nAll worlds of this match and the lanes between them.\nKey: 0", 0, 0) { this.on = on; Bare(this); var ball = this.Add(new ColorRect { Material = skin }).Quiet(); float s = R * 2.7f; (ball.Position, ball.Size) = (at - new Vector2(s, s) / 2, new(s, s)); }
+        public Star(bool on, Action go) : base(go, $"The Solar System\n{(on ? "Back to the usual view of all worlds." : "All worlds of this match and the lanes between them.")}\nKey: 0", 0, 0) { this.on = on; Bare(this); var ball = this.Add(new ColorRect { Material = skin }).Quiet(); float s = R * 2.7f; (ball.Position, ball.Size) = (at - new Vector2(s, s) / 2, new(s, s)); }
         public override void _Draw()
         {
             // The words begin where the ring has already turned away under them, and still end before the name of the first world.
