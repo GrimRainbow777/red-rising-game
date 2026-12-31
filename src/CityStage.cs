@@ -19,6 +19,14 @@ public partial class CityStage : Control
     SubViewport view = null!; TextureRect screen = null!; ColorRect clouds = null!; CityHud hud = null!; readonly ShaderMaterial mist = new(); CityScene? city; CityCamera? cam; Task? work; IEnumerator<string>? steps; PlayerView seen = null!;
     float cover, rush, clock, arrive = -1; bool leaving, raised; public static bool Fast4Test, Still4Test; public bool Ready4Test => arrive >= 1; public string State4Test => city?.Field == null ? "no city" : $"{city.Times4Test}{city.Field.Shown} models, {city.Field.Triangles} triangles of models, {city.Life.Shown} movers, {city.Life.Triangles} of theirs";
 
+    /// <summary>What the graphics card has to do for one picture of the city.</summary>
+    public async Task<string> Cost4Test()
+    {
+        var id = view.GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(id, true); var all = new List<double>(); for (int i = 0; i < 40; i++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (i > 9) all.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(id)); } RenderingServer.ViewportSetMeasureRenderTime(id, false);
+        int Of(RenderingServer.ViewportRenderInfoType t, RenderingServer.ViewportRenderInfo i) => RenderingServer.ViewportGetRenderInfo(id, t, i); const RenderingServer.ViewportRenderInfo tris = RenderingServer.ViewportRenderInfo.PrimitivesInFrame, calls = RenderingServer.ViewportRenderInfo.DrawCallsInFrame;
+        return $"{Of(RenderingServer.ViewportRenderInfoType.Visible, tris)} triangles in {Of(RenderingServer.ViewportRenderInfoType.Visible, calls)} calls, {Of(RenderingServer.ViewportRenderInfoType.Shadow, tris)} for shadows, middle {all.Order().ElementAt(all.Count / 2):0.00} ms on the card";
+    }
+
     public override void _Ready()
     {
         view = this.Add(new SubViewport { OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, HandleInputLocally = false }); screen = this.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture() }.Quiet()).Fill();

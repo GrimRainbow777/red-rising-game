@@ -21,7 +21,7 @@ public partial class CityField : Node3D
     public void Add(string name, List<Thing> list)
     {
         if (list.Count == 0) return; var p = CityParts.Get(name); float big = Math.Max(p.Size.Y, Math.Max(p.Size.X, p.Size.Z)); bool tree = name.StartsWith("tree") || name is "palm" or "cypress" or "shrub", rock = name.StartsWith("rock");
-        var k = new Kind { Piece = p, Count = list.Count, All = new float[list.Count * Stride], At = new Vector3[list.Count], Size = new float[list.Count], Growth = tree, Small = big < 9 && !tree, Reach = tree ? 260 : rock ? 420 : big < 9 ? 130 : 190 };
+        var k = new Kind { Piece = p, Count = list.Count, All = new float[list.Count * Stride], At = new Vector3[list.Count], Size = new float[list.Count], Growth = tree, Small = big < 9 && !tree, Reach = tree ? 260 : rock ? 420 : name.StartsWith("fort_") ? 640 : big < 9 ? 130 : 190 };   // the wall around a city is made of many short pieces, and it must not fall apart far away
         for (int i = 0; i < list.Count; i++)
         {
             var t = list[i]; var (s, c) = MathF.SinCos(t.Yaw); int o = i * Stride; var q = t.Scale; var a = k.All;

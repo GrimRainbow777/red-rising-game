@@ -20,6 +20,8 @@ This file is written by `tools/city/build.py`: change `tools/city/KIT.head.md` i
 
 Vehicles use the look `move`, which is the wall material that can also drive along a lane.
 
+Thin lamps are never drawn narrower than a pixel. What that needs is written into them at importing by `tools/city/lamps.gd`, so a new file with lamps needs `import_script/path="res://tools/city/lamps.gd"` in its `.glb.import`.
+
 ## The color of the owner
 Vertex color, alpha = how much of the owner's color a point takes (0 or 1 in the models). The other channels: R = shade in corners (baked), G = dirt, B = how freely cloth swings. Flags always have the color of the owner. The gold emblem comes from a white picture with alpha.
 
