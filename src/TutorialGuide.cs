@@ -71,12 +71,14 @@ public partial class Guide : Control
     public Step? Now => step; public Way? NowWay => way; public Rect2? NowAt => Aimed(); public GuideCard Card => card; public Rect2 CardAt => new(at, card.Size);
     public string Chapter(int n) => Chapters[n].Name; public int Count => Chapters.Length;
 
+    /// <summary>His greeting is heard as soon as he is seen, and not during a replay.</summary>
+    bool greet;
     void Go(int n, bool resumed = false)
     {
         // Nothing to do here, or already done.
         while (n < steps.Count && !resumed && steps[n].Skip?.Invoke() == true) n++;
         if (n >= steps.Count) { step = null; card.Visible = false; ring.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Sfx.Play("fest_chapter", wait: .1f); Keep(); return; }
-        bool other = step?.Chapter != steps[n].Chapter; if (step == null) Sfx.Play("fest_full", wait: .8f); else if (n > steps.IndexOf(step)) Sfx.Play(other ? "fest_chapter" : step.Done != null ? "fest_done" : "fest_note", other || step.Done != null ? 0 : -5, wait: .1f); step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
+        bool other = step?.Chapter != steps[n].Chapter; if (step == null) greet = true; else if (n > steps.IndexOf(step)) Sfx.Play(other ? "fest_chapter" : step.Done != null ? "fest_done" : "fest_note", other || step.Done != null ? 0 : -5, wait: .1f); step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
         sinceStep = remarkLeft = 0; slips = 0; way = null; target = seen = null; placed &= !other; selected = g.Selected; hovered = 0; dragged = 0; wheeled = 0; gift = "";
         Arrange(); Keep(); if (other) g.Refresh(); if (Ways().FirstOrDefault(w => w.Province >= 0) is { } p && g.Window == null && g.Selected != p.Province) g.Map.Focus(p.Province);
         Tick();
@@ -166,6 +168,7 @@ public partial class Guide : Control
         Unfold(g.Get<HudColors>(), "colors"); Unfold(g.Get<HudGoal>(), "goal");
         if (V.Over && !Teach.Done) Teach.Done = true; bool quiet = replay || V.Over || Aside || step == null; Wait(L.Paused && !g.Busy && !replay && !V.Over);
         if (quiet || L.Paused) { card.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); ring.Lie(shade.Frame, shade.Ring, side, dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
+        if (greet) { greet = false; Sfx.Play("fest_full", wait: .15f); }
         sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         // Whoever has lost sight of a province is shown the way back to it, on the globe if need be, but not while they are turning the globe.

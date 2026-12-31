@@ -37,7 +37,7 @@ public static class HcSound
 /// <summary>The sound of the great HC. The box says when its signs, plates and break-ins come, because its picture has a clock of its own.</summary>
 public partial class HcScreen
 {
-    Voice? hum, grain, carrier, view, speech, sting, burst; string air = ""; Channel? heard; Story? told; bool tuning, begun, spoken; float since, talk; readonly HashSet<Story> tolled = []; readonly HashSet<string> beds = [];
+    Voice? hum, grain, carrier, view, speech, sting, burst; (Story? Of, Voice? Now) toll; readonly List<Voice> shots = []; string air = ""; Channel? heard; Story? told; bool tuning, begun, spoken; float since, talk; readonly HashSet<Story> tolled = []; readonly HashSet<string> beds = [];
 
     void Wake()
     {
@@ -45,24 +45,26 @@ public partial class HcScreen
         foreach (var c in Hc.Channels)
         {
             var f = box.Face(c); f.Signs = () => { sting?.Stop(.06f); sting = Sfx.Play("hc_sting_" + HcSound.Of(c), Calm); }; f.Breaks = on => { if (c != now.Channel) return; burst?.Stop(.12f); burst = Sfx.Play(on ? "hc_break_in" : "hc_break_end"); if (on) { speech?.Stop(.1f); speech = null; Music.Aside(4.2f); } };
-            f.Plates = () => { if (c != now.Channel || facts.Signal == Signal.Black) return; Sfx.Play("hc_plate_" + HcSound.Of(c), Calm, gap: .12f); if (HcSound.Toll(now) is var toll && toll != "" && tolled.Add(now)) Sfx.Play(toll, wait: .3f); };
+            f.Plates = () => { if (c != now.Channel || facts.Signal == Signal.Black) return; Sfx.Play("hc_plate_" + HcSound.Of(c), Calm, gap: .12f); if (HcSound.Toll(now) is var heavy && heavy != "" && tolled.Add(now)) toll = (now, Sfx.Play(heavy, wait: .3f)); };
         }
     }
     /// <summary>While the program runs by itself and nobody touches anything, it steps back a little.</summary>
     float Calm => runs && told != null ? -4 : 0;
-    void Sleep() { foreach (var x in new[] { hum, grain, carrier, view, speech, sting, burst }) x?.Stop(.2f); foreach (var b in beds) Music.Back(b, 1.2f); Music.Hush("reports", 1); Sfx.Play("hc_close"); }
+    /// <summary>What comes a moment later must not come any more when the HC has been closed.</summary>
+    void Shot(Voice? v) { shots.RemoveAll(x => !x.Alive); if (v != null) shots.Add(v); }
+    void Sleep() { foreach (var x in new[] { hum, grain, carrier, view, speech, sting, burst, toll.Now }.Concat(shots)) x?.Stop(.2f); foreach (var b in beds) Music.Back(b, 1.2f); Music.Hush("reports", 1); Sfx.Play("hc_close"); }
     void Catch() { Ears.Instead(); Sfx.Play(runs ? "hc_hold" : "hc_go"); Run(!runs); }
 
     /// <summary>Another story is on. A held key runs through many of them in a moment, and over the edge of a turn two come at once, so only the last one of each frame is heard.</summary>
     void Tune() { if (tuning) return; tuning = true; Callable.From(Heed).CallDeferred(); }
     void Heed()
     {
-        tuning = false; if (!IsInsideTree() || now == told && heard == now.Channel) return; bool first = heard == null, other = heard != now.Channel, black = facts.Signal == Signal.Black; speech?.Stop(.12f); speech = null;
-        if (other) { sting?.Stop(.06f); Sfx.Play("hc_turn", Calm, side: .3f, wait: first ? .18f : 0, gap: .12f); if (first && now.Channel == Channel.Net) Sfx.Play("hc_marker", wait: 1.2f); }
+        tuning = false; if (!IsInsideTree() || now == told && heard == now.Channel) return; bool first = heard == null, other = heard != now.Channel, black = facts.Signal == Signal.Black; speech?.Stop(.12f); speech = null; if (toll.Of != now) toll.Now?.Stop(.3f);
+        if (other) { sting?.Stop(.06f); burst?.Stop(.12f); burst = null; Sfx.Play("hc_turn", Calm, side: .3f, wait: first ? .18f : 0, gap: .12f); if (first && now.Channel == Channel.Net) Shot(Sfx.Play("hc_marker", wait: 1.2f)); }
         else if (!black) { Ears.Instead(); Sfx.Play("hc_cut_" + HcSound.Of(now.Channel), Calm, gap: .12f); }
-        if (first && facts.Signal == Signal.Bought) Sfx.Play("hc_gift", wait: 1.5f); string bed = black ? "hc_black" : "hc_" + HcSound.Of(now.Channel); beds.Add(bed); Music.Over(bed, bed, .8f);
+        if (first && facts.Signal == Signal.Bought) Shot(Sfx.Play("hc_gift", wait: 1.5f)); string bed = black ? "hc_black" : "hc_" + HcSound.Of(now.Channel); beds.Add(bed); Music.Over(bed, bed, .8f);
         if (facts.Signal == Signal.Stolen) carrier ??= Sfx.Loop("hc_taken", 0, 2); else { carrier?.Stop(.6f); carrier = null; }
-        if (told?.Turn != now.Turn && !black) Sfx.Play("hc_ticker", wait: 1.1f, gap: .5f); (heard, told, since, begun, spoken, talk) = (now.Channel, now, other ? -.35f : 0, false, black, 0);
+        if (told?.Turn != now.Turn && !black) Shot(Sfx.Play("hc_ticker", wait: 1.1f, gap: .5f)); (heard, told, since, begun, spoken, talk) = (now.Channel, now, other ? -.35f : 0, false, black, 0);
     }
     /// <summary>The picture gets its air, and a little later somebody speaks, for about as long as the words on the plate would take.</summary>
     void Listen(float d)
@@ -72,13 +74,13 @@ public partial class HcScreen
         if (!spoken && since > .8f && !f.Stolen) { spoken = true; talk = Math.Clamp((told.Headline.Length + told.Lead.Length) / 16f, 3.5f, 11); speech = HcSound.Speaks(told.Speaker); } if (speech != null && (talk -= d) <= 0) { speech.Stop(.35f); speech = null; }
     }
     /// <summary>The desk of the Politico, with all the reports, is a quiet place. The program goes on behind a closed door.</summary>
-    void Desk(bool on) { Ears.Instead(); Sfx.Play(on ? "hc_papers" : "hc_papers_off"); Music.Hush("reports", on ? .25f : 1); view?.Fade(on ? 0 : 1, .25f); hum?.Fade(on ? .3f : 1, .25f); carrier?.Fade(on ? 0 : 1, .25f); if (on) { speech?.Stop(.2f); speech = null; spoken = true; sting?.Stop(.1f); burst?.Stop(.1f); } }
+    void Desk(bool on) { Ears.Instead(); Sfx.Play(on ? "hc_papers" : "hc_papers_off"); Music.Hush("reports", on ? .25f : 1); view?.Fade(on ? 0 : 1, .25f); hum?.Fade(on ? .3f : 1, .25f); carrier?.Fade(on ? 0 : 1, .25f); if (on) { speech?.Stop(.2f); speech = null; spoken = true; sting?.Stop(.1f); burst?.Stop(.1f); toll.Now?.Stop(.2f); foreach (var s in shots) s.Stop(.1f); } }
 }
 
 /// <summary>The sound of the HC while a turn is played back. It keeps below the map, which has the guns.</summary>
 public partial class HcLive
 {
-    Voice? sign, shows, talks; bool talked, jolted;
+    Voice? sign, shows, talks; readonly Voice?[] calls = new Voice?[3]; bool talked, jolted;
 
     void Tune() { sign = Sfx.Play(signal == Signal.Black ? "hc_live_black" : "hc_live_open"); Music.Over(this, signal == Signal.Black ? "hc_black" : "hc_live", 1.2f); }
     /// <summary>The cut to the next story. The first one has none, because the sign of the HC ends in it.</summary>
@@ -89,8 +91,8 @@ public partial class HcLive
     }
     void Announce(Happening h, Story s, bool alone)
     {
-        talked = alone || h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Fleet; float late = Math.Max(0, cut - .34f); if (!alone) Sfx.Play("hc_plate_" + HcSound.Of(channel), -7, side: -.3f, wait: late + .06f);
-        if (alone || s.Yours) Sfx.Play("hc_politico", alone ? 0 : -4, side: alone ? 0 : .4f, wait: alone ? .14f : late + .46f); if (HcSound.Note(v!, h) is var n && n != "") Sfx.Play(n, wait: late + .26f);
+        talked = alone || h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Fleet; float late = Math.Max(0, cut - .34f); if (!alone) calls[0] = Sfx.Play("hc_plate_" + HcSound.Of(channel), -7, side: -.3f, wait: late + .06f);
+        if (alone || s.Yours) calls[1] = Sfx.Play("hc_politico", alone ? 0 : -4, side: alone ? 0 : .4f, wait: alone ? .14f : late + .46f); if (HcSound.Note(v!, h) is var n && n != "") calls[2] = Sfx.Play(n, wait: late + .26f);
     }
     void Listen()
     {
@@ -98,5 +100,6 @@ public partial class HcLive
         bool jolt = taken && !first && age % 2.7f > 2.52f; if (jolt && !jolted) Sfx.Play("hc_jolt"); jolted = jolt;
     }
     void Still(float seconds) { shows?.Stop(seconds); talks?.Stop(seconds); shows = talks = null; }
-    void Hang(bool gone) { Still(gone ? .1f : .3f); if (gone) sign?.Stop(.1f); Music.Back(this, 1.5f); Sfx.Play(gone ? "hc_live_skip" : "hc_live_close"); }
+    void Quit() { foreach (var x in calls) x?.Stop(.1f); }
+    void Hang(bool gone) { Still(gone ? .1f : .3f); if (gone) { sign?.Stop(.1f); Quit(); } Music.Back(this, 1.5f); Sfx.Play(gone ? "hc_live_skip" : "hc_live_close"); }
 }

@@ -6,7 +6,7 @@ namespace RedRising;
 /// <summary>What is heard on the map: the air of each world, the flights between them, and the happenings of a replay. The pictures only read their clocks, and so do the sounds.</summary>
 public partial class MapStage
 {
-    Track? story, scene; Voice? air, flying, mist; string airs = ""; float airy = -1; bool shown;
+    Track? story, scene; Voice? air, flying, mist; string airs = ""; float airy = -1; bool shown = true;
 
     // ------------------------------------------------------------ the replay
 

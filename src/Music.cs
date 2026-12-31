@@ -38,7 +38,7 @@ public static class Music
     public static void Back(object who, float seconds = 1.6f) { if (layers.Find(l => l.Who.Equals(who) && !l.Who.Equals("match")) is { } x) { layers.Remove(x); x.Now?.Stop(seconds); foreach (var l in layers) l.Rise = seconds; } }
     static void Put(object who, string mood, float over, bool floor)
     {
-        if (!moods.ContainsKey(mood)) { GD.PushWarning($"There is no music for {mood}."); return; } var l = layers.Find(x => x.Who.Equals(who)); if (l != null && !floor && layers[^1] != l) { layers.Remove(l); layers.Add(l); } if (l?.Mood == mood) return;
+        if (!moods.ContainsKey(mood)) { GD.PushWarning($"There is no music for {mood}."); return; } var l = layers.Find(x => x.Who.Equals(who)); if (l != null && !floor && layers[^1] != l) { layers.Remove(l); layers.Add(l); l.Rise = over; } if (l?.Mood == mood) return;
         if (l == null) { l = new Layer { Who = who }; if (floor) layers.Insert(0, l); else layers.Add(l); } l.Now?.Stop(over); (l.Now, l.Mood, l.Air, l.Rise) = (null, mood, l.Mood == "silence" ? 0 : over * .35f, over); foreach (var p in moods[mood].Pieces) if (Sfx.Known(p)) Sfx.Fetch(p);
     }
     /// <summary>What is on top now.</summary>
@@ -53,7 +53,7 @@ public static class Music
         for (int i = 0; i < layers.Count; i++)
         {
             var l = layers[i]; bool top = i == layers.Count - 1;
-            if (!top) { if (l.Now is { Alive: true } v) { if (!l.Below) v.Fade(0, 1.1f); else if (v.Level <= 0 && !v.Hold) v.Hold = true; } l.Below = true; continue; }
+            if (!top) { if (l.Now is { Alive: true } v) { if (!l.Below) v.Fade(0, Math.Max(.05f, layers[^1].Rise)); else if (v.Level <= 0 && !v.Hold) v.Hold = true; } l.Below = true; continue; }
             if (l.Below) { l.Below = false; if (l.Now is { Alive: true } v) { v.Hold = false; v.Fade(1, l.Rise); } }
             if (l.Now is { Done: true } or { Ends: true }) { l.Now = null; var (_, least, most) = moods[l.Mood]; l.Air = (float)GD.RandRange(least, most); l.Rise = .05f; }
             if (l.Now != null || (l.Air -= dt) > 0) continue; var all = moods[l.Mood].Pieces.Where(Sfx.Known).ToList(); if (all.Count == 0) { l.Air = 600; continue; }

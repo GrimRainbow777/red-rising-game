@@ -25,7 +25,7 @@ public static class Sfx
             foreach (var bus in new[] { Songs, Themes, Effects, World }) { AudioServer.AddBus(); int i = AudioServer.BusCount - 1; AudioServer.SetBusName(i, bus); AudioServer.SetBusSend(i, Master); }
             AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1, PreGainDb = 5, Release = .12f });   // many blasts at once never crack, and the volumes a new player starts with are as loud as in other games
         }
-        if (Ears.Now == null) host.AddChild(new Ears()); foreach (var (name, s) in SoundList.All) if (s.Group is not "music" && !s.Loop) Fetch(name);
+        if (Ears.Now == null) host.AddChild(new Ears()); Fetch("title_dawn"); foreach (var (name, s) in SoundList.All) if (s.Group is not "music" && !s.Loop) Fetch(name);
     }
     /// <summary>Reads a sound in the background, so that it is there when it is needed.</summary>
     public static void Fetch(string name)
@@ -100,7 +100,7 @@ public partial class Ears : Node
     internal Voice? Start(string name, int take, float db, float pitch, float side, float wait, float rise)
     {
         // When there is too much to hear, the oldest short sound makes room.
-        if (voices.Count(v => !v.Done) >= Most) { if (voices.Find(v => !v.Done && !SoundList.All[v.Name].Loop) is { } old) Finish(old); else return null; }
+        if (voices.Count(v => !v.Done) >= Most) { if (voices.Find(v => !v.Done && SoundList.All[v.Name] is { Loop: false, Group: not "music" }) is { } old) Finish(old); else return null; }
         var x = new Voice { Name = name, Take = take, Db = db, Wait = wait, Pitched = pitch, Level = rise > 0 ? 0 : 1, Pace = rise > 0 ? 1 / rise : 0 }; string bus = Sfx.BusOf(name);
         if (Math.Abs(side) > .04f) { var p = wide.Count > 0 ? wide.Pop() : New(); var size = GetViewport().GetVisibleRect().Size; p.Position = new(size.X * (side + 1) / 2, size.Y / 2); p.Bus = bus; p.PitchScale = pitch; x.Wide = p; }
         else { var p = flat.Count > 0 ? flat.Pop() : this.Add(new AudioStreamPlayer()); p.Bus = bus; p.PitchScale = pitch; x.Flat = p; }
@@ -110,7 +110,7 @@ public partial class Ears : Node
     }
     void Turn(Voice v, float dt)
     {
-        if (v.Done || v.Held) return; if (v.Wait > 0) { if (v.Ends) { Finish(v); return; } v.Wait -= dt; if (v.Wait > 0) return; }
+        if (v.Done) return; if (v.Held) { if (v.Ends) Finish(v); return; } if (v.Wait > 0) { if (v.Ends) { Finish(v); return; } v.Wait -= dt; if (v.Wait > 0) return; }
         if (v.Pace > 0 && v.Level != v.Want) v.Level = Mathf.MoveToward(v.Level, v.Want, v.Pace * dt); if (v.Ends && v.Level <= 0) { Finish(v); return; }
         float db = v.Db + Mathf.LinearToDb(Math.Max(1e-4f, v.Level)); bool plays;
         if (v.Flat is { } f) { f.VolumeDb = db; if (f.Stream == null) { if (Late(v, dt) is not { } s) return; f.Stream = s; f.Play(); Listen4Test?.Invoke(v.Name); return; } plays = f.Playing; }

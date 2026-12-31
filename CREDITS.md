@@ -31,7 +31,12 @@ Skin, eyes, hair, clothes, light and the painting itself were made for this game
 
 ## Sound and music
 
-All sounds and all music were made for this game by the programs in `tools/sound`: the melodies, the instruments, the voices and the noises. No recording and no melody of anybody else is part of the game.
+All music was written for this game, and the programs in `tools/sound` play it. The strings, brass, woodwinds, organ, harp, piano, bells and most of the drums are recordings of real instruments, tone by tone, from two libraries by Versilian Studios and their contributors, released into the public domain (CC0 1.0):
+
+- [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
+- [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
+
+Everything else was made by the same programs without any recording: the voices, the lute, the zither and the machines in the music, and the effects and ambiences of the game. Only where a horn or a string is heard inside an effect, the recorded players play it. No melody of anybody else is part of the game.
 The programs use [NumPy](https://numpy.org) and [SciPy](https://scipy.org), and write their files with the audio library of Blender.
 
 ## Engine

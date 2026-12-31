@@ -48,7 +48,7 @@ public partial class HudWorlds : GamePanel
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
         string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w, v.Pace)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {Hud.KeyOf(Game.V, w)}{string.Concat(threats.Select(x => "\n!" + x))}";
         var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
-        if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) { k.Beat(); Sfx.Play("ui_radar", gap: 2); } }
+        if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
         p.Marks = marks; p.Ledger = () =>
         {
             var col = MapTip.About(v, w); if (throne) MapTip.Tell(col, $"{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}."); if (prey.Count > 0) MapTip.Tell(col, $"You could take {Few(prey)} this turn.");
@@ -60,6 +60,8 @@ public partial class HudWorlds : GamePanel
     /// <summary>The player first, then the rivals, the Rising and the minor Houses.</summary>
     static IEnumerable<RegionView> Sorted(PlayerView v, IEnumerable<RegionView> land) => land.OrderBy(r => r.Owner == v.Seat ? -9 : r.Owner == Region.Minor ? 99 : r.Owner == Region.Rebels ? 98 : r.Owner);
     /// <summary>What may soon cost the player something on these provinces, as far as they can know.</summary>
+    /// <summary>The worlds that carry the red sign now.</summary>
+    public HashSet<World> Warned() => [.. Game.V.Worlds.Where(w => Threats([.. Game.V.On(w)]).Any())];
     IEnumerable<string> Threats(List<RegionView> land)
     {
         var v = Game.V; var mine = land.Where(r => r.Owner == v.Seat).ToList(); var angry = mine.Where(r => r.Rising >= Balance.NoticedFrom).OrderByDescending(r => r.Rising).ToList();

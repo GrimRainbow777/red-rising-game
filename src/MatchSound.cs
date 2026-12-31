@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>What is heard in a match beside the map: the orders, the questions and their answers, the turn of the year, and which music fits how things stand.</summary>
 public partial class GameScreen
 {
-    string? word; int heft; float under; readonly HashSet<int> asked = []; int dawns; (int Seat, string State) goal = (-1, ""); (int Seat, double Credits, double Standing) purseWas = (-1, 0, 0);
+    string? word; int heft; float under; readonly HashSet<int> asked = []; int dawns; readonly Dictionary<int, string> goals = []; readonly Dictionary<int, (double Credits, double Standing)> purses = []; readonly Dictionary<int, HashSet<World>> alarms = [];   // all by seat, because several people may play at one screen
 
     /// <summary>Lets one sound be heard for everything that happens in this moment. When a click does several things at once, only the weightiest of them speaks.</summary>
     public void Say(string name, int weight, float db = 0)
@@ -67,8 +67,8 @@ public partial class GameScreen
     void Dawn()
     {
         Feel(); if (V.Over) return; bool first = dawns++ == 0, busy = Waiting != null; if (!first) Sfx.Play("ui_turn", busy ? -5 : 0);
-        if (purseWas.Seat == V.Seat) { double change = V.Me.Credits - purseWas.Credits + (V.Me.Standing - purseWas.Standing) * 2; if (Math.Abs(change) >= 1) Sfx.Play(change > 0 ? "ui_more" : "ui_less", wait: .35f); } purseWas = (V.Seat, V.Me.Credits, V.Me.Standing);
-        var claimant = V.Rivals.Where(r => r.Alive && r.Claiming).MinBy(r => r.ClaimHold - r.ClaimTurns); int left = V.ClaimHold - V.Me.ClaimTurns; string now = claimant != null ? "rival " + claimant.Seat : V.Me.Claiming ? "mine" : Checker.ClaimProblem(V) == null ? "open" : ""; bool fresh = goal != (V.Seat, now); goal = (V.Seat, now); float at = busy ? 4.2f : first ? 3.2f : 1.7f;
+        if (purses.TryGetValue(V.Seat, out var was)) { double change = V.Me.Credits - was.Credits + (V.Me.Standing - was.Standing) * 2; if (Math.Abs(change) >= 1) Sfx.Play(change > 0 ? "ui_more" : "ui_less", wait: .35f); } purses[V.Seat] = (V.Me.Credits, V.Me.Standing); var threats = Get<HudWorlds>().Warned(); if (threats.Except(alarms.GetValueOrDefault(V.Seat, [])).Any()) Sfx.Play("ui_radar", wait: .7f); alarms[V.Seat] = threats;
+        var claimant = V.Rivals.Where(r => r.Alive && r.Claiming).MinBy(r => r.ClaimHold - r.ClaimTurns); int left = V.ClaimHold - V.Me.ClaimTurns; string now = claimant != null ? "rival " + claimant.Seat : V.Me.Claiming ? "mine" : Checker.ClaimProblem(V) == null ? "open" : ""; bool fresh = goals.GetValueOrDefault(V.Seat, "") != now; goals[V.Seat] = now; float at = busy ? 4.2f : first ? 3.2f : 1.7f;
         if (claimant != null) { if (fresh) Sfx.Play("ui_rival_claims", wait: at); else Sfx.Play("ui_drum", wait: at, pitch: claimant.ClaimHold - claimant.ClaimTurns <= 1 ? .8f : .9f); }
         else if (now == "mine") for (int i = 0; i < Math.Clamp(left, 1, 4); i++) Sfx.Play("ui_drum", -i, wait: at + i * .62f, gap: .3f);
         else if (now == "open" && fresh) Sfx.Play("ui_reach", wait: at);

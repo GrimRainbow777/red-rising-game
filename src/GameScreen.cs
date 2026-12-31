@@ -44,7 +44,7 @@ public partial class GameScreen : Control
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage { Flat = Settings.Flat && Match.Lesson == null, Retold = Match.Kept > 0, Match = Match.Mark, Shelf = () => Folded }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
+        Map = this.Add(new MapStage { Flat = Settings.Flat && Match.Lesson == null, Retold = Match.Kept > 0, Match = Match.Mark, Shelf = () => Folded }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft; city.Muffled = () => modal.Visible;
         layer = this.Add(new Control()).Fill().Quiet(); Hc.Warm();
         int foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);
@@ -248,12 +248,12 @@ public partial class GameScreen : Control
     }
     /// <summary>The tooltip of the button that opened a window would still come up over it while the pointer rests there. Godot only asks what lies under the pointer when it moves, so it is told that it did.</summary>
     void Untip() => Callable.From(() => { if (!IsInsideTree()) return; var view = GetViewport(); var at = view.GetMousePosition(); view.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true); }).CallDeferred();
-    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; layer.Modulate = Colors.White; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; layer.Modulate = Colors.White; if (curtain) { curtain = false; Map.Visible = !inside; layer.Visible = !Map.Playing; city.Cover(false); if (inside) Music.Hush("city", .5f); } }
     /// <summary>Behind a window only the planet stays, dark and far away. The words of the panels would stick out around it like dirt.</summary>
     void Still() { veil?.Kill(); layer.Modulate = new(1, 1, 1, 0); }   // after a replay the panels are still fading in when the first question comes
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
-    void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; city.Cover(true); }
-    bool curtain, mapWas;
+    void Curtain() { if (curtain) return; curtain = true; Map.Visible = layer.Visible = false; city.Cover(true); Music.Hush("city", 1); }
+    bool curtain;
     public bool Busy => modal.Visible;
     /// <summary>Puts a picture behind the dialog that is open now, over the map. The map is not drawn any more once the picture has faded in.</summary>
     public void Backdrop(Control c, float fade = 0) { modal.Add(c).Fill(); modal.MoveChild(c, 1); if (fade > 0) { c.Appear(fade); var t = c.CreateTween(); t.TweenInterval(fade); t.TweenCallback(Callable.From(Curtain)); } }

@@ -67,7 +67,7 @@ public partial class HcLive : Control
     public void Hush() { if (!open) Visible = false; }
     /// <summary>While the program runs its footage stays in memory, and no longer.</summary>
     void Rolls(bool on) { if (on != rolls) { rolls = on; if (on) Footage.Hold(); else Footage.Release(); } }
-    bool rolls; public override void _ExitTree() { Rolls(false); Still(.2f); Music.Back(this); }
+    bool rolls; public override void _ExitTree() { Rolls(false); Still(.2f); Quit(); Music.Back(this); }
 
     // ------------------------------------------------------------ the truth
 

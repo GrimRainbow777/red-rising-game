@@ -115,10 +115,10 @@ public partial class Opening : NoteCard
         var foot = col.Add(Kit.Row(8)); var go = foot.Add(Kit.Button(s.Show, () => s.Go(g), look: Look.Primary)).Min(150, 32); go.FocusMode = FocusModeEnum.None; foot.Add(Kit.Spring());
         var skip = foot.Add(Kit.Button("Skip", () => Teach.Steps = [.. Teach.Steps, s.Key], tip: "Skip this step", look: Look.Ghost)).Min(70, 32); skip.FocusMode = FocusModeEnum.None; card.ResetSize(); whole = card.Size.Y; brief = () => { bool less = !Fits(whole); if (words.Visible != less) return; words.Visible = band.Visible = face.Visible = !less; go.TooltipText = less ? $"{s.Title}\n{text}" : ""; }; if (other) { card.Appear(.25f); Sfx.Play("fest_note", wait: .15f); }
     }
-    Action? brief;
+    Action? brief; bool parted;
     void Farewell()
     {
-        (now, brief) = (null, null); Sfx.Play("fest_full"); var (col, _) = Say((g.V.Mine.Count() > 1 ? "That is a sound beginning, dominus." : "That was a hard beginning, dominus, and Houses have come back from less.") + " At the start of each turn, the line above your orders names what matters most" + (Hints.Wanted(g) ? ", and I will leave you a note when something is new." : "."), Leave, "Thank you, Festus");
+        (now, brief) = (null, null); if (!parted) Sfx.Play("fest_full"); parted = true; var (col, _) = Say((g.V.Mine.Count() > 1 ? "That is a sound beginning, dominus." : "That was a hard beginning, dominus, and Houses have come back from less.") + " At the start of each turn, the line above your orders names what matters most" + (Hints.Wanted(g) ? ", and I will leave you a note when something is new." : "."), Leave, "Thank you, Festus");
         col.Add(Kit.Gap(3)); var b = col.Add(Kit.Button("Thank you, Festus", Leave, look: Look.Primary)).Min(190, 34); b.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; b.FocusMode = FocusModeEnum.None; card.Appear(.25f); card.Visible = true;
     }
     void Leave() { Teach.Opening = false; End(); }

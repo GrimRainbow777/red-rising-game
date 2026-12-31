@@ -85,7 +85,7 @@ Good places to change things:
 - `src/Tutorial*.cs`: the lessons of the tutorial. `src/Opening.cs`: the steps of the guided opening
 - `src/City*.cs`: how a city is planned, built and filled with people
 - `src/Sfx.cs` and `src/Music.cs`: how sounds are played and which music fits a match. `src/*Sound.cs`: what is heard where
-- `tools/sound/`: a recipe for every sound (`PLAN.md`) and every piece of music (`MUSIC.md`). `python make.py NAME` cooks one again, `python look.py FILE` shows it as a picture
+- `tools/sound/`: a recipe for every sound (`PLAN.md`) and every piece of music (`MUSIC.md`). `python make.py NAME` cooks one again, `python look.py FILE` shows it as a picture. The orchestra needs the recordings that `fetch.py` brings and `samples.py` prepares
 - `src/Ui.cs` and `src/Kit.cs`: colors, fonts, buttons and cards for every screen
 
 ## Check the rules

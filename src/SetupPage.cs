@@ -132,7 +132,7 @@ public partial class SetupPage : MenuPage
     public override void Enter()
     {
         if (m.Problem != null) return;
-        m.Remember(); Menu.Main.Enter(LocalMatch.New(m.Config()));
+        m.Remember(); motif?.Stop(.2f); Menu.Main.Enter(LocalMatch.New(m.Config()));
     }
 }
 

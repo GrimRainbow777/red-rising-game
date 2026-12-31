@@ -50,7 +50,7 @@ public partial class CityStage : Control
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; Warm(); warm?.Dive(true); work = Behind.Run(() => made.Prepare(region, low));
     }
     /// <summary>Behind something that covers the whole screen the city is not drawn, but it stays where it is.</summary>
-    public void Cover(bool on) { covered = on; if (!open) return; sound.Cover(on); Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
+    public void Cover(bool on) { covered = on; sound.Cover(on); if (!open) return; Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
     bool covered;
     /// <summary>Shows the city, which comes out of the clouds as soon as it is ready.</summary>
     public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; sound.Clouds(region); }
@@ -124,7 +124,7 @@ public partial class CityStage : Control
         Stop = to; next = -1; var s = city!.Plan.Stops[Stop]; city.Under(s.Look); cam!.Enter(s); cam.Jump(s.Az, s.Down, s.Away, s.On); hud.Lit();
     }
     /// <summary>Page up and page down go from one place of a city to the next.</summary>
-    public override void _UnhandledKeyInput(InputEvent e) { if (Flying && e is InputEventKey { Pressed: true, Keycode: Key.Pageup or Key.Pagedown } k && city!.Plan.Stops.Count > 1) { Go(Stop + (k.Keycode == Key.Pageup ? -1 : 1)); AcceptEvent(); } }
+    public override void _UnhandledKeyInput(InputEvent e) { if (Flying && !covered && e is InputEventKey { Pressed: true, Keycode: Key.Pageup or Key.Pagedown } k && city!.Plan.Stops.Count > 1) { Go(Stop + (k.Keycode == Key.Pageup ? -1 : 1)); AcceptEvent(); } }
 
     // ------------------------------------------------------------ the mouse
 

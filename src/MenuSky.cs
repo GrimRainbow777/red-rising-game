@@ -31,12 +31,13 @@ public partial class MenuSky : ColorRect
     public static float Tip(Vector2 size) => Mathf.Round(size.Y * .098f);
     static float High(Vector2 size) => Base(size) - Tip(size);
 
+    Voice? dawn;
     /// <summary>Changes from one page to the next: whether the pyramid stands before the world, how much of the color of the world is gone, and how dark its far side is.</summary>
     public void Turn(bool pyramid, float gray, float dark)
     {
         tween?.Kill(); tween = CreateTween(); float s = silver, g = glass, n = night; var from = sun; var to = pyramid ? Rises : MapGeo.Sun;
-        if (pyramid && !drawn) { Sfx.Play("title_dawn", wait: .25f); (glass, silver, night, Drawn) = (1, gray, dark, 0); tween.TweenInterval(.25); tween.TweenMethod(Callable.From<float>(t => { Drawn = t; Tell(); }), 0f, 1f, Length); Tell(); }
-        else { Drawn = 1; tween.TweenMethod(Callable.From<float>(t => { (silver, glass, night, sun) = (Mathf.Lerp(s, gray, t), Mathf.Lerp(g, pyramid ? 1 : 0, t), Mathf.Lerp(n, dark, t), from.Lerp(to, t).Normalized()); Tell(); }), 0f, 1f, .45f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic); }
+        if (pyramid && !drawn) { dawn = Sfx.Play("title_dawn", wait: .25f); TreeExiting += () => dawn?.Stop(.4f); (glass, silver, night, Drawn) = (1, gray, dark, 0); tween.TweenInterval(.25); tween.TweenMethod(Callable.From<float>(t => { Drawn = t; Tell(); }), 0f, 1f, Length); Tell(); }
+        else { dawn?.Stop(.4f); Drawn = 1; tween.TweenMethod(Callable.From<float>(t => { (silver, glass, night, sun) = (Mathf.Lerp(s, gray, t), Mathf.Lerp(g, pyramid ? 1 : 0, t), Mathf.Lerp(n, dark, t), from.Lerp(to, t).Normalized()); Tell(); }), 0f, 1f, .45f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic); }
         drawn = true;
     }
     /// <summary>A part of the drawing: it begins at from and is done at to.</summary>

@@ -19,17 +19,18 @@ public sealed class CitySound
     // ------------------------------------------------------------ coming and going
 
     /// <summary>The camera has dived into the clouds, and the city is not there yet.</summary>
-    public void Clouds(int at) { Stop(.15f); region = at; dice = new(at * 31 + 7); cloud = Sfx.Loop(at == Lore.Lykos ? "city_shaft" : CloudCover.Look(at).Kind == 2 ? "city_hull" : "city_cloud", -1, .12f); }
+    public void Clouds(int at) { Stop(.15f); leaving = false; region = at; dice = new(at * 31 + 7); cloud = Sfx.Loop(at == Lore.Lykos ? "city_shaft" : CloudCover.Look(at).Kind == 2 ? "city_hull" : "city_cloud", -1, .12f); if (covered) cloud?.Fade(0, .05f); }
     /// <summary>The clouds part.</summary>
-    public void Begin() { leaving = false; cloud?.Stop(1.4f); cloud = null; Sfx.Play("city_reveal"); Sfx.Play("city_name", wait: 1.9f); (wait, look, arrived, flashes, room, stolen, warned, told, quarter) = (0, 0, 0, -1, 0, true, true, null, null); due.Clear(); }
-    public void Leave() { leaving = true; Sfx.Play("city_leave"); Fade(.55f); word?.Stop(.2f); word = null; }
+    public void Begin() { leaving = false; cloud?.Stop(1.4f); cloud = null; if (!covered) { Add(Sfx.Play("city_reveal")); Add(Sfx.Play("city_name", wait: 1.9f)); } (wait, look, arrived, flashes, room, stolen, warned, told, quarter) = (0, 0, 0, -1, 0, true, true, null, null); due.Clear(); }
+    public void Leave() { if (leaving) return; leaving = true; Sfx.Play("city_leave"); Fade(.55f); word?.Stop(.2f); word = null; }
     /// <summary>Everything ends at once. Nothing is heard of a city that nobody is in.</summary>
     public void Stop(float seconds) { if (region < 0) return; Fade(seconds); cloud?.Stop(seconds); word?.Stop(seconds); cloud = word = null; region = -1; }
+    void Add(Voice? v) { if (v != null) single.Add(v); }
     void Fade(float seconds) { foreach (var v in beds.Values) v.Stop(seconds); beds.Clear(); foreach (var v in single) v.Stop(seconds); single.Clear(); }
     /// <summary>Something covers the whole screen, such as the HC. The city goes on behind it, and is not heard.</summary>
-    public void Cover(bool on) { covered = on; foreach (var v in beds.Values) v.Fade(0, .3f); if (on) { foreach (var v in single) v.Stop(.3f); single.Clear(); word?.Stop(.2f); word = null; } wait = 0; }
+    public void Cover(bool on) { covered = on; flashes = -1; cloud?.Fade(on ? 0 : 1, .3f); foreach (var v in beds.Values) v.Fade(0, .3f); if (on) { foreach (var v in single) v.Stop(.3f); single.Clear(); word?.Stop(.2f); word = null; } wait = 0; }
     /// <summary>To another place of the city. Another room lies behind mist, and the way there is a lift or a tunnel.</summary>
-    public void Go(bool mist, float far) { if (mist) Sfx.Play("city_mist"); else Sfx.Play("city_glide", Mathf.Lerp(-8, 0, Math.Clamp(far / 900, 0, 1)), gap: .3f); }
+    public void Go(bool mist, float far) { if (covered) return; if (mist) Sfx.Play("city_mist"); else Sfx.Play("city_glide", Mathf.Lerp(-8, 0, Math.Clamp(far / 900, 0, 1)), gap: .3f); }
 
     // ------------------------------------------------------------ the mix
 
@@ -129,7 +130,7 @@ public sealed class CitySound
     /// <summary>Somebody in the street says a line. Nobody hears the words, only the voice of the Color.</summary>
     public void Speak(string voice, string figure, int who, float late)
     {
-        word?.Stop(.08f); string name = voice == "Child" ? "say_child" : $"say_{voice.ToLowerInvariant()}_{(figure.EndsWith("_f") || figure.Contains("woman") || figure.Contains("wife") ? "f" : figure.EndsWith("_m") || figure.Contains("man") || figure.Contains("guard") || figure.Contains("giant") ? "m" : who % 2 == 0 ? "m" : "f")}"; word = Sfx.Play(name, wait: late, gap: .3f, pitch: .94f + .12f * ((uint)who * 7 % 11 / 10f));
+        if (covered) return; word?.Stop(.08f); string name = voice == "Child" ? "say_child" : $"say_{voice.ToLowerInvariant()}_{(figure.EndsWith("_f") || figure.Contains("woman") || figure.Contains("wife") ? "f" : figure.EndsWith("_m") || figure.Contains("man") || figure.Contains("guard") || figure.Contains("giant") ? "m" : who % 2 == 0 ? "m" : "f")}"; word = Sfx.Play(name, wait: late, gap: .3f, pitch: .94f + .12f * ((uint)who * 7 % 11 / 10f));
     }
     public void Hush() { if (word is { Alive: true } w) w.Stop(.15f); word = null; }
 }

@@ -33,7 +33,7 @@ public sealed class Track(IReadOnlyList<Cue> cues, float length)
         if (c.Name == "*") { foreach (var (_, v) in held) v.Fade(c.Level, c.Rise); return; }
         bool loop = SoundList.All.TryGetValue(c.Name, out var s) && s.Loop; if (loop ? at >= End(c) : at - c.At > .25f) return;
         if (loop) { if (Sfx.Loop(c.Name, c.Db, c.Rise, c.Pitch) is { } v) held.Add((c, v)); }
-        else if (Sfx.Play(c.Name, c.Db, c.Pitch, c.Side) is { } v) { if (c.Until > 0) held.Add((c, v)); else rung.Add(v); }
+        else if (Sfx.Play(c.Name, c.Db, c.Pitch, c.Side, gap: 0) is { } v) { if (c.Until > 0) held.Add((c, v)); else rung.Add(v); }
     }
     /// <summary>Ends all of it. The tails of what has already been heard may ring on over a cut in the picture, unless the player has jumped over it.</summary>
     public void Stop(float seconds, bool tails = false) { foreach (var (_, v) in held) v.Stop(seconds); held.Clear(); if (!tails) foreach (var v in rung) v.Stop(seconds); rung.Clear(); Music.Back(this, 1.2f); was = float.MaxValue; }

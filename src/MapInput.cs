@@ -111,10 +111,11 @@ public partial class MapStage
         if (h.World is { } w) { if (Open(w)) { if (w == Current) ShowWorld(w); else Go(w); } }
         else if (h.Region >= 0) Picked?.Invoke(h.Region);
     }
+    Vector2 rested;   // where the pointer was the last time. If the map moves below it, nobody has touched anything, and nothing is heard
     void Hover()
     {
         var h = mouseIn ? HotAt(mouse) : Hot.None; if (h.World is { } w && !Open(w)) h = Hot.None;
-        if (h != hover) { if (h.Any && !Playing && !showcase && trip == null && steer == default) Sfx.Play("ui_hover", -4, h.World != null ? .8f : 1, gap: .08f); hover = h; hovering = 0; tip.Visible = false; dirty = true; } var sight = mouseIn ? SightAt(mouse) : null; if (sight != watched) { watched = sight; hovering = 0; tip.Visible = false; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
+        if (h != hover) { if (h.Any && !Playing && !showcase && trip == null && steer == default && mouse != rested) Sfx.Play("ui_hover", -4, h.World != null ? .8f : 1, gap: .08f); hover = h; hovering = 0; tip.Visible = false; dirty = true; } rested = mouse; var sight = mouseIn ? SightAt(mouse) : null; if (sight != watched) { watched = sight; hovering = 0; tip.Visible = false; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
     }
     /// <summary>Lights up a world as if the pointer were on it, for its picture in the bar below.</summary>
     public void Hint(World? w) { hinted = w; dirty = true; if (w is { } x) Preload(x); }
