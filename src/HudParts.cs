@@ -221,14 +221,24 @@ public static class Hud
         var m = then.Mood(c).Copy(); if (from is { } x) m.Loyalty = x; foreach (var (fear, by, _) in Drift(v, then, c, from).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
     }
     static readonly House Plain = new();
+    /// <summary>What the screens and the docks cost every turn. The rules take it before they count the income, and everything else in Drift after it.</summary>
+    static IEnumerable<(double By, string Why)> Mornings(PlayerView v, House h, Caste c)
+    {
+        if (h.Screens == Balance.Black) yield return (Balance.CrownMood(h, DockRule.Open, false, c, v.Pace), "Black screens");
+        var docks = ReferenceEquals(known.Then.Item1, h) && known.Orders.Find(o => o.Kind == OrderKind.Docks) is { } o ? (DockRule)o.Choice : v.DockRule;   // a new rule already counts at the end of this turn
+        if (c == Caste.Silver && v.IsMine(Lore.Phobos) && docks != DockRule.Open) yield return (Balance.CrownMood(Plain, docks, true, c, v.Pace), docks == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos");
+    }
+    /// <summary>The House that Ahead returns, in the very moment when the income is counted: a Color on the edge of slowing down may have crossed it by then. The best case is the one with the highest loyalty, see Most.</summary>
+    public static House Paying(PlayerView v, House then, bool best = false)
+    {
+        var h = Copy(then); best &= ReferenceEquals(known.Then.Item1, then);
+        foreach (var c in Enum.GetValues<Caste>()) { var m = h.Mood(c); if (best) m.Loyalty = known.Most[(int)c]; foreach (var (by, _) in Mornings(v, then, c)) m.AddLoyalty(by); } return h;
+    }
     /// <summary>What moves the mood of a Color at the end of every turn.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c, double? from = null)
     {
         // In the order in which the rules count them, because at 0 and at 100 that makes a difference.
-        var m = h.Mood(c).Copy(); if (from is { } x) m.Loyalty = x;
-        if (h.Screens == Balance.Black) { double by = Balance.CrownMood(h, DockRule.Open, false, c, v.Pace); m.AddLoyalty(by); yield return (false, by, "Black screens"); }
-        var docks = ReferenceEquals(known.Then.Item1, h) && known.Orders.Find(o => o.Kind == OrderKind.Docks) is { } o ? (DockRule)o.Choice : v.DockRule;   // a new rule already counts at the end of this turn
-        if (c == Caste.Silver && v.IsMine(Lore.Phobos) && docks != DockRule.Open) { double by = Balance.CrownMood(Plain, docks, true, c, v.Pace); m.AddLoyalty(by); yield return (false, by, docks == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos"); }
+        var m = h.Mood(c).Copy(); if (from is { } x) m.Loyalty = x; foreach (var (by, why) in Mornings(v, h, c)) { m.AddLoyalty(by); yield return (false, by, why); }
         double old = Balance.LoyaltyDrift(h, m, v.Pace); if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
         if (c == Caste.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
         if (Balance.TiresOfWar(c) && h.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");

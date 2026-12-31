@@ -117,7 +117,7 @@ public sealed class ReformsWindow : GameWindow
             _ => null,
         };
         if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Text, Ui.Text)); if (r.Key == "merit") Merit(c, then);
-        var land = V.Mine.Select(p => (p.Id, p.Mines, p.Markets, p.Troops ?? 0)).ToList(); Income a = Balance.IncomeOf(me, land, V.Pace), b = Balance.IncomeOf(then, land, V.Pace);
+        var land = V.Mine.Select(p => (p.Id, p.Mines, p.Markets, p.Troops ?? 0)).ToList(); Income a = Balance.IncomeOf(Hud.Paying(V, me), land, V.Pace), b = Balance.IncomeOf(Hud.Paying(V, then), land, V.Pace);
         var gains = new[] { ("credits", b.Credits - a.Credits, "credits"), ("helium", b.Helium - a.Helium, "helium-3"), ("influence", b.Influence - a.Influence, "influence") }.Where(g => Math.Abs(g.Item2) >= .1).ToList(); if (gains.Count == 0) return;
         var row = c.Add(new RichBox()).Tip("Your income\nWhat this reform would change today, with the new mood of every Color counted in.").Add(Kit.Row(8)).Quiet();
         foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Text)); row.Add(Kit.Label($"{d:+0.#;−0.#}", 17, d > 0 ? Ui.Good : Ui.Bad, Ui.CondSemi)).Quiet(); row.Add(Kit.Label(name + (icon == gains[^1].Item1 ? " each turn" : ""), 15, new("cbccd0"))).Quiet(); }

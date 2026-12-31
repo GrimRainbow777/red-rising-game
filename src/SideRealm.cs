@@ -22,10 +22,10 @@ public partial class SidePanel
         if (!Balance.Digs(region, Here.Mines) || Here.CrueltyEnds >= V.Turn && Here.Cruelty != "") return;
         bool open = grim || planned.Any(o => o.Kind == OrderKind.Cruelty && o.Region == region); var fold = new RowButton(() => { grim = !open; Rebuild(); }, "Cruel means\nMore helium-3 for some turns, and a chance every turn that all of Mars hears how. Refugees go to the Rising either way.", height: 48);
         into = body.Add(Kit.Col(0)); into.Add(fold); var head = fold.Row; head.Add(Kit.Icon("cruelty", 24, Ui.Bad)); var words = head.Add(Kit.Col(-1)).Grow().Mid(); words.Add(Kit.Label("Cruel means", 16, Ui.Text, Ui.Medium)); words.Add(Kit.Label("More helium-3, at a risk", 14, Ui.Dim)); head.Add(new Chevron { Down = open }); if (!open) return;
-        var now = IncomeOf(V.Mine);
+        var others = planned.Where(x => x.Kind != OrderKind.Cruelty).ToList(); double Dug(List<Order> plan) => Balance.IncomeOf(Hud.Paying(V, Hud.Ahead(V, plan).Me), V.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace).Helium; double now = Dug(others);
         foreach (var m in Balance.Cruelties)
         {
-            var o = new Order(OrderKind.Cruelty) { Region = region, Key = m.Key }; double more = Balance.IncomeOf(Hud.Ahead(V, planned.Where(x => x.Kind != OrderKind.Cruelty).Append(o)).Me, V.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace).Helium - (planned.Contains(o) ? Balance.IncomeOf(V).Helium : now.Helium);
+            var o = new Order(OrderKind.Cruelty) { Region = region, Key = m.Key }; double more = Dug([.. others, o]) - now;
             Act(m.Key, m.Name, $"+{more:0.#} helium-3 for {m.Turns} turns, {WindowParts.Percent(Balance.CrueltyRisk(V.Me, m))} a turn to be found out", o,
                 $"{m.Text}\n{(m.Relief > 0 ? $"The Rising here −{m.Relief:0} at once, and a strike ends.\n" : "")}If it comes out: Red loyalty −{Balance.ScandalRed:0}, standing −{Balance.Shame(V.Me.Id, Balance.ScandalShame):0.#}, and the Rising +{Balance.ScandalHere:0} here and +{Balance.ScandalElsewhere:0} in your other provinces. A cunning Politico keeps it quiet for longer.");
         }
