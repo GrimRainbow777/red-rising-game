@@ -95,6 +95,19 @@ public partial class Actor : Node3D
         pose = p; skin.SetShaderParameter("leg_l", p.LegL); skin.SetShaderParameter("leg_r", p.LegR); skin.SetShaderParameter("arm_l", p.ArmL); skin.SetShaderParameter("arm_r", p.ArmR); skin.SetShaderParameter("spine", p.Spine); skin.SetShaderParameter("drop", p.Drop * tall); skin.SetShaderParameter("palm", p.Palm);
         if (hand.GetParent() == null) return; var at = Hand(-1); var back = Bent(-1, new(-(shoulder + .035f) * tall, 1.05f * tall, 0)); var along = (at - back).Normalized(); var ahead = Bent(-1, new(-(shoulder + .035f) * tall, .87f * tall, .1f)) - at; var side = along.Cross(ahead).Normalized(); hand.Transform = new(new Basis(side, along, side.Cross(along)) * new Basis(Vector3.Right, p.Blade.X) * new Basis(Vector3.Back, p.Blade.Y), at);
     }
+    /// <summary>
+    /// A soldier with a rifle in both hands: across the breast with up at 0, and at the shoulder with 1, the barrel straight ahead and the left side turned to the enemy. Push throws it back at the moment of a shot.
+    /// </summary>
+    public void Aims(Posture p, float up, float push = 0)
+    {
+        const float side = .62f; p = p with { Spine = new(p.Spine.X, p.Spine.Y - side * up, p.Spine.Z + side * up, p.Spine.W + .10f * up) }; Vector3 held = new(-.11f, 1.158f, .245f), along = new Vector3(.30f, .19f, 0).Normalized(), ahead = new(MathF.Sin(side), 0, MathF.Cos(side));
+        var rest = new Basis(along, new(-along.Y, along.X, 0), Vector3.Back); var turn = Quaternion.Identity.Slerp(new Quaternion(new Basis(ahead, Vector3.Up, ahead.Cross(Vector3.Up)) * rest.Transposed()), up); var grip = held.Lerp(new(-.155f, 1.395f, .255f), up) - turn * along * push;
+        skin.SetShaderParameter("gun", new Vector4(turn.X, turn.Y, turn.Z, turn.W)); skin.SetShaderParameter("grip", grip);
+        // Places on the rifle as it lies across the breast: the grip, the wood before the magazine, and the end of the barrel.
+        Vector3 On(float x, float y) => Transform * (X(Y((turn * (new Vector3(x, y, .245f) - held) + grip) * tall, default, p.Spine.Y), new(0, .93f * tall, 0), p.Spine.X) - new Vector3(0, p.Drop * tall, 0)); Take(Reach(p, On(.085f, 1.262f), On(-.10f, 1.09f))); Muzzle = On(.37f, 1.468f);
+    }
+    /// <summary>Where the shots of somebody who Aims leave the barrel.</summary>
+    public Vector3 Muzzle { get; private set; }
     /// <summary>Red war paint. Palm: up to 1 a line is drawn across the left palm, up to 2 it spreads over all of it. Cheek: what the fingers leave there.</summary>
     public void Smear(float palm, float cheek) => skin.SetShaderParameter("smear", new Vector2(palm, cheek));
     /// <summary>The light of the scene goes to every material of the kit, and from there to this one.</summary>

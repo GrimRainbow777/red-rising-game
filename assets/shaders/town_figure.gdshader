@@ -29,6 +29,7 @@ const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035),
 #ifdef ACTOR
 // The leads of a film are drawn one by one, and Actor.cs says how each of them holds every limb.
 uniform vec3 leg_l = vec3(0.0); uniform vec3 leg_r = vec3(0.0); uniform vec4 arm_l = vec4(0.0); uniform vec4 arm_r = vec4(0.0); uniform vec4 spine = vec4(0.0); uniform float drop = 0.0; uniform float self = 0.5; uniform vec4 paint : source_color = vec4(1.0);
+uniform vec4 gun = vec4(0.0); uniform vec3 grip = vec3(0.0);   // how the rifle is turned, and where the hand holds it (see Actor.Aims). Without that it hangs on the back.
 uniform vec2 palm = vec2(0.0); uniform vec2 smear = vec2(0.0); varying vec4 v_rest;   // how the hands turn around the wrist, the war paint (see Actor.Smear), and where a point is when the body stands still
 #endif
 void bend_x(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c) + p; n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }
@@ -109,6 +110,9 @@ void vertex() {
 		v.z -= w * (0.10 * go * speed + flies * 0.12) + 0.03 * part * go; v.z += sin(q - part * 4.5 + v.x * 5.0) * 0.055 * w * wind; v.x += sin(q * 0.7 - part * 3.0) * 0.045 * w * wind; v.y += w * go * 0.03 * speed;
 	} else if (limb == 7) { vec3 neck = vec3(0.0, 1.56 * K, 0.0); float w = smoothstep(1.34 * K, 1.60 * K, v.y); bend_y(v, n, neck, look * w); bend_x(v, n, neck, (nod - flies * 0.75) * w); }
 	else if (limb == 8) { vec3 top = vec3(-part * K, 1.44 * K, 0.0); if (pose != 6 || flies > 0.5) { bend_z(v, n, top, -r.y); bend_x(v, n, top, -r.x); } else v.y += go * 0.02; }
+#ifdef ACTOR
+	else if (limb == 9 && gun != vec4(0.0)) { v -= vec3(-0.11, 1.158, 0.245) * K; v += 2.0 * cross(gun.xyz, cross(gun.xyz, v) + gun.w * v) + grip * K; n += 2.0 * cross(gun.xyz, cross(gun.xyz, n) + gun.w * n); }
+#endif
 	else if (limb == 9 && !holds) { v.xz = -v.xz; n.xz = -n.xz; v.z -= 0.02; }
 	if (limb == 3 || limb == 4 || limb == 0 || limb == 5 || limb == 7 || limb == 9) { float w = limb == 0 ? smoothstep(hip, 1.3 * K, VERTEX.y) : 1.0; if (limb == 5) w = 1.0 - part; bend_y(v, n, vec3(0.0), twist * w); bend_x(v, n, body, lean * w); }
 	// No two are built alike.

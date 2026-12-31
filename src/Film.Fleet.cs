@@ -35,7 +35,7 @@ public abstract class Aboard(int region, Paint ours, Paint theirs, bool won, boo
 /// </summary>
 public sealed class Boarding(int region, string house, Paint ours, Paint theirs, Color foe, Color charge, Texture2D mark, bool won, bool prize, string told) : Aboard(region, ours, theirs, won, prize)
 {
-    const float Cross = 3.0f, Burst = 4.55f, Inside = 7.4f, Last = 10.8f, Turned = 3.8f; readonly List<(Actor Who, float When, Vector3 To)> party = []; readonly List<(MeshInstance3D Bit, Vector3 Way)> bits = []; readonly List<Actor> crew = []; MeshInstance3D plate = null!, set = null!; OmniLight3D glare = null!;
+    const float Cross = 3.0f, Burst = 4.55f, Inside = 7.4f, Last = 10.8f, Turned = 3.8f; readonly List<(Actor Who, float When, Vector3 To)> party = []; readonly List<(MeshInstance3D Bit, Vector3 Way)> bits = []; readonly List<Actor> crew = [], watch = []; MeshInstance3D plate = null!, set = null!; OmniLight3D glare = null!;
     public override float Length => Last + (Prize ? Turned : 0);
     public override (string, string) Words(float t) => t < Cross ? ("Boarding", $"The craft of House {house} cross the gap. They are built to bite.") : t < Inside ? ("Boarding", "They cut a door where there was none.") : t < Last ? (Won ? "The bridge is theirs" : "The corridor holds", told) : ("A captured ship", $"It turns, and flies for House {house}.");
 
@@ -53,7 +53,7 @@ public sealed class Boarding(int region, string house, Paint ours, Paint theirs,
         var door = new CityMesh { Mark = new(.7f, .4f, 0, 0) }; var disc = Enumerable.Range(0, n).Select(i => V(0, MathF.Sin(i * MathF.Tau / n) * r, MathF.Cos(i * MathF.Tau / n) * r)).ToArray(); for (int i = 0; i < n; i++) door.Quad(disc[i], disc[(i + 1) % n], Vector3.Zero, Vector3.Zero, "armor"); plate = P.Build(door); for (int i = 0; i < 9; i++) { var bit = new CityMesh { Mark = new(.6f, .6f, 0, 0) }; bit.Box(default, new(.25f + .35f * War.Roll(i, 1), .06f, .2f + .4f * War.Roll(i, 2)), Vector2.Down, "steel", "steel", true); bits.Add((P.Build(bit), V(3 + 5 * War.Roll(i, 3), 1.2f + 3 * War.Roll(i, 4), (War.Roll(i, 5) - .5f) * 7))); }
         set = P.Build(m); var up = new CityMesh(); Bridge(up, 200); P.Build(up); glare = P.Lamp(V(-w + .8f, y, 0), new("ff9a50"), 0, 9);
         // The guards of the ship on both sides of the hole, two of them close before the camera, and in the smoke those who come through the wall.
-        foreach (var (who, x, z) in new[] { ("trooper", 2.35f, 4.3f), ("trooper", -2.25f, 5.9f), ("trooper", -1.7f, -6.4f), ("trooper_f", .5f, -7.3f), ("trooper", 2.2f, -6.0f), ("trooper", -.7f, -9.4f), ("trooper", 1.6f, -9.9f) }) P.Life.Stand(who, [(V(x, 0, z), MathF.Atan2(-w - x, -z), new("3a3c42"), Stance.Guards)], CityLife.Part.People);
+        foreach (var (who, x, z) in new[] { ("trooper", 2.35f, 4.3f), ("trooper", -2.25f, 5.9f), ("trooper", -1.7f, -6.4f), ("trooper_f", .5f, -7.3f), ("trooper", 2.2f, -6.0f), ("trooper", -.7f, -9.4f), ("trooper", 1.6f, -9.9f) }) { var g = P.Play(who, new("3a3c42"), .13f * watch.Count); g.Position = V(x, 0, z); g.Rotation = new(0, MathF.Atan2(-w - x, -z), 0); watch.Add(g); }
         P.Lamp(V(.9f, 3.2f, 5.6f), new("b4c8e6"), 1.5f, 9); P.Lamp(V(0, 3.2f, -7), new("a9c0e4"), Pageant.Simple ? .9f : 2.2f, 12);
         for (int i = 0; i < 8; i++) { bool giant = i % 3 == 2; party.Add((P.Play(giant ? "giant_m" : i % 3 == 1 ? "gold_knight_f" : "gold_knight_helm", giant ? new("2a2a2e") : Props.Plate(Ours), .1f * i, !giant), Burst + .28f + .26f * i, new[] { V(-.2f, 0, 2.7f), V(-1.6f, 0, 1.9f), V(.9f, 0, .3f), V(1.2f, 0, -2.1f), V(-1.3f, 0, -2.6f), V(.1f, 0, -3.6f), V(1.5f, 0, 1.8f), V(-.4f, 0, .9f) }[i])); }
         // The bridge at the end: its crew with raised hands.
@@ -64,7 +64,7 @@ public sealed class Boarding(int region, string house, Paint ours, Paint theirs,
 
     protected override void Play(float t)
     {
-        P.Life.Crowds = (set.Visible = t < Inside) ? 1 : 0; foreach (var p in party) p.Who.Visible = t >= Cross; foreach (var c in crew) c.Visible = false; plate.Visible = t < Burst; if (t < Cross) Gap(t); else if (t < Inside) Breach(t); else if (t < Last) { if (Won) Taken(t - Inside); else Thrown(t - Inside); } else Turncoat(t - Last, Turned);
+        P.Life.Crowds = (set.Visible = t < Inside) ? 1 : 0; foreach (var p in party) p.Who.Visible = t >= Cross; foreach (var c in crew) c.Visible = false; foreach (var g in watch) g.Visible = t is >= Cross and < Inside; plate.Visible = t < Burst; if (t < Cross) Gap(t); else if (t < Inside) Breach(t); else if (t < Last) { if (Won) Taken(t - Inside); else Thrown(t - Inside); } else Turncoat(t - Last, Turned);
     }
     void Gap(float t)
     {
@@ -96,15 +96,24 @@ public sealed class Boarding(int region, string house, Paint ours, Paint theirs,
         foreach (var (who, when, to) in party)
         {
             float g = t - when; who.Visible = g > 0; if (g <= 0) continue; float far = V(-6, 0, 0).DistanceTo(to), run = Math.Min(1, g * 4.2f / far); var start = V(-6, .15f, 0); var gate = V(-2.2f, 0, 0); float first = start.DistanceTo(gate) / far; var p = run < first ? start.Lerp(gate, run / first) : gate.Lerp(to, (run - first) / (1 - first)); var way = run < first ? V(1, 0, 0) : (to - gate).Normalized(); if (run >= 1) way = V(0, 0, to.Z > 0 ? 1 : -1); who.Position = p; who.Rotation = new(0, MathF.Atan2(way.X, way.Z), 0);
-            var fights = Posture.Stands with { LegL = new(.35f, .45f, 0), LegR = new(-.35f, .25f, .3f), ArmR = new(1.5f + .3f * MathF.Sin(t * 9 + when * 7), .15f, .5f, .1f), ArmL = new(.8f, .3f, 1.0f, .3f), Spine = new(.16f, -.2f, .2f, 0), Drop = .05f, Blade = new(.3f, .1f) }; who.Take(Posture.Walks(g * 2.6f, .62f, fights).To(fights, Ease(run, .88f, 1)));
+            var fights = Posture.Stands with { LegL = new(.35f, .45f, 0), LegR = new(-.35f, .25f, .3f), ArmR = new(1.5f + .3f * MathF.Sin(t * 9 + when * 7), .15f, .5f, .1f), ArmL = new(.8f, .3f, 1.0f, .3f), Spine = new(.16f, -.2f, .2f, 0), Drop = .05f, Blade = new(.3f, .1f) }; float fist = 0; for (int i = 0; i < 34; i += 3) if (Shooter(i) is { } b && party[b].Who == who) fist = Math.Max(fist, Ease(Math.Abs(s - Shot(i) - .05f), .38f, .12f)); if (fist > 0) fights = fights with { ArmL = fights.ArmL.Lerp(new(1.45f, .02f, .12f, 0), fist) }; who.Take(Posture.Walks(g * 2.6f, .62f, fights).To(fights, Ease(run, .88f, 1)));
+        }
+        // The guards raise their rifles one after another while the wall glows, start back when it falls in, and then shoot. Bolt i belongs to guard i * 5 % 7.
+        for (int k = 0; k < watch.Count; k++)
+        {
+            float up = Ease(t, Cross + .55f + .13f * k, Cross + 1.05f + .13f * k), back = s > 0 ? MathF.Exp(-s * 4) * Ease(s, 0, .07f) : 0, push = 0; for (int i = 0; i < 34; i++) if (i % 3 != 0 && i * 5 % 7 == k && s - Shot(i) is >= 0 and < .3f and var d) push = Math.Max(push, MathF.Exp(-d * 14));
+            float sway = MathF.Sin(t * 1.9f + k * 2.3f); watch[k].Aims(Posture.Stands with { LegL = new(.12f + .26f * up, .12f + .30f * up, 0), LegR = new(-.08f - .16f * up, .06f + .14f * up, .10f + .12f * up), Spine = new(.02f + .08f * up - .24f * back - .03f * push, .02f * sway, .10f * (1 - up) * sway, .012f * sway), Drop = .035f * up }, up, .045f * push);
         }
         // Bolts, not lines: each is seen on its way from a muzzle to where it strikes.
         if (s > .3f) for (int i = 0; i < 34; i++)
         {
-            float at = .35f + 2.4f * War.Roll(i, 41), d = (s - at) / .13f; if (d is < 0 or > 1.3f) continue; bool guard = i % 3 != 0; var muzzle = new[] { V(2.05f, 1.32f, 4.0f), V(-2.2f, 1.32f, 5.5f), V(-1.7f, 1.32f, -6.0f), V(.4f, 1.32f, -6.9f), V(2.0f, 1.32f, -5.6f) }[i * 7 % 5]; var from = guard ? muzzle : V(-1.6f + 2 * War.Roll(i, 42), 1.35f, i % 2 == 0 ? 2.4f : -2.4f); var to = guard ? V(-2.7f + 2.6f * War.Roll(i, 44), .5f + 1.6f * War.Roll(i, 45), .8f * (War.Roll(i, 46) - .5f)) : V(-2.6f + 5.2f * War.Roll(i, 44), .7f + 1.7f * War.Roll(i, 45), i % 2 == 0 ? 7 : -14);
+            float d = (s - Shot(i)) / .13f; if (d is < 0 or > 1.3f) continue; bool guard = i % 3 != 0; var by = guard ? null : Shooter(i); if (!guard && by == null) continue; var from = by is { } b ? party[b].Who.Left : watch[i * 5 % 7].Muzzle; var to = guard ? from.Lerp(V(-3.0f, .6f + 1.5f * War.Roll(i, 45), 1.4f * (War.Roll(i, 46) - .5f)), .6f + .4f * War.Roll(i, 44)) : V(-2.6f + 5.2f * War.Roll(i, 44), .7f + 1.7f * War.Roll(i, 45), party[by!.Value].To.Z > 0 ? 7 : -14);
             var tint = guard ? new Color(1, .25f, .15f, 0) : new Color(.35f, .65f, 1, 0); if (d < 1) P.Glow(Fleet.Glow.Beam, from.Lerp(to, Math.Max(0, d - .28f)), from.Lerp(to, d), .03f, tint * 2.2f); if (d < .5f) P.Spot(from, .5f, tint * 1.6f); if (d > .85f) P.Spot(to, .45f, new Color(1, .7f, .4f, 0) * 1.5f);
         }
     }
+    /// <summary>Who of the boarders fires bolt i out of the glove: one of the Golds that are through the wall by then.</summary>
+    int? Shooter(int i) { int here = 0; int[] golds = [0, 1, 3, 4, 6, 7]; foreach (int g in golds) if (Shot(i) > party[g].When - Burst + .35f) here++; return here == 0 ? null : golds[i / 3 % here]; }
+    static float Shot(int i) => .35f + 2.4f * War.Roll(i, 41);
     /// <summary>The bridge after it: the leader of the party walks to the window, and the crew has its hands in the air.</summary>
     void Taken(float s)
     {
