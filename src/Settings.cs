@@ -34,12 +34,14 @@ public static class Settings
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (file.GetValue("window", "full", "").AsString() == "true") { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); GD.Print("DIAG right after: ", DisplayServer.WindowGetMode()); } Apply(); GD.Print("DIAG after apply: ", DisplayServer.WindowGetMode()); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
+    /// <summary>The test driver counts its waits in frames, so there a second always has 60 of them. 0 in the game: as many as the screen shows.</summary>
+    public static int Frames4Test;
     static void Apply()
     {
         if (screen == null) return; bool low = level == Quality.Low;
         screen.Msaa3D = level switch { Quality.High => Viewport.Msaa.Msaa4X, Quality.Medium => Viewport.Msaa.Msaa2X, _ => Viewport.Msaa.Disabled };
-        screen.Scaling3DScale = level switch { Quality.High => 1, Quality.Medium => .85f, _ => .6f }; screen.UseDebanding = !low; screen.MeshLodThreshold = level switch { Quality.High => 1, Quality.Medium => 1.5f, _ => 3 }; Engine.MaxFps = low ? 60 : 0;
+        screen.Scaling3DScale = level switch { Quality.High => 1, Quality.Medium => .85f, _ => .6f }; screen.UseDebanding = !low; screen.MeshLodThreshold = level switch { Quality.High => 1, Quality.Medium => 1.5f, _ => 3 }; Engine.MaxFps = low ? 60 : Frames4Test;
         RenderingServer.GlobalShaderParameterSet("map_quality", (float)level); MapLight.Apply(); Fit(); Changed?.Invoke();
     }
     /// <summary>

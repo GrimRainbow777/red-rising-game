@@ -31,7 +31,7 @@ public partial class Dev : Node
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     public override async void _Ready()
     {
-        await Frames(1);
+        Settings.Frames4Test = Engine.MaxFps = 60; await Frames(1);
         foreach (var line in System.IO.File.ReadAllLines(File)) await Run(line);
     }
     async Task Run(string line)
