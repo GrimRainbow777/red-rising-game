@@ -22,21 +22,28 @@ public partial class CitySky : Node3D
     {
         look = l; this.low = low; Hour = l.Hour; airless = l.Sight > 30000; air = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/town_sky.gdshader") };
         AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = new(2, 2) }, MaterialOverride = air, CustomAabb = new(new(-1e5f, -1e5f, -1e5f), new(2e5f, 2e5f, 2e5f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = !l.Under, SortingOffset = -1e6f });
-        AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = .06f, ShadowNormalBias = 1.6f, ShadowBlur = 1.2f, LightAngularDistance = Math.Min(l.SunSize, 1.2f), DirectionalShadowFadeStart = .85f });
+        AddChild(sun = Lamp(low)); sun.LightAngularDistance = Math.Min(l.SunSize, 1.2f);
         air.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); air.SetShaderParameter("stars", MapArt.Now<Texture2D>(MapArt.Path("stars.webp"))!); air.SetShaderParameter("cloud_amount", l.Clouds); air.SetShaderParameter("sun_size", MapGeo.Rad(l.SunSize) * .5f);
         for (int i = 0; i < Math.Min(2, l.Bodies.Length); i++)
         {
             var b = l.Bodies[i]; string n = i == 0 ? "a" : "b"; var d = Toward(b.Az, b.El); bool ringed = b.Art == "saturn"; air.SetShaderParameter("at_" + n, new Vector4(d.X, d.Y, d.Z, MapGeo.Rad(b.Size) / 2)); air.SetShaderParameter("of_" + n, new Vector4(b.Veil, b.Tilt, ringed ? 1 : 0, b.Art is "jupiter" or "saturn" ? 1 : 0));
             air.SetShaderParameter("body_" + n, MapArt.Now<Texture2D>(Art(b.Art, low))!); if (ringed) air.SetShaderParameter("ring", GD.Load<Texture2D>(MapArt.Path("saturn_rings.png")));
         }
-        env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
-            GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
-        env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
         // The simple renderer darkens corners after the haze, not before it. In air as thick as that of Titan every far hill would get a dotted edge.
-        if (!low && (!simple || l.Sight > 4000)) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
-        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; AddChild(new WorldEnvironment { Environment = env });
+        env = Air(!low && (!simple || l.Sight > 4000));
+        AddChild(new WorldEnvironment { Environment = env });
         foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.40f, .34f, .29f) : new Color(.34f, .36f, .39f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
+    }
+    /// <summary>The sun and the air as every city has them. CityWarm uses them too.</summary>
+    public static DirectionalLight3D Lamp(bool low) => new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = .06f, ShadowNormalBias = 1.6f, ShadowBlur = 1.2f, DirectionalShadowFadeStart = .85f };
+    public static Godot.Environment Air(bool corners)
+    {
+        var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
+            GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
+        env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
+        if (corners) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
+        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; return env;
     }
     public CityLook Of => look;
     /// <summary>How far away things still throw shadows.</summary>
