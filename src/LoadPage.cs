@@ -20,7 +20,7 @@ public partial class LoadPage : MenuPage
 
     public override void _Ready()
     {
-        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match", Span, empty ? 28 : 14); list = Kit.Col(0).Grow();
+        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match", empty ? 900 : Span, empty ? 28 : 14); list = Kit.Col(0).Grow();
         if (empty) { Nothing(col); return; }
         var edge = col.Add(Kit.Pad(106, 6, 74, 0)); var head = edge.Add(Kit.Row(20)); void H(string text, int wide) { var l = head.Add(Kit.Label(text, 14, Ui.Dim, Ui.Cond)); if (wide == 0) l.Grow(); else l.Min(wide); if (wide == Days) l.HorizontalAlignment = HorizontalAlignment.Right; }
         H("Match", 0); H("Progress", Turns); H("Map", Maps); H("Rivals", Others); H("Saved", Days);

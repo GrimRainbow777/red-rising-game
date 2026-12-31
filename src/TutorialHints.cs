@@ -34,7 +34,7 @@ public partial class Hints : Control
         new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants to the province with the most Reds."),
         new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35 && p.GuestOf < 0), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
         new("rich", g => g.V.Turn >= 3 && g.V.Me.Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
-        new("lancer", g => g.V.Me.Lancer != null, "Somebody brilliant is waiting in your hall without an office. Click your inner circle. People like that do not wait for long."),
+        new("lancer", g => g.V.Me.Lancer != null, "Somebody brilliant is waiting in your hall without an office. Click Circle at the top. People like that do not wait for long."),
         new("rumor", g => g.V.BaseStands && g.V.Rumor >= 1, "They whisper about a hidden place under Mars where the frightened go. Every cruelty sends it more people, so be careful whom you frighten."),
         new("reforms", g => g.V.Me.Influence > 45 && g.V.Me.Reforms.Count == 0, "You have influence to spare. A reform is a law that works for you until the match ends."),
         new("cause", g => g.V.Rivals.Any(r => r.Alive && r.HasCause && r.Relation == Relation.Peace), "You have a just cause against a rival. War would cost no standing now, but the cause does not last forever."),
@@ -42,7 +42,7 @@ public partial class Hints : Control
         new("ships", g => g.V.Worlds.Count() > 1 && g.V.Rivals.Any(r => r.Alive && r.Relation == Relation.War && r.Orbit == g.V.Me.Orbit), "Their fleet lies over the same world as ours. Pick one of their provinces there, and choose between guns, boarding and words."),
         new("guard", g => Balance.GuardOf(g.V) is { Heir: >= 0 } guard && guard.Master == g.V.Seat, "The Praetorians guard the office, dominus, not you. They have begun to look at somebody with a better name. Raise your standing before they decide."),
         new("claimant", g => g.V.Rivals.Any(r => r.Claiming), "A rival has claimed the seat. Take the province it was claimed from, or enough of their land, or this match ends without you."),
-        new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line below the pyramid to see what a claim still needs."),
+        new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line at the top, right below the number of the turn, to see what a claim still needs."),
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
@@ -78,10 +78,10 @@ public partial class Hints : Control
         var x = head.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks());
         var say = col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true)).Min(room); say.Size = new(room, 0); say.AddThemeConstantOverride("line_spacing", 3); card.Appear(.25f); Place();
     }
-    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row.</summary>
+    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row and above a question that was put aside.</summary>
     void Place()
     {
         card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y;
-        card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, c.End.Y - card.Size.Y);
+        card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, (g.Folded is { } bar ? Math.Min(c.End.Y, bar.Position.Y - 10) : c.End.Y) - card.Size.Y);
     }
 }
