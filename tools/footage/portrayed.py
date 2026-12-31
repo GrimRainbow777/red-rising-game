@@ -142,12 +142,15 @@ def only(lamp, objs):
     """This lamp falls on these objects alone."""
     c = bpy.data.collections.new("only"); [c.objects.link(o) for o in objs]; lamp.light_linking.receiver_collection = c; return lamp
 
+def points(o): return np.array([v.co for v in o.data.vertices])
+def put(o, q): o.data.vertices.foreach_set("co", np.ravel(q)); o.data.update()
+
 def nape(objs):
     """From behind, where no portrait looks, the seam of a collar dips deep at the nape and the collar with it, like a neckline cut out in a V. Here its upper edge goes on as high as at the sides, and leans to the neck."""
-    get = lambda o: np.array([v.co for v in o.data.vertices]); own = [o for o in objs if o.type == "MESH" and o.name.split(".")[0] in ("collar", "collar inside", "collar edge", "collar piping")]; p = get(next(o for o in own if o.name.split(".")[0] == "collar")); c = (p[:, :2].max(0) + p[:, :2].min(0)) / 2; at = lambda q: np.degrees(np.arctan2(q[:, 0] - c[0], q[:, 1] - c[1]))
+    own = [o for o in objs if o.type == "MESH" and o.name.split(".")[0] in ("collar", "collar inside", "collar edge", "collar piping")]; p = points(next(o for o in own if o.name.split(".")[0] == "collar")); c = (p[:, :2].max(0) + p[:, :2].min(0)) / 2; at = lambda q: np.degrees(np.arctan2(q[:, 0] - c[0], q[:, 1] - c[1]))
     g = np.arange(-75, 76, 1.5); a = at(p); near = [p[np.abs(a - t) < 1.6, 2] for t in g]; lo, hi = np.array([z.min() for z in near]), np.array([z.max() for z in near]); up = np.maximum(np.interp(g, [-75, 75], hi[[0, -1]]) - .010 * np.cos(np.radians(g * 1.2)) - hi, 0)
     for o in own:
-        q = get(o); a = at(q); k = np.clip((q[:, 2] - np.interp(a, g, lo)) / np.interp(a, g, hi - lo), 0, 1) * np.interp(a, g, up, 0, 0); r = q[:, :2] - c; q[:, 2] += k; q[:, :2] -= r / np.linalg.norm(r, axis=1, keepdims=True) * k[:, None] * .22; o.data.vertices.foreach_set("co", q.ravel()); o.data.update()
+        q = points(o); a = at(q); k = np.clip((q[:, 2] - np.interp(a, g, lo)) / np.interp(a, g, hi - lo), 0, 1) * np.interp(a, g, up, 0, 0); r = q[:, :2] - c; q[:, 2] += k; q[:, :2] -= r / np.linalg.norm(r, axis=1, keepdims=True) * k[:, None] * .22; put(o, q)
 
 def lined(objs):
     """A cape folds over at the nape and shows its dark lining there. On these it is of the cloth of the cape."""
@@ -158,8 +161,11 @@ def bribe(S, area):
     turn = math.radians(18); hold = lambda m: Hand((m * .178, -.306, 1.166), (-m * .42, -1, .0), (-m * .45, 0, 1), 14, 0, (.55, .55, -1), 2)
     giver = Who("giver", "gold", 9102, True, 47, 2, "slick", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="guard")), hold(1), hold(-1), turn=10, chin=-3, lean=2, gaze=(12, -2), cuff=("#1b1b1f", "gold"), long=("#17161a", "#2a1812", "gold"))
     taker = Who("taker", "gold", 9203, False, 52, 1, "chignon", "gray_blond", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9b98a", trim="gold")), None, Hand((-.04, -.46, 1.477), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "gold"), root=.3, more=dict(hair_opt=dict(loose=False, gray=.22)))          # no loose strand at the temple: against the light it looks like a tusk
-    a, at = stand(giver, -.10, 0, 0, 18, 1.03); b, _ = stand(taker, .46, -.772, -.012, 225, .97); nape(b); [setattr(o, "hide_render", True) for o in b if o.name.startswith("scalp")]; [o.data.vertices.foreach_set("co", np.where((q := np.array([v.co for v in o.data.vertices]))[:, 2:] < 1.25, q + [0, .05, 0], q).ravel()) for o in a if o.name.startswith("flap piping")]; wet = [o for o in a if o.get("wet")]
-    # The shade under the hair of the portraits is a dark stain behind an ear that is seen from the side. The end of the piping would hang out below the chest like a thread. The headline of the HC covers the lower third and the presenter the left one: what the picture is about lies above and beside them.
+    a, at = stand(giver, -.10, 0, 0, 18, 1.03); b, _ = stand(taker, .46, -.772, -.012, 225, .97); nape(b); wet = [o for o in a if o.get("wet")]
+    for o in b: o.hide_render = o.name.startswith("scalp")          # the shade under the hair of the portraits, from the side a dark stain behind the ear
+    for o in a:
+        if o.name.startswith("flap piping"): q = points(o); q[q[:, 2] < 1.25, 1] += .05; put(o, q)          # its end would hang out below the chest like a thread
+    # The headline of the HC covers the lower third and the presenter the left one: what the picture is about lies above and beside them.
     eye(S, (.20, -2.75, 1.60), (.02, 0, 1.375), 36, at((0, -.12, 1.62)), 3.2)
     x, y, z = at((0, -.40, 1.215)); f = at((0, -.12, 1.62)); area((x, y - .02, z + .20), f, .10, .22, "ffbe78", .8); area(f + [-1.2, -.8, .5], f, .45, .45, "ffdcb8", 1.9); only(area(f + [.5, -1.5, .5], f, .6, .6, "ffe9d0", 12), wet)
     return (x, y, z), turn
