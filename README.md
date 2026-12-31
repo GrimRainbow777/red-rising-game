@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.7: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, and a tutorial match.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.8: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, a tutorial match, and now sound and music.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -32,7 +32,18 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
 Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Medium or Low on the title page.
 Films, the map and the camera are set in the menu (Esc): a film for every turn, only for new scenes, or never; globe or flat map; and a camera that follows the news or stays where it is.
-The match saves itself after every turn. Matches from version 0.5 and 0.6 go on in 0.7. Older saves cannot be opened.
+**Sound** on the title page and in the menu sets how loud everything, the music, the effects and the ambience are.
+The match saves itself after every turn. Matches from version 0.5, 0.6 and 0.7 go on in 0.8. Older saves cannot be opened.
+
+## New in 0.8
+
+The game can be heard.
+
+- **Music:** a chamber orchestra, a few voices and old machines. It follows the match: court, war, a claim, a rival's claim, the Rising, the last province. Each House has a motif of its own.
+- **The map and the films:** every world has its own air, and battles, Iron Rains, duels, Triumphs and ceremonies sound like what they show.
+- **The HC:** four channels with their own signs and voices, and the noise of the holoNet.
+- **The cities:** each quarter, each kind of weather and each special place can be heard, and so can a strike, a siege or an uprising. People answer in the voice of their Color.
+- **Orders:** each order, question and answer has a sound that tells what it is.
 
 ## New in 0.7
 
@@ -54,9 +65,9 @@ What each version brought stands in `CHANGELOG.md`.
 | `Rules/` | The whole game without any graphics: provinces, Colors, war, the Rising, computer Houses, saves |
 | `src/` | The screens and the 3D map, in Godot |
 | `Tests/` | Checks for the rules, and a mode where the computer plays itself |
-| `assets/` | Planet pictures, ships, stations, city buildings, footage of the HC, portraits, emblems, Sigils, shaders, icons and fonts |
+| `assets/` | Planet pictures, ships, stations, city buildings, footage of the HC, portraits, emblems, Sigils, sounds, music, shaders, icons and fonts |
 | `docs/` | What the game says about its world, checked against the books |
-| `tools/` | Python programs that painted the planets and portraits, built the ships, stations, cities and emblems with Blender, and drew the Sigils, icons and letters |
+| `tools/` | Python programs that painted the planets and portraits, built the ships, stations, cities and emblems with Blender, drew the Sigils, icons and letters, and made every sound and piece of music |
 
 Good places to change things:
 
@@ -73,6 +84,8 @@ Good places to change things:
 - `src/Film*.cs`: the films of a duel, a Triumph, a boarding and the ceremony before the Rain
 - `src/Tutorial*.cs`: the lessons of the tutorial. `src/Opening.cs`: the steps of the guided opening
 - `src/City*.cs`: how a city is planned, built and filled with people
+- `src/Sfx.cs` and `src/Music.cs`: how sounds are played and which music fits a match. `src/*Sound.cs`: what is heard where
+- `tools/sound/`: a recipe for every sound (`PLAN.md`) and every piece of music (`MUSIC.md`). `python make.py NAME` cooks one again, `python look.py FILE` shows it as a picture
 - `src/Ui.cs` and `src/Kit.cs`: colors, fonts, buttons and cards for every screen
 
 ## Check the rules
@@ -108,6 +121,6 @@ interface which sends views and orders over a network. The rules and screens can
 
 ## Not in this version
 
-Online play, sound and music, the Institute, and Colors besides the six as a power of their own. Friends can already play together on one computer.
+Online play, spoken words, the Institute, and Colors besides the six as a power of their own. Friends can already play together on one computer.
 
 Icons, fonts and other sources are listed in `CREDITS.md`.

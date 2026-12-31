@@ -14,15 +14,15 @@ public sealed class CitySound
     /// <summary>More than this at the same time is only noise, so the quietest ones go.</summary>
     const int Most = 8; const float Often = .15f;
     readonly Dictionary<string, Voice> beds = []; readonly Dictionary<string, float> want = []; readonly List<Voice> single = []; readonly Dictionary<string, float> due = [];
-    Voice? cloud, word; float wait, look, wet, arrived; int region = -1, flashes, room; Zone? quarter; Block? mine, yard; bool covered, stolen, warned; CityState.Facts? told; Random dice = new(1);
+    Voice? cloud, word; float wait, look, wet, arrived; int region = -1, flashes, room; Zone? quarter; Block? mine, yard; bool covered, stolen, warned, leaving; CityState.Facts? told; Random dice = new(1);
 
     // ------------------------------------------------------------ coming and going
 
     /// <summary>The camera has dived into the clouds, and the city is not there yet.</summary>
     public void Clouds(int at) { Stop(.15f); region = at; dice = new(at * 31 + 7); cloud = Sfx.Loop(at == Lore.Lykos ? "city_shaft" : CloudCover.Look(at).Kind == 2 ? "city_hull" : "city_cloud", -1, .12f); }
     /// <summary>The clouds part.</summary>
-    public void Begin() { cloud?.Stop(1.4f); cloud = null; Sfx.Play("city_reveal"); Sfx.Play("city_name", wait: 1.9f); (wait, look, arrived, flashes, room, stolen, warned, told, quarter) = (0, 0, 0, -1, 0, true, true, null, null); due.Clear(); }
-    public void Leave() { Sfx.Play("city_leave"); Fade(.55f); word?.Stop(.2f); word = null; }
+    public void Begin() { leaving = false; cloud?.Stop(1.4f); cloud = null; Sfx.Play("city_reveal"); Sfx.Play("city_name", wait: 1.9f); (wait, look, arrived, flashes, room, stolen, warned, told, quarter) = (0, 0, 0, -1, 0, true, true, null, null); due.Clear(); }
+    public void Leave() { leaving = true; Sfx.Play("city_leave"); Fade(.55f); word?.Stop(.2f); word = null; }
     /// <summary>Everything ends at once. Nothing is heard of a city that nobody is in.</summary>
     public void Stop(float seconds) { if (region < 0) return; Fade(seconds); cloud?.Stop(seconds); word?.Stop(seconds); cloud = word = null; region = -1; }
     void Fade(float seconds) { foreach (var v in beds.Values) v.Stop(seconds); beds.Clear(); foreach (var v in single) v.Stop(seconds); single.Clear(); }
@@ -51,7 +51,7 @@ public sealed class CitySound
     /// <param name="feast">A Triumph rides through the city this turn (1), or it waits for one (.5).</param>
     public void Step(float dt, CityScene city, CityCamera cam, int stop, float feast, bool calm)
     {
-        arrived += dt; if (covered) return; single.RemoveAll(v => !v.Alive); foreach (var k in due.Keys.ToList()) due[k] -= dt; if ((wait -= dt) > 0) return; wait = Often;
+        arrived += dt; if (covered || leaving) return; single.RemoveAll(v => !v.Alive); foreach (var k in due.Keys.ToList()) due[k] -= dt; if ((wait -= dt) > 0) return; wait = Often;
         var plan = city.Plan; var f = city.State.Now; var air = city.Weather.Now; var sky = cam.At.Look ?? plan.Look; bool below = city.Weather.Below, under = sky.Under && !below, airless = plan.Look.Sight > 30000 || plan.Look.Site == Site.Deck, hall = cam.At.Hall && cam.Away < 170, town = !hall && cam.At.Room == 0; float night = city.Sky.Night;
         if (room != cam.At.Room) { room = cam.At.Room; look = 0; } if ((look -= Often) <= 0) { look = .3f; Around(plan, cam); }
         // Close to the ground the quarter is heard, and from high above the town as a whole.

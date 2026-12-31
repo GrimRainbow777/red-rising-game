@@ -2,6 +2,17 @@
 
 Every finished version of the game, newest first. Each one is kept unchanged on a branch of its own, named `versions/` and its number.
 
+## 0.8: Sound and music
+
+Branch `versions/0.8`. The game can be heard. The rules are those of 0.7.
+
+- **Music:** MUSICCOUNT pieces for a chamber orchestra, a few voices and old machines, written for this game. They follow the match: court, war, a claim, a rival's claim, the Rising, the last province, victory and defeat. Each of the six Houses has a motif of its own
+- **Effects and ambience:** SOUNDCOUNT sounds. Every order, question and answer, every film, every world and city, the weather, the HC with its four channels, and the voices of the Colors in the streets
+- **Sound page:** on the title page and in the menu, with one volume each for everything, the music, the effects and the ambience
+
+Everything was made by programs in `tools/sound`. No recording of anybody else is part of the game.
+Matches saved with version 0.7, 0.6 or 0.5 go on in 0.8. Older ones cannot be continued.
+
 ## 0.7: Clear plans, and people who remember
 
 Branch `versions/0.7`, finished on 31 December 2026. Made from the notes of a playtest: a match of 20 turns as House Augustus. The rules of the claim, the Colors, the reforms, the Houses and the Rising are those of 0.6, except where it says so.

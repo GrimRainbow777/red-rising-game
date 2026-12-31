@@ -23,7 +23,7 @@ public static class Sfx
         if (AudioServer.GetBusIndex(Songs) < 0)
         {
             foreach (var bus in new[] { Songs, Themes, Effects, World }) { AudioServer.AddBus(); int i = AudioServer.BusCount - 1; AudioServer.SetBusName(i, bus); AudioServer.SetBusSend(i, Master); }
-            AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1, PreGainDb = 0, Release = .12f });   // many blasts at once never crack
+            AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1, PreGainDb = 5, Release = .12f });   // many blasts at once never crack, and the volumes a new player starts with are as loud as in other games
         }
         if (Ears.Now == null) host.AddChild(new Ears()); foreach (var (name, s) in SoundList.All) if (s.Group is not "music" && !s.Loop) Fetch(name);
     }
@@ -37,6 +37,9 @@ public static class Sfx
             var work = Behind.Run(() => { if (!ResourceLoader.Exists(path)) return; if (GD.Load<AudioStream>(path) is not { } a) return; if (a is AudioStreamOggVorbis o) o.Loop = s.Loop; lock (ready) ready[path] = a; }); lock (ready) asked[path] = work;
         }
     }
+    public static string Read4Test { get { lock (ready) return $"{ready.Count} of {asked.Count} files read"; } }
+    /// <summary>Lets go of everything when the game ends, or the engine complains about what is left.</summary>
+    public static void Drop() { Ears.Now?.Silence(); lock (ready) { ready.Clear(); asked.Clear(); } }
     /// <summary>The sound itself, or null while it is still being read.</summary>
     public static AudioStream? Get(string name, int take = 0) { if (!Known(name)) { Missing(name); return null; } Fetch(name); lock (ready) return ready.GetValueOrDefault(File(name, take)); }
     static readonly HashSet<string> missed = [];
@@ -116,6 +119,7 @@ public partial class Ears : Node
     }
     /// <summary>The sound, once it has been read. One that belongs to a moment is dropped when the moment has gone by, but a loop or a piece of music begins whenever it is there.</summary>
     AudioStream? Late(Voice v, float dt) { if (Sfx.Get(v.Name, v.Take) is { } s) return s; v.Lost += dt; if (v.Lost > .35f && SoundList.All[v.Name] is { Loop: false, Group: not "music" } || v.Lost > 20) Finish(v); return null; }
+    internal void Silence() { foreach (var v in voices.ToList()) Finish(v); voices.Clear(); Now = null; }
     void Finish(Voice v)
     {
         if (v.Done) return; v.Done = true; if (v.Flat is { } f) { f.Stop(); f.Stream = null; f.StreamPaused = false; flat.Push(f); v.Flat = null; }

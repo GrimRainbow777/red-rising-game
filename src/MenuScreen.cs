@@ -18,7 +18,7 @@ public partial class MenuScreen : Control
 
     public void Go(MenuPage next)
     {
-        if (page != null) { Ears.Instead(); Sfx.Play("ui_page"); RemoveChild(page); page.QueueFree(); } else Music.Mood("title", 2, next.Pyramid ? 6.5f : 1);
+        if (page != null) { Ears.Instead(); Sfx.Play("ui_page"); RemoveChild(page); page.QueueFree(); } else Music.Mood("title", 2, next.Pyramid ? 5 : 1);
         page = next; page.Menu = this; Paint(page.Tint); this.Add(page).Fill().Quiet(); page.Appear(.2f); Room(); Sheet.Turn(page.Pyramid, page.Silver, page.Night);
     }
     /// <summary>The accent of the page. On the New match page it is the color of the chosen House.</summary>

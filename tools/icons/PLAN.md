@@ -223,6 +223,7 @@ These may be the simplest ones, but they are cut by the same hand.
 | `undo` | take an order back | orders | an arrow that turns back, a three-quarter ring with a 60 degree head, the end of the way in the shade |
 | `back` | back to the page before | menu (was `undo`) | an arrow head pointing left with a level bar |
 | `save` | save the match | pause | a holoCube with an arrow down into it |
+| `sound` | the volumes | title page, pause | a horn cut into two parts, with two rings of sound, the nearer one in the shade |
 | `trash` | delete a save | saves | a holoCube cut in two by a slanted gap, the pieces apart |
 | `exit` | leave the game | pause | an airlock that stands open on its right side, an arrow through it. A person in it was too much for 20 pixels |
 | `dice` | deal at random | setup | two dice in the air, three and two. Dice of four faces were taken for the pyramid |

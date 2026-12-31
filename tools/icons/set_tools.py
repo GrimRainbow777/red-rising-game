@@ -50,6 +50,9 @@ def save():
     """A holoCube with an arrow down into it."""
     top, l, r = cube(48, 51, 39); arrow = join(rect(40, 6, 56, 20), poly((28, 18), (68, 18), (48, 18 + 20 / K)))
     return join(arrow, cut(l, arrow)), cut(r, arrow)
+def sound():
+    """A horn, and two rings of sound that leave it. The nearer one lies in the shade."""
+    horn = join(rect(6, 34, 20, 62), poly((25, 34), (50, 12), (50, 84), (25, 62))); return join(horn, arc(46, 48, 44, -52, 52, 9)), arc(46, 48, 27, -48, 48, 9)
 def trash():
     """A holoCube cut in two."""
     top, l, r = cube(48, 48, 38); l = cut(l, top); r = cut(r, top); h = half(48, 48, 60); lit, shade = join(top, l), r

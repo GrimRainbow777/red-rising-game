@@ -483,6 +483,8 @@ public partial class Dev : Node
                 for (int done = 0; ; await Frames(1)) foreach (var line in Lines(a[1]).Skip(done)) { done++; await Run(line); }
             }
             case "wait": await Frames(int.Parse(a[1])); break;
+            // "sounds on" prints every sound when it begins, with the time and the frame (a film made with --write-movie runs in frames, and not by the clock), and "sounds" what is heard at this moment.
+            case "sounds": if (a.Length > 1) { ulong from = Time.GetTicksMsec(); Ears.Listen4Test = a[1] == "on" ? s => GD.Print($"  sound {(Time.GetTicksMsec() - from) / 1000f:0.00} {s} (frame {Godot.Engine.GetFramesDrawn()})") : null; } else GD.Print($"heard: {string.Join(", ", Ears.Now?.Heard ?? [])}; music {Music.Current}; {Sfx.Read4Test}"); break;
             case "pick": GD.Print(G!.Map.PickTest()); break;
             // watch: waits until the replay is over, and says how long the program of the turn is and what asks for an answer
             case "watch":

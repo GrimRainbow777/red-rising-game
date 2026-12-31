@@ -29,6 +29,11 @@ Their textures were painted by the same programs. No picture, texture or model o
 The heads and bodies under the portraits start from the base mesh, the morph targets and one picture of the inside of the mouth of [MakeHuman](https://github.com/makehumancommunity/makehuman) and [MPFB](https://github.com/makehumancommunity/mpfb2), released into the public domain (CC0 1.0).
 Skin, eyes, hair, clothes, light and the painting itself were made for this game by the programs in `tools/portraits`.
 
+## Sound and music
+
+All sounds and all music were made for this game by the programs in `tools/sound`: the melodies, the instruments, the voices and the noises. No recording and no melody of anybody else is part of the game.
+The programs use [NumPy](https://numpy.org) and [SciPy](https://scipy.org), and write their files with the audio library of Blender.
+
 ## Engine
 
 Made with [Godot Engine](https://godotengine.org), © 2014 to present Godot Engine contributors, © 2007 to 2014 Juan Linietsky and Ariel Manzur, under the MIT License.

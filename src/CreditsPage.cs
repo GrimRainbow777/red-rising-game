@@ -12,6 +12,7 @@ public partial class CreditsPage : MenuPage
         ("Fonts", ["Aureate, our own cut of Montserrat, © 2024 The Montserrat.Git Project Authors.", "Archivo, © 2020 The Archivo Project Authors.", "Libre Baskerville, © 2012 The Libre Baskerville Project Authors.", "Covered By Your Grace, © 2010 Kimberly Geswein.", "All four are licensed under the SIL Open Font License 1.1."]),
         ("Worlds", ["The coasts of Earth come from Natural Earth, which is in the public domain.", "Every other surface was painted by a program written for this game.", "The ships, stations and buildings were modeled for this game with Blender."]),
         ("People", ["The heads under the portraits start from the base mesh of MakeHuman and MPFB, which is in the public domain (CC0). Skin, hair, clothes and paint are our own."]),
+        ("Sound and music", ["All sounds and all music were made for this game by programs of our own. No recording and no melody of anybody else is part of it."]),
         ("Engine", ["Made with Godot Engine, © 2014 to present Godot Engine contributors, © 2007 to 2014 Juan Linietsky and Ariel Manzur, under the MIT License.", "Runs on .NET, © .NET Foundation and contributors, under the MIT License."]),
     ];
 
