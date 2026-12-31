@@ -160,7 +160,8 @@ Check("Whoever is asked has an answer, on every map and at any time", () =>
 Check("Old and broken saves are refused", () =>
 {
     var good = Save.Write(Engine.NewMatch(Config(3)).S);
-    foreach (string bad in new[] { good.Replace($"\"Version\":{GameState.CurrentVersion}", "\"Version\":2"), "{}", "null", "not a save", good[..(good.Length / 2)], good.Replace("\"Map\":\"Mars\"", "\"Map\":\"System\"") })
+    static string Bent(Action<GameState> change) { var s = Engine.NewMatch(Config(3)).S; change(s); return Save.Write(s); }
+    foreach (string bad in new[] { good.Replace($"\"Version\":{GameState.CurrentVersion}", "\"Version\":2"), "{}", "null", "not a save", good[..(good.Length / 2)], good.Replace("\"Map\":\"Mars\"", "\"Map\":\"System\""), Bent(s => s.Regions[3].Owner = 77), Bent(s => s.Houses[0].Decisions.Add(new Decision { Id = 9, Key = "nothing" })), Bent(s => s.Turn = -3) })
         try { Save.Read(bad); return false; } catch (InvalidDataException) { }
     return Save.Read(good).Version == GameState.CurrentVersion;
 });

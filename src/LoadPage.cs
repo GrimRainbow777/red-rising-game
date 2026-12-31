@@ -73,8 +73,10 @@ public partial class LoadPage : MenuPage
         var tile = Entry(() => { }, "", true); tile.AddThemeStyleboxOverride("disabled", Kit.Shared("entry doomed", () => Ui.Box(new Color(Ui.Bad, .12f)))); var row = tile.Body.Add(Kit.Row(20)); row.Add(Kit.Badge("trash", Ui.Bad, 68));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); Trimmed(col.Add(Kit.Label($"Delete “{NameOf(s)}”?", 20, Ui.Text, Ui.Semi))); col.Add(Kit.Label("It cannot be brought back.", 15, Ui.Dim));
         // The safe answer lies under the pointer, so a double click on the trash can deletes nothing.
-        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
+        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => Gone(s), look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
     }
+    /// <summary>Only the one row goes. A new page would jump back to the top of a long list.</summary>
+    void Gone(SaveInfo s) { LocalMatch.Delete(s.Name); doomed = null; if (LocalMatch.Exists(s.Name)) { Build(); return; } saves.Remove(s); if (saves.Count == 0) Menu.Go(new LoadPage()); else Build(); }
     void Open(SaveInfo s) { if (Menu.Open(s.Name) is { } problem) { saves[saves.IndexOf(s)] = s with { Config = null, Problem = problem }; Build(); } }
 
     public override void Back() { if (doomed == null) base.Back(); else { doomed = null; Build(); } }
