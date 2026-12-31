@@ -34,7 +34,7 @@ def ground(q, plan, half):
     if q.get("moss"): stone = s.mix((tex((x - y) * .0016, h * .0011)[0] * .6 + bands * .25 + mid[3] * .2).ramp(.42, .62) * q["moss"], stone, dim(green, tex((x - y) * .045, h * .045)[0] * .33 + tex((x - y) * .008, h * .008)[1] * .22 + .30))
     if f := q.get("farms"):
         # A patchwork of fields with hedges between them, each row turned a little against the next.
-        gy = -y; a, b = (x * .94 - gy * .34) / 210, (x * .34 + gy * .94) / 130; a = a + s.dice(s.vec(b.floor(), 3.0, 0)); kind = s.dice(s.vec(a.floor(), b.floor(), 7.0)); crop = s.mix(kind.ramp(.62, .70), dim(green, (kind * 7.3).fract() * .6 + .55), (.42, .36, .15)); crop = dim(crop, (a * 190).sin() * .14 + .86); hedge = ((a.fract() - .5).abs()).most((b.fract() - .5).abs()).ramp(.482, .492); crop = s.mix(hedge * .8, crop, dim(green, .32))
+        gy = y * -1.0; a, b = (x * .94 - gy * .34) / 210, (x * .34 + gy * .94) / 130; a = a + s.dice(s.vec(b.floor(), 3.0, 0)); kind = s.dice(s.vec(a.floor(), b.floor(), 7.0)); crop = s.mix(kind.ramp(.62, .70), dim(green, (kind * 7.3).fract() * .6 + .55), (.42, .36, .15)); crop = dim(crop, (a * 190).sin() * .14 + .86); hedge = ((a.fract() - .5).abs()).most((b.fract() - .5).abs()).ramp(.482, .492); crop = s.mix(hedge * .8, crop, dim(green, .32))
         land = s.mix((x * x + y * y).pow(.5).above(f) * (tex(x * .00021, y * .00021)[0] + (big[1] - .5) * .12).ramp(.50, .44) * (1 - steep) * (h - q["water"]).ramp(3, 6), land, crop)
     land = s.mix(steep, land, stone); snow = q.get("snow", 0)
     if snow > 1.5: r = q.get("faces", [1, 0]); r = r if isinstance(r, list) else [1, 0]; land = s.mix(((x * r[0] - y * r[1]) / half + (mid[1] - .5) * .05 + (big[1] - .5) * .10).ramp(-.006, .006), land, dim(rock, fine[0] * .5 + .7))
@@ -75,19 +75,20 @@ def vault(tint="dfeaf0"):
     """Clear glass over a town: nearly nothing where one looks straight through it, a mirror where one looks along it."""
     if "vault" in kit._looks: return kit._looks["vault"]
     s = Skin("vault"); f = s.n.new("ShaderNodeFresnel"); f.inputs[0].default_value = 1.35; t = s.n.new("ShaderNodeBsdfTransparent"); t.inputs[0].default_value = (*lin(tint), 1); g = s.n.new("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .04; m = s.n.new("ShaderNodeMixShader"); k = (s.v(f.outputs[0]) * .6).least(.35); s.t.links.new(k.o, m.inputs[0]); s.t.links.new(t.outputs[0], m.inputs[1]); s.t.links.new(g.outputs[0], m.inputs[2]); s.t.links.new(m.outputs[0], s.n["Material Output"].inputs[0]); s.n.remove(s.b); kit._looks["vault"] = s.m; return s.m
-def fluid(l, tint):
+def fluid(l, tint, dry=()):
     """Water that shows the sky, ice, or rock that has not cooled yet."""
-    key = f"fluid {l['Fluid']} {tint}"
+    key = f"fluid {l['Fluid']} {tint} {len(dry)}"
     if key in kit._looks: return kit._looks[key]
     s = Skin("fluid"); x, y, h = s.split(s.place()); storm = l["Swell"]
     if l["Fluid"] == "Lava": noise = picture(HOME / "cityview/noise.png"); n, _ = s.image(noise, s.vec(x * .004, y * .004, 0)); m, _ = s.image(noise, s.vec(x * .021, y * .021, 0)); a, b, _ = s.split(n, "Color"); c, d, _ = s.split(m, "Color"); crack = ((a + c * .3) - .62).abs().ramp(.10, 0) * b.ramp(.25, .6); s.bump(c + a * 3, .7, .6); s.set(Base_Color=s.mix(crack, "1a1311", "2a120a"), Roughness=.75, Emission_Color=s.mix(crack.pow(2), "c0300a", "ffb040"), Emission_Strength=crack * 3.2 + .02)
-    elif l["Fluid"] == "Ice": n = s.noise(s.vec(x, y, 0), .012, 8, .6); c = s.noise(s.vec(x, y, 3), .05, 6, 1.2); s.bump(n * 2 + c * .4, .25, .5); s.set(Base_Color=s.mix(n.ramp(.40, .62), tint, "c8dce6"), Roughness=n * .5 + .08, Specular_IOR_Level=.6)
+    elif l["Fluid"] == "Ice": c = s.noise(s.vec(x, y, 3), .05, 6, 1.2); floe = s.split(s.image(picture(HOME / "cityview/noise.png"), s.vec(x * .0034, y * .0034, 0))[0], "Color")[2].ramp(.20, .36); s.bump(floe * 1.5 + c * .4 * floe + s.noise(s.vec(x * .6, y, 2), .3, 5, .5) * .5 * (1 - floe), .4, .5); s.set(Base_Color=s.mix(floe, tuple(a * .35 for a in lin(tint)), s.mix(c.ramp(.35, .7), "b9cfdb", "eef5f9")), Roughness=floe * .5 + .07, Specular_IOR_Level=.5)
     else: s.bump(s.noise(s.vec(x * .55, y, 0), .05, 5, .5) * (2.2 + 9 * storm) + s.noise(s.vec(x * .7, y, 2), .32, 5, .6) * .8 + s.noise(s.vec(x, y, 4), 1.7, 3) * .15, .5 + .1 * min(storm, 3), .7); s.set(Base_Color=s.color(tint), Roughness=.07, IOR=1.33, Specular_IOR_Level=.6)
+    if dry:
+        # Holes in the sea, where people have pushed the water aside.
+        wet = x * 0 + 1
+        for a, b, r in dry: wet = wet * ((x - a) * (x - a) + (y + b) * (y + b)).above(r * r)
+        t, mx = s.n.new("ShaderNodeBsdfTransparent"), s.n.new("ShaderNodeMixShader"); s.t.links.new(wet.o, mx.inputs[0]); s.t.links.new(t.outputs[0], mx.inputs[1]); s.t.links.new(s.b.outputs[0], mx.inputs[2]); s.t.links.new(mx.outputs[0], s.n["Material Output"].inputs[0])
     kit._looks[key] = quiet(s.m); return s.m
-def screen():
-    """A great screen of the HC between two reports: the sign of the Society."""
-    if "screen" in kit._looks: return kit._looks["screen"]
-    s = Skin("screen"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); i = picture(HOME / "crests/society_mark.png", False); _, a = s.image(i, s.vec((u - .5) * 2.3 + .5, (.5 - v) * 1.25 + .5, 0), wrap="CLIP"); ray = ((u - .5) * (u - .5) * 3 + (v - .5) * (v - .5) * 2).pow(.5); s.set(Base_Color=s.color((.01, .01, .012)), Roughness=.2, Emission_Color=s.mix(a, s.mix(ray.ramp(0, .9), "4a2212", "120a0c"), "ffc060"), Emission_Strength=2.2); kit._looks["screen"] = quiet(s.m); return s.m
 
 # ------------------------------------------------------------ the sky and its worlds
 
@@ -101,19 +102,19 @@ def heaven(g, l, sun, own, airless):
     stars = own.get("stars", 1 if airless else max(l["Stars"], g["night"] * .8))
     if stars: su = x.op("ARCTAN2", y) / math.tau; sv = z.op("ARCSINE") / math.pi + .5; far, _ = s.image(picture(HOME / "worlds/stars.webp", False), s.vec(su, sv, 0)); q = s.n.new("ShaderNodeTexVoronoi"); q.inputs["Scale"].default_value = 170; s.t.links.new(s.vec(x, y, z).o, q.inputs["Vector"]); dot = s.v(q.outputs["Distance"]).ramp(.07, .02) * s.dice(s.v(q.outputs["Color"])).pow(9) * 2.2; c = add(c, dim(add(dim(far, 1.1), k3(dot)), stars * (up.ramp(-.02, .35) if not airless else up.ramp(-.02, 0))))
     if (much := own.get("clouds", l["Clouds"])) > .01 and not airless:
-        noise = picture(HOME / "cityview/noise.png"); a, b = x / (up + .10) * .10 + own.get("wind", 0), y / (up + .10) * -.10; pic = lambda k, o, i: s.split(s.image(noise, s.vec(a * k + o, b * k + o, 0))[0], "Color")[i]; fine = s.noise(s.vec(a, b, 1), 60, 6, .4, rough=.62); n = pic(1, 0, 0) * .55 + pic(2.7, .3, 1) * .28 + fine * .17; thick = n.ramp(.86 - much * .62, 1.02 - much * .30) * up.ramp(.005, .12); body = s.split(s.image(noise, s.vec(a + flat.x * .012, b - flat.y * .012, 0))[0], "Color")[0]
+        noise = picture(HOME / "cityview/noise.png"); a, b = x / (up + .10) + own.get("wind", 0) * 10, y / (up + .10); fine = s.noise(s.vec(a, b, 1), 6, 7, .4, rough=.62); fbm = lambda dx, dy: s.noise(s.vec((a + dx) * .55, b + dy, 4), 1.1, 9, .7, rough=.60); n = fbm(0, 0) * .8 + fine * .2; thick = n.ramp(.70 - much * .30, .92 - much * .26) * up.ramp(.005, .12); body = (fbm(0, 0) - fbm(flat.x * .10, flat.y * .10)) * 5 + .5
         cloud = s.mix((body * .8 + fine * .2).ramp(.35, .95), dim(low, 1.12), add(dim(high, .5), dim(low, .32))); cloud = s.mix((toward * .55 + .25) * dusk, cloud, dim(glow, 1.1)); cloud = add(cloud, dim(tint, near.pow(12) * .35 * power * (1 - thick * .6))); c = s.mix(thick * .9, c, cloud)
     if power > .02: size = math.radians(l["SunSize"]) * .5; c = add(c, dim(tint, near.ramp(math.cos(size * 1.3), math.cos(size)) * 9 + near.pow(2200) * 1.2))
-    fill = g["fill"] * own.get("fill", 2.6); shine = [q * own.get("shine", 1.0) for q in g["shine"][:3]]; give = add(dim(soft, fill), s.color(lin(hx(shine)))); p = s.n.new("ShaderNodeLightPath"); eye = s.v(p.outputs["Is Camera Ray"]).most(s.v(p.outputs["Is Glossy Ray"])).most(s.v(p.outputs["Is Transmission Ray"])); s.t.links.new(s.mix(eye, give, c).o, s.n["Background"].inputs[0]); s.n["Background"].inputs[1].default_value = 1.0; w.cycles.sampling_method = "MANUAL"; w.cycles.sample_map_resolution = 1024
+    fill = g["fill"] * own.get("fill", 3.4); shine = [q * own.get("shine", 1.0) for q in g["shine"][:3]]; give = add(dim(soft, fill), s.color(lin(hx(shine)))); p = s.n.new("ShaderNodeLightPath"); eye = s.v(p.outputs["Is Camera Ray"]).most(s.v(p.outputs["Is Glossy Ray"])).most(s.v(p.outputs["Is Transmission Ray"])); s.t.links.new(s.mix(eye, give, c).o, s.n["Background"].inputs[0]); s.n["Background"].inputs[1].default_value = 1.0; w.cycles.sampling_method = "MANUAL"; w.cycles.sample_map_resolution = 1024
 
-def world(b, sun, l, night, airless):
+def world(b, sun, l, night, airless, own):
     """A planet or a moon as town_sky.gdshader draws it: never more than half in the dark, and by day the air lies before it."""
     at = B(b["at"]).normalized(); far = 48000; r = far * math.tan(math.radians(b["size"]) / 2); s = Skin("world"); s.n.remove(s.b); n = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); x, y, z = s.split(n); giant, ringed = b["art"] in ("jupiter", "saturn"), b["art"] == "saturn"
     # The ball lies as the game turns it: z looks at the city, y is up in the sky, leaned by the tilt.
     zz = -at; xx = Vector((0, 0, 1)).cross(at).normalized(); yy = at.cross(xx); xx, yy = -xx, yy; c, k = math.cos(b["tilt"]), math.sin(b["tilt"]); xr, yr = xx * c + yy * k, yy * c - xx * k; m = Matrix((xr, yr, zz)).transposed().to_4x4()
     n_, h_ = (y * .92 - z * .38, z * .92 + y * .38) if ringed else (y, z); u = x.op("ARCTAN2", h_) / math.tau + .5; v = 1 - n_.op("ARCCOSINE") / math.pi; art = HOME / f"worlds/{b['art']}_albedo.webp"; art = art if art.exists() else next(HOME.glob(f"**/{b['art']}_albedo.webp")); t, _ = s.image(picture(art, False), s.vec(u, v, 0), wrap="REPEAT")
     way = Vector((sun.dot(xr), sun.dot(yr), sun.dot(zz) + .85)).normalized(); day = (x * way.x + y * way.y + z * way.z).ramp(-.10, .45); limb = z.most(.02).pow(.45) * .75 + .25; rim = (1 - z).most(0).pow(4) * day * .5; veil = b["veil"] * (1 - night) + b["veil"] * .35 * night; e = s.mix(1.0, s.times(t, s.vec(*[day * limb * 1.25 + .012] * 3)), s.times(s.mix(.6, (.25, .4, .7), t), s.vec(rim, rim, rim)), "ADD")
-    em = s.n.new("ShaderNodeEmission"); s.t.links.new(e.o, em.inputs[0]); em.inputs[1].default_value = 1.5 * (1 - veil * .5); out = s.n["Material Output"]
+    em = s.n.new("ShaderNodeEmission"); s.t.links.new(e.o, em.inputs[0]); s.t.links.new((z.above(0) * (own.get("worlds", .9) * (1 - veil * .5))).o, em.inputs[1]); out = s.n["Material Output"]      # not its far side, which could be seen through the sky
     if airless: s.t.links.new(em.outputs[0], out.inputs[0])
     else: g = s.n.new("ShaderNodeBsdfTransparent"); a = s.n.new("ShaderNodeAddShader"); s.t.links.new(em.outputs[0], a.inputs[0]); s.t.links.new(g.outputs[0], a.inputs[1]); s.t.links.new(a.outputs[0], out.inputs[0])
     bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=80, radius=1); o = bpy.context.object; o.name = "world_" + b["art"]; o.matrix_world = Matrix.Translation(at * far) @ m @ Matrix.Scale(r, 4); o.data.materials.append(quiet(s.m)); bpy.ops.object.shade_smooth(); shy(o)
@@ -136,8 +137,8 @@ def build(name):
     looks = {}; models = {}
     for f in d["faces"]:
         q = f["look"]; kind = q.get("shader"); key = json.dumps(q, sort_keys=True)
-        if kind in ("ship", "town_pool", "town_mark", "town_glow", "town_smoke", "town_drift", "town_sky", "town_order"): continue
-        if key not in looks: looks[key] = ground(q, plan, half) if kind == "town_ground" else kit.wall() if kind == "town_wall" else vault() if kind == "town_glass" else fluid(l, hx(q.get("water", l["Water"]))) if kind == "town_water" else lanes(q) if kind == "town_lanes" else screen() if kind in ("town_screen", "town_news") else kit.flag() if kind == "town_flag" else kit.leaves() if kind == "town_leaf" else kit.flat("plain", hx(q.get("tint", [.5, .5, .5])))
+        if kind in ("ship", "town_pool", "town_mark", "town_glow", "town_smoke", "town_drift", "town_sky", "town_order", "town_haze"): continue
+        if key not in looks: looks[key] = ground(q, plan, half) if kind == "town_ground" else kit.wall() if kind == "town_wall" else vault() if kind == "town_glass" else fluid(l, hx(q.get("water", l["Water"])), [a for a in q.get("dry", []) if a[2] > 0]) if kind == "town_water" else lanes(q) if kind == "town_lanes" else kit.screen() if kind == "town_screen" else kit.flag() if kind == "town_flag" else kit.leaves() if kind == "town_leaf" else kit.flat("plain", hx(q.get("tint", [.5, .5, .5])))
         v = part(f["v"], np.float32, 3); n = part(f["n"], np.float32, 3) if f["n"][1] else None; uv = part(f["uv"], np.float32, 2) if f["uv"][1] else np.zeros((len(v), 2)); u2 = part(f["uv2"], np.float32, 2) if f["uv2"][1] else np.zeros((len(v), 2)); co = part(f["c"], np.float32, 4) if f["c"][1] else np.ones((len(v), 4)); ix = part(f["ix"], np.int32, 1).reshape(-1, 3)[:, ::-1]; flip = lambda a: a[:, [0, 2, 1]] * [1, -1, 1]
         o = bpy.data.objects.new("face_" + str(kind), kit._mesh("face", flip(v), uv.astype(float), u2[:, 0].astype(float), co.astype(float), ix, np.zeros(len(ix)), [looks[key]], None if n is None else flip(n))); me = o.data
         if f["of"].startswith("model:"): models[f["of"][6:]] = me; bpy.data.objects.remove(o); continue
@@ -159,30 +160,40 @@ def build(name):
     # Everybody who is out: near ones each for himself, far ones in a few kinds.
     many = 0
     for what, rows in d["people"].items():
-        rows = np.array(rows, float).reshape(-1, 11); at = np.c_[rows[:, 0], -rows[:, 2], rows[:, 1]]; far = np.linalg.norm(at - np.array(eye), axis=1); person = what not in kit._kit() and what not in models
+        if what in own.get("without", ()): continue
+        rows = np.array(rows, float).reshape(-1, 11); at = np.c_[rows[:, 0], -rows[:, 2], rows[:, 1]]; far = np.linalg.norm(at - np.array(eye), axis=1); person = what not in kit._kit() and what not in models; wide = 0 if person else max(Vector(v.co).length for v in (models.get(what) or kit.model(what)).vertices)      # nothing cut off flies through the corner of the picture
         for q, p, f in sorted(zip(rows, at, far), key=lambda k: k[2]):
-            if f > (own.get("people", 420) if person else 3200) or f < (3 if person else own.get("clear", 26)) or not seen(Vector(p), 2 if person else 14): continue
+            if f > (own.get("people", 420) if person else 3200) or f < (3 if person else max(own.get("clear", 26), wide * q[6] * 4)) or not seen(Vector(p), 2 if person else 14): continue
             yaw = math.degrees(math.atan2(q[3], q[5]))
             if person:
                 stays = q[10] >= 16; pose = STANCE[int(q[10] % 16)]; pose = pose if stays or pose != "stands" else "walks"; near = f < 60; paint = hx(q[7:10]) if near else "".join("%02x" % (int(int(hx(q[7:10])[i:i + 2], 16) / 85 + .5) * 85) for i in (0, 2, 4)); folk.stand(what, *p, yaw, paint, pose, round((q[10] % 1) / .9, 1) if near else .3 if q[10] % 1 < .45 else .7, max(q[6], .5)); many += 1
             else: kit._made.setdefault(what, models.get(what)) if what in models else None; o = kit.put(what, *p, yaw, q[6], hx(q[7:10])); pitch = math.degrees(math.asin(max(-1, min(1, q[4])))); o.matrix_world = o.matrix_world @ Matrix.Rotation(math.radians(-pitch), 4, "X"); count += 1
     print(f"{count} models, {many} people")
     # Smoke of the works, the tallest first.
-    for q in sorted(d["smokes"], key=lambda q: -q[0] * q[8] / (B(q[1:4]) - eye).length)[:own.get("smokes", 10)]:
-        if seen(B(q[1:4]), 40): p = B(q[1:4]); kit.smoke(p.x, p.y, p.z, q[0] * 6, q[8] * 1.2, .30 / max(q[0], 1) * q[7] * own.get("smoke", 1), hx(q[4:7]), int(p.x) % 17, (.25, .1), 1.0, ("ff8030", .4) if q[7] > 1 else None)
+    for q in sorted(d["smokes"], key=lambda q: -q[0] * q[8] / (B(q[1:4]) - eye).length)[:own.get("smokes", 0 if airless else 5)]:
+        if seen(B(q[1:4]), 40) and (B(q[1:4]) - eye).length > own.get("smokeless", 150): p = B(q[1:4]); kit.smoke(p.x, p.y, p.z, q[0] * 9, q[8] * 1.2, .16 / max(q[0], 1) * q[7] * own.get("smoke", 1), hx(q[4:7]), int(p.x) % 17, (.45, .15), 1.5, ("ff8030", .4) if q[7] > 1 else None, plume=.8)
     for q in d["lamps"]: p = B((q["at"][3], q["at"][7], q["at"][11])); kit.point(p.x, p.y, p.z, hx(q["tint"]), q["power"] * q["range"] ** 2 * own.get("inner", 1.2), .5)
     # Air, sky and the light of the hour.
-    sun = B(g["sun_at"]).normalized(); low = hx(g["sky_low"]); power = g["sun_power"]; under = l["Under"]; tint = hx(g["sun_tint"])
+    S.view_settings.exposure = own.get("ev", 0); S.view_settings.look = "AgX - " + own.get("look", "Medium High Contrast")
+    sun = B(g["sun_at"]).normalized(); turn = math.atan2(way.x, way.y) + math.radians(own.get("side", 0)); sun = Vector((math.sin(turn) * math.hypot(sun.x, sun.y), math.cos(turn) * math.hypot(sun.x, sun.y), sun.z)) if "side" in own else sun; low = hx(g["sky_low"]); power = g["sun_power"]; under = l["Under"]; tint = hx(g["sun_tint"])
     if under: w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*lin(low), 1); b.inputs[1].default_value = own.get("sky", .5)
     else: heaven(g, l, sun, own, airless)
     if not under:
-        if power > .02: way_ = sun if sun.z > .05 else Vector((sun.x, sun.y, .05)).normalized(); light(-way_, tint, own.get("sun", 6.5) * power, max(l["SunSize"], .6))
+        # In the game nothing far away throws a shadow. Here a ridge at the edge of the city does, so where the sun is needed it may stand a little higher than its picture in the sky (rise).
+        if power > .02: up_ = math.tan(math.radians(own.get("rise", 5))) * math.hypot(sun.x, sun.y); way_ = Vector((sun.x, sun.y, max(sun.z, up_))).normalized(); light(-way_, tint, own.get("sun", 6.5) * power, max(l["SunSize"], .6))
         if night > .5: b = d["bodies"][0]["at"] if d["bodies"] else (.5, .7, .5); light(-Vector((B(b).x * .4 + .5, B(b).y * .4 - .6, .8)).normalized(), "9db8e8", own.get("moon", .35) * night, 2)
-    for b in ([] if under else d["bodies"]): world(b, sun, l, night, airless)
+    for b in ([] if under else d["bodies"]): world(b, sun, l, night, airless, own)
+    if "sea" in own: cloudsea(*own["sea"][:3], "f6efe8", low)
     if not airless:
-        reach = max(d["r"] * 3, 3000); dens = own.get("air", 1) * 1.1 / min(g["sight"], 14000); haze("air", dens, "ffffff", (-reach, reach, -reach, reach, (d["water"] if d["water"] > -900 else -260) - 3, 700), .45)
+        # The haze of the distance comes from make_footage.py (grade.json: air), which costs nothing. Real air is only for where beams of light should be seen: over a whole city it eats the low sun.
+        reach = max(d["r"] * 3, 3000); dens = own.get("air", .25 if under else 0) * 1.1 / min(g["sight"], 14000)
+        if dens: haze("air", dens, "ffffff", (-reach, reach, -reach, reach, (d["water"] if d["water"] > -900 else -260) - 3, 700), .45)
         if g["mist"]: haze("air_mist", own.get("mist", 1) * g["mist"] / 1500, "ffffff", (-reach + 5, reach - 5, -reach + 5, reach - 5, (d["water"] if d["water"] > -900 else -250) - 2, g["mist_top"]), .4)
 def light(to, tint, power, size): d = bpy.data.lights.new("sun", "SUN"); d.color = lin(tint); d.energy = power; d.angle = math.radians(size); o = bpy.data.objects.new("sun", d); S.collection.objects.link(o); o.rotation_euler = Vector(to).to_track_quat("-Z", "Y").to_euler()
+def cloudsea(bottom, top, density, tint, lift, wide=16000):
+    """Clouds seen from above, out of which the towers of a city rise: thick below, torn on top."""
+    s = Skin("cloudsea"); s.n.remove(s.b); x, y, z = s.split(s.place()); n = s.noise(s.vec(x, y, z * 1.6), .0011, 9, .5, rough=.58); m = s.noise(s.vec(x, y, 0), .00022, 3); h = (z - bottom) / (top - bottom); f = ((n - .5) * 2.4 + (m - .5) * 1.6 + 1 - h * 1.7).ramp(.0, .22) * density; v = s.n.new("ShaderNodeVolumePrincipled"); v.inputs["Color"].default_value = (*lin(tint), 1); v.inputs["Anisotropy"].default_value = .35; s.t.links.new(f.o, v.inputs["Density"]); v.inputs["Emission Color"].default_value = (*lin(lift), 1); s.t.links.new((f * .10).o, v.inputs["Emission Strength"]); s.t.links.new(v.outputs[0], s.n["Material Output"].inputs["Volume"])
+    q = [(a, b, c) for a in (-wide, wide) for b in (-wide, wide) for c in (bottom, top)]; me = bpy.data.meshes.new("air_sea"); me.from_pydata(q, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(s.m); o = bpy.data.objects.new("air_sea", me); S.collection.objects.link(o); S["scatter"] = 2
 def haze(name, density, tint, q, aniso):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes["Principled BSDF"]); v = t.nodes.new("ShaderNodeVolumeScatter"); v.inputs["Color"].default_value = (*lin(tint), 1); v.inputs["Density"].default_value = density; v.inputs["Anisotropy"].default_value = aniso; t.links.new(v.outputs[0], t.nodes["Material Output"].inputs["Volume"]); a, b, c, e, f, h = q
     me = bpy.data.meshes.new(name); me.from_pydata([(x, y, z) for x in (a, b) for y in (c, e) for z in (f, h)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(m); o = bpy.data.objects.new(name, me); S.collection.objects.link(o)

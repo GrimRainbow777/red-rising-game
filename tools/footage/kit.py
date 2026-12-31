@@ -106,7 +106,7 @@ def wall():
     # Windows: some have a light in them, each its own.
     gu = sum((layer.is_(k) * n[0] for k, n in WINDOWS.items() if k != 30), layer * 0); gv = sum((layer.is_(k) * n[1] for k, n in WINDOWS.items() if k != 30), layer * 0); cell = s.vec((u * gu).floor() + (seed * 91).floor(), (v * gv).floor() + (seed * 53).floor(), layer); one = s.dice(cell); two = s.dice(s.vec((u * gu).floor() + 7.5, (v * gv).floor() + (seed * 71).floor(), layer + 3))
     on = one.above(1 - now["awake"]) * gu.above(.5) * glass.ramp(.3, .6) * now["night"]; inside = s.noise(s.vec(u * gu * 1.0, v * gv * .6, one * 9), 2.6, 3).ramp(.25, .75, .35, 1.25); warm = s.mix(two * .7, now["lamp"], "ffcf94"); warm = s.mix(two.above(.90) * .8, warm, "a6d2ff"); shine_ = s.times(warm, s.vec(*[on * (two * two * 1.5 + .35) * inside * 1.6 * now["power"]] * 3))
-    lit = s.times(c, s.vec(*[lamp * glass * (.7 + 3.2 * now["night"]) * now["power"]] * 3)); lit = s.mix(layer.is_(27), lit, s.times(lit, (1.0, .10, .08))); own_glow = s.times(c, s.vec(*[glow * (.4 + 1.8 * now["night"]) * now["power"]] * 3))
+    lit = s.times(c, s.vec(*[lamp * glass * (.7 + 3.2 * now["night"]) * now["power"]] * 3)); lit = s.mix(layer.is_(27), lit, s.times(lit, (.75, .13, .02))); own_glow = s.times(c, s.vec(*[glow * (.4 + 1.8 * now["night"]) * now["power"]] * 3))
     e = s.mix(1.0, s.mix(1.0, shine_, lit, "ADD"), own_glow, "ADD"); col_ = s.mix(lamp, col_, s.times(col_, .4)); white = shade * .55 + .45; col_ = s.times(col_, s.vec(white, white, white))
     b = s.n.new("ShaderNodeNormalMap"); b.uv_map = "uv"; b.inputs[0].default_value = .8; s.t.links.new(s.vec(nx, 1 - ny, 1.0).o, b.inputs[1]); s.bump(s.noise(p, 26, 4), .10, .006, s.v(b.outputs[0])); pane = glass * (1 - lamp) * (1 - metal)
     wet = now["wet"]; shine = shine * (1 - wet) + (s.noise(p, .5, 5).ramp(.35, .6) * .30 + .05) * wet if wet else shine
@@ -125,7 +125,7 @@ def flat(name, tint, rough=.7, metal=0, glow=0, weave=0, wear=.0, bumps=.0, size
     _looks[key] = s.m; return s.m
 def leaves():
     if "leaf" in _looks: return _looks["leaf"]
-    s = Skin("kit_leaf"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); c, a = s.image(_file("leaves.webp"), s.vec(u, 1 - v)); info = s.n.new("ShaderNodeObjectInfo"); c = s.times(c, s.mix(s.v(info.outputs["Alpha"]), "e8f0c8", "fff0c0")); c = s.times(c, s.vec(*[s.split(s.attr("mark"), "Color")[0] * .6 + .4] * 3))
+    s = Skin("kit_leaf"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); c, a = s.image(_file("leaves.webp"), s.vec(u, 1 - v)); info = s.n.new("ShaderNodeObjectInfo"); own = s.attr("mark", "Alpha"); see = s.split(s.attr("mark"), "Color")[0]; k = s.luma(c) * 1.5 + .45; tint = s.times(s.v(info.outputs["Color"]), s.mix(own, (.88, .95, .92), (1.12, 1.04, .92))); c = s.mix(.75, s.times(c, (.7, .7, .7)), s.times(tint, s.vec(k, k, k))); k = see * .5 + .5; c = s.times(c, s.vec(k, k, k))       # as in town_leaf.gdshader: mostly the color of the plant itself
     t = s.n.new("ShaderNodeBsdfTranslucent"); s.t.links.new(s.times(c, (1.1, 1.2, .5)).o, t.inputs[0]); mx, my, tr = s.n.new("ShaderNodeMixShader"), s.n.new("ShaderNodeMixShader"), s.n.new("ShaderNodeBsdfTransparent"); mx.inputs[0].default_value = .35; s.set(Base_Color=c, Roughness=.55); L = s.t.links.new; L(s.b.outputs[0], mx.inputs[1]); L(t.outputs[0], mx.inputs[2]); L(a.above(.45).o, my.inputs[0]); L(tr.outputs[0], my.inputs[1]); L(mx.outputs[0], my.inputs[2]); L(my.outputs[0], s.n["Material Output"].inputs[0]); _looks["leaf"] = s.m; return s.m
 def pane(tint="dfe8ee", rough=.03):
     if "glass" in _looks: return _looks["glass"]
@@ -146,12 +146,32 @@ def _kit():
             if f.stem != "people": b = f.read_bytes(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); [_files.__setitem__(x["name"], (j, b[28 + n:], x["mesh"])) for x in j["nodes"] if "mesh" in x]
     return _files
 def names(): return sorted(_kit())
+def screen():
+    """A great screen of the HC between two reports: the sign of the Society."""
+    if "screen" in _looks: return _looks["screen"]
+    s = Skin("screen"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); i = bpy.data.images.load(str(CITY.parent / "crests/society_mark.png"), check_existing=True); i.alpha_mode = "CHANNEL_PACKED"; _, a = s.image(i, s.vec((u - .5) * 2.3 + .5, (v - .5) * 1.3 + .5, 0), wrap="CLIP"); ray = ((u - .5) * (u - .5) * 3 + (v - .5) * (v - .5) * 2).pow(.5); s.set(Base_Color=s.color((.01, .01, .012)), Roughness=.2, Emission_Color=s.mix(a, s.mix(ray.ramp(0, .9), "27406e", "0a1226"), "ffd9a0"), Emission_Strength=1.4); _looks["screen"] = s.m; s.m.cycles.emission_sampling = "NONE"; return s.m
 def _mesh(name, v, uv, layer, mark, faces, slot, mats, normals=None):
+    news = layer.astype(float).round() == 31
+    if news.any():
+        # What the HC shows is a picture of its own on every quad, whatever part of the sheet the game takes for it.
+        uv = uv.astype(float).copy(); at = np.flatnonzero(news)
+        for q in (at[i:i + 4] for i in range(0, len(at), 4)): a, b = uv[q].min(0), uv[q].max(0); uv[q] = (uv[q] - a) / np.maximum(b - a, 1e-6); uv[q, 1] = 1 - uv[q, 1]
+        slot = np.where(news[faces[:, 0]], len(mats), slot); mats = [*mats, screen()]
     me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], faces.tolist()); loops = faces.ravel(); q = me.uv_layers.new(name="uv"); q.data.foreach_set("uv", uv[loops].astype(np.float32).ravel()); a = me.attributes.new("layer", "FLOAT", "POINT"); a.data.foreach_set("value", layer.astype(np.float32)); a = me.attributes.new("mark", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", mark.astype(np.float32).ravel())
     for m in mats: me.materials.append(m)
     me.polygons.foreach_set("material_index", slot.astype(np.int32)); me.polygons.foreach_set("use_smooth", [normals is not None] * len(faces))
     if normals is not None: q = me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER"); q.data.foreach_set("vector", (normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-6))[loops].astype(np.float32).ravel())     # normals_split_custom_set falls over some ships
     me.update(); return me
+def _crown(a, nor, uv, two, mark, f):
+    """The leaves of a tree. The game turns every spray to the eye (town_leaf.gdshader), and here there are two of each, askew to each other, so that the crown is full from all sides. The light falls on them as on a round crown."""
+    unit = lambda q: q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-6); h = np.maximum(a[:, 1] * .55, .4); r = a - np.c_[h * 0, h, h * 0]; n = unit(unit(r) + [0, .25, 0]); see = np.clip(np.linalg.norm(r, axis=1) / np.maximum(a[:, 1] * .55, .8), 0, 1); spray = two[:, 1] > .02; mark = mark.copy()
+    if not spray.any(): mark[:, 0] = see; return a, n, uv, two, mark, f
+    e = mark[:, 1:3] * 2 - 1; y = 1 - np.abs(e).sum(1); fold = np.where((y < 0)[:, None], (1 - np.abs(e[:, ::-1])) * np.where(e >= 0, 1, -1), e); slope = unit(np.c_[fold[:, 0], y, fold[:, 1]]); own = mark[:, 3]; part = np.floor(uv * 2); corner = np.sign(uv * 2 - part - .5) * [1, -1]; upright = part.sum(1) < .5; hang = two[:, 1] > 1.01; tall = np.where(upright, 1.526, 1.0); mid = a + nor * two[:, :1]; m = unit(slope + n * .35); out = []
+    for turned in (0, 1):
+        dice = np.stack([(own * k + turned * .37) % 1 - .5 for k in (17.3, 51.7, 91.1)], 1); to = unit(m * (1.0 - .8 * turned) + dice * (1.3 + turned)); u = unit(np.cross(np.array([[.013, 1, .007]]), to)); v = np.cross(to, u); t = (own * 13.7 % 1 - .5) * np.where(upright, .5, 6.28)
+        tip = np.c_[m[:, 0] * .9, m[:, 0] * 0 - .75, m[:, 2] * .9]; t = np.where(hang, t * .7 + np.arctan2(-(tip * u).sum(1), (tip * v).sum(1)), t); q = corner * np.c_[np.ones_like(tall), tall] * (two[:, 0] / np.sqrt(1 + tall * tall))[:, None]; c, s = np.cos(t), np.sin(t); off = u * (q[:, 0] * c - q[:, 1] * s)[:, None] + v * (q[:, 0] * s + q[:, 1] * c)[:, None]; rel = off / np.maximum(two[:, :1], 1e-6); cloud = np.where(upright & ~hang, .35, 1.0)
+        k = mark.copy(); k[:, 0] = np.clip(np.where(hang, two[:, 1] - 1, two[:, 1]) * (1 + .3 * cloud * rel[:, 1]), 0, 1); out.append((np.where(spray[:, None], mid + off, a), np.where(spray[:, None], unit(m + rel * (.6 * cloud)[:, None]), n), k))
+    return np.concatenate([o[0] for o in out]), np.concatenate([o[1] for o in out]), np.tile(uv, (2, 1)), np.tile(two, (2, 1)), np.concatenate([o[2] for o in out]), np.concatenate([f, f + len(a)])
 def model(name):
     if name in _made: return _made[name]
     j, data, at = _kit()[name]; V, U, L, M, F, S, N = [], [], [], [], [], [], []; mats = []; o = 0
@@ -161,7 +181,9 @@ def model(name):
         if kind == "glow": continue
         q = p["attributes"]; a = acc(q["POSITION"])
         if kind == "flag": two = acc(q["TEXCOORD_1"]); free = acc(q["COLOR_0"])[:, 2]; t = acc(q["TEXCOORD_0"]); a = a + np.c_[free * 0, free * 0, np.where(two[:, 1] > .5, .05 + (np.sin(t[:, 1] * 5 + t[:, 0] * 2) * .10 + .10) * free, np.sin(t[:, 0] * 9) * .34 * free)]     # what hangs stays before its pole
-        V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(acc(q["NORMAL"])[:, [0, 2, 1]] * [1, -1, 1]); U.append(acc(q["TEXCOORD_0"])); L.append(acc(q["TEXCOORD_1"])[:, 0]); M.append(np.c_[acc(q["COLOR_0"])[:, :3], acc(q["TEXCOORD_1"])[:, 1] if kind == "flag" else acc(q["COLOR_0"])[:, 3]].astype(float) if "COLOR_0" in q else np.ones((len(a), 4))); f = acc(p["indices"]).reshape(-1, 3).astype(int) + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
+        nor, uv, two = acc(q["NORMAL"]), acc(q["TEXCOORD_0"]), acc(q["TEXCOORD_1"]); mark = np.c_[acc(q["COLOR_0"])[:, :3], two[:, 1] if kind == "flag" else acc(q["COLOR_0"])[:, 3]].astype(float) if "COLOR_0" in q else np.ones((len(a), 4)); f = acc(p["indices"]).reshape(-1, 3).astype(int)
+        if kind == "leaf": a, nor, uv, two, mark, f = _crown(a, nor, uv, two, mark, f)
+        V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(nor[:, [0, 2, 1]] * [1, -1, 1]); U.append(uv); L.append(two[:, 0]); M.append(mark); f = f + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
     _made[name] = _mesh(name, np.concatenate(V), np.concatenate(U), np.concatenate(L), np.concatenate(M), np.concatenate(F), np.concatenate(S), mats, np.concatenate(N)); return _made[name]
 def put(name, x, y, z=0, yaw=0, size=1, tint="d8d0c2", seed=None):
     """yaw 0 shows the front to the camera. size is one number or three (across, deep, high)."""
@@ -204,9 +226,9 @@ def sky(high, low, sun=None, tint="ffe0b0", glow=1.0, clouds=0.0, cloud="ffffff"
         flat_ = s.vec(x / (up + .09) * scale, y / (up + .09) * scale, seed); body = s.noise(flat_, .55, 9, .25, rough=.60); thick = body.ramp(.66 - .30 * clouds, .86 - .22 * clouds); edge = s.noise(s.vec(x / (up + .09) * scale + .06, y / (up + .09) * scale + .03, seed), .55, 9, .25, rough=.60); lit = (body - edge) * 6 + .5
         c = s.mix(thick * up.ramp(.0, .10) * .92, c, s.mix(lit.ramp(.1, .9), shade, cloud))
     b = s.n["Background"]; s.t.links.new(c.o, b.inputs[0]); b.inputs[1].default_value = power; return w
-def smoke(x, y, z, wide, high, density=1.0, tint="8a8078", seed=1, lean=(0, 0), soft=1.0, glow=None):
+def smoke(x, y, z, wide, high, density=1.0, tint="8a8078", seed=1, lean=(0, 0), soft=1.0, glow=None, plume=0):
     """A column or a cloud of smoke as a real volume, so that fire lights it from inside and no edge can show."""
-    s = Skin("air_smoke"); s.n.remove(s.b); p = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); a, b, c = s.split(p); a, b = a - c * lean[0], b - c * lean[1]; up = c + .5; far = (a * a + b * b).pow(.5) * 2; body = far.ramp(1.0, .25) * up.ramp(0, .06) * up.ramp(1, .55); size = high / wide; n = s.noise(s.vec(a * 2.2 + seed, b * 2.2, up * 2.2 * size * .8), 1.25, 8, .5, rough=.62); f = (body * 1.15 + n * soft - .72 * soft).ramp(.05, .55) * density
+    s = Skin("air_smoke"); s.n.remove(s.b); p = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); a, b, c = s.split(p); a, b = a - c * lean[0], b - c * lean[1]; up = c + .5; far = (a * a + b * b).pow(.5) * 2; far = far / ((up * plume + 1 - plume) if plume else 1.0) if plume else far; body = far.ramp(1.0, .25) * up.ramp(0, .06) * up.ramp(1, .55 if not plume else .15); size = high / wide; n = s.noise(s.vec(a * 2.2 + seed, b * 2.2, up * 2.2 * size * .8), 1.25, 8, .5, rough=.62); f = (body * 1.15 + n * soft - .72 * soft).ramp(.05, .55) * density
     v = s.n.new("ShaderNodeVolumePrincipled"); v.inputs["Color"].default_value = (*lin(tint), 1); v.inputs["Anisotropy"].default_value = .25; s.t.links.new(f.o, v.inputs["Density"])
     if glow: v.inputs["Emission Color"].default_value = (*lin(glow[0]), 1); s.t.links.new((f * up.ramp(.35, 0) * glow[1]).o, v.inputs["Emission Strength"])
     s.t.links.new(v.outputs[0], s.n["Material Output"].inputs["Volume"]); q = [(i, j, k) for i in (-.5, .5) for j in (-.5, .5) for k in (-.5, .5)]; me = bpy.data.meshes.new("smoke"); me.from_pydata(q, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(s.m); o = bpy.data.objects.new("air_smoke", me); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z + high / 2); o.scale = (wide, wide, high); return o

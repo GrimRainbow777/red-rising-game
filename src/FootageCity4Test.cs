@@ -22,7 +22,7 @@ public static partial class Footage4Test
         Dictionary<string, object> Paint(Material? m)
         {
             var r = new Dictionary<string, object>(); if (m is not ShaderMaterial s) { r["shader"] = m?.GetType().Name ?? "none"; if (m is StandardMaterial3D d) { r["tint"] = L(d.AlbedoColor); r["shine"] = L(d.Emission); } return r; }
-            r["shader"] = s.Shader.ResourcePath.GetFile().GetBaseName(); r["name"] = s.ResourceName; foreach (var u in s.Shader.GetShaderUniformList().Select(u => u.AsGodotDictionary()["name"].AsString())) { var v = s.GetShaderParameter(u); object? o = v.VariantType switch { Variant.Type.Float or Variant.Type.Int => v.AsSingle(), Variant.Type.Color => L(v.AsColor()), Variant.Type.Vector3 => L(v.AsVector3()), Variant.Type.Vector4 => L(new Color(v.AsVector4().X, v.AsVector4().Y, v.AsVector4().Z, v.AsVector4().W)), _ => null }; if (o != null) r[u] = o; } return r;
+            r["shader"] = s.Shader.ResourcePath.GetFile().GetBaseName(); r["name"] = s.ResourceName; foreach (var u in s.Shader.GetShaderUniformList().Select(u => u.AsGodotDictionary()["name"].AsString())) { var v = s.GetShaderParameter(u); object? o = v.VariantType switch { Variant.Type.Float or Variant.Type.Int => v.AsSingle(), Variant.Type.Color => L(v.AsColor()), Variant.Type.Vector3 => L(v.AsVector3()), Variant.Type.PackedVector3Array => v.AsVector3Array().Select(L).ToArray(), Variant.Type.Vector4 => L(new Color(v.AsVector4().X, v.AsVector4().Y, v.AsVector4().Z, v.AsVector4().W)), _ => null }; if (o != null) r[u] = o; } return r;
         }
         var faces = new List<object>(); var lamps = new List<object>(); var rows = new List<(string Name, float[] Row)>();
         void Mesh_(Mesh mesh, Material? over, Transform3D at, string of)

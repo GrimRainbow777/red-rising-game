@@ -469,12 +469,12 @@ def base():
 if what.startswith("place_"): import places; places.build(what)
 elif what not in globals(): import events; events.run(what)
 else: globals()[what]()
-r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04 if samples < 200 else .012; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
+r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04 if samples < 200 else .012; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.transparent_max_bounces = 48; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = S.get("scatter", 0); c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
 for x in S.objects:
     if x.name.startswith("flame"): d = S.camera.location - x.location; x.rotation_euler = (0, 0, math.atan2(d.x, -d.y))
 # With RR_GPU=OPTIX (or CUDA, HIP, ONEAPI, METAL) the graphics card does the work, in seconds instead of minutes.
 if gpu := os.environ.get("RR_GPU"): q = bpy.context.preferences.addons["cycles"].preferences; q.compute_device_type = gpu; q.refresh_devices(); [setattr(d, "use", d.type == gpu) for d in q.devices]; c.device = "GPU"
-r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
+r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.look = "AgX - Medium High Contrast" if S.view_settings.look == "None" else S.view_settings.look; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
 
 # The distances, written as the game writes them (see make_footage.distance): the logarithm in red, the rest between two steps as a wave in green.
 m = bpy.data.materials.new("far"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); cam = n.new("ShaderNodeCameraData")
@@ -482,4 +482,4 @@ def calc(op, a, b=0): x = n.new("ShaderNodeMath"); x.operation = op; l.new(a, x.
 q = calc("DIVIDE", calc("LOGARITHM", calc("MULTIPLY", cam.outputs["View Distance"], 2), math.e), math.log(120000)); wave = calc("ABSOLUTE", calc("SUBTRACT", calc("MULTIPLY", calc("FRACT", calc("MULTIPLY", q, 16)), 2), 1)); mix = n.new("ShaderNodeCombineColor"); l.new(q, mix.inputs[0]); l.new(wave, mix.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(mix.outputs[0], e.inputs[0]); o = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o.inputs[0])
 for x in S.objects:
     if x.name.startswith(("air", "flame")) or x.type == "LIGHT": x.hide_render = True
-S.view_layers[0].material_override = m; S.world = None; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
+S.view_layers[0].material_override = m; S.world = None; S.view_settings.exposure = 0; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
