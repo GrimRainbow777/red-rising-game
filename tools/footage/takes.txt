@@ -34,7 +34,7 @@ place_30 | city 30 | eye -110 130 -560 20 80 17 46; light 50 10
 place_31 | city 31 | eye 420 30 720 654 110 1102 48; light 60 8
 place_32 | city 32 | eye 20 40 -420 -350 190 180 50; light -80 14
 place_33 | city 33 | eye -500 160 -1250 0 60 60 42; light -60 18
-place_34 | city 34 | eye -60 60 -520 0 -40 90 42; light -70 12
+place_34 | city 34 | eye -60 60 -520 0 -40 90 42; light -100 24
 place_35 | city 35 | eye -431 160 -1095 100 40 36 38; light -60 16
 place_36 | city 36 | eye -152 100 -720 30 150 -360 46; light -70 14
 place_37 | city 37 | eye 60 60 -330 -20 40 300 50; light -70 14
