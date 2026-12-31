@@ -12,6 +12,8 @@ public partial class Horse : Node3D
     /// <summary>How far it gets with one step of every leg, in meters.</summary>
     public const float Stride = 1.50f; const float Size = 1.08f, Carries = .62f;
     const int Bones = 23, Neck = 1, Crest = 2, Head = 3, Dock = 4, Tail = 5, Bar = 22; readonly ShaderMaterial skin; readonly Vector4[] rows = new Vector4[Bones * 3]; readonly float self; Transform3D spine = Transform3D.Identity;
+    /// <summary>Horses are in a layer of their own, so that a lamp can leave them out.</summary>
+    public const uint Layer = 2;
     static readonly Vector3 Hip = V(0, 1.22f, -.50f); static Vector3 V(float x, float y, float z) => new(x, y, z);
     // The joints of a front leg and of a hind leg from top to bottom, and the tip of the hoof.
     static readonly Vector3[] Front = [V(.160f, 1.42f, .44f), V(.165f, .915f, .43f), V(.150f, .485f, .462f), V(.150f, .215f, .462f), V(.150f, 0, .625f)], Hind = [V(.150f, 1.22f, -.50f), V(.175f, .93f, -.29f), V(.152f, .575f, -.69f), V(.150f, .225f, -.68f), V(.150f, 0, -.52f)];
@@ -19,7 +21,7 @@ public partial class Horse : Node3D
     public Horse(Color plume, float self)
     {
         this.self = self; Scale = Vector3.One * Size; skin = new ShaderMaterial { Shader = CityParts.Look("horse").Shader }; skin.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); skin.SetShaderParameter("plume", plume); skin.SetShaderParameter("coat", .93f + .09f * (self * 7.3f % 1));
-        AddChild(new MeshInstance3D { Mesh = CityParts.Get("horse").Near, MaterialOverride = skin, CustomAabb = new(V(-1, -.3f, -2), V(2, 4, 4)) }); Set(Bar, Transform3D.Identity); Walk(0);   // the ends of the traces stay at the bar of the chariot, whatever the horse does
+        AddChild(new MeshInstance3D { Mesh = CityParts.Get("horse").Near, MaterialOverride = skin, CustomAabb = new(V(-1, -.3f, -2), V(2, 4, 4)), Layers = Layer }); Set(Bar, Transform3D.Identity); Walk(0);   // the ends of the traces stay at the bar of the chariot, whatever the horse does
     }
     /// <summary>The light of this moment, once the sky has it.</summary>
     public void Light() => Props.Lit(skin);

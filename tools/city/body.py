@@ -464,19 +464,21 @@ class Figure:
         return sum(len(f) - 2 for p in self.seen() for f in p[1])
 
     def seen(self):
-        """The parts without the faces that lie under others and never come to light."""
+        """The parts without the faces that lie under others and never come to light. An arm moves on its own, so it hides nothing of the rest and the rest hides nothing of it: a bracer beside the hip had a hole that was seen as soon as the arm went up."""
         if self.shown is not None:
             return self.shown
-        tp, tq = [], []
+        own = lambda limb: limb if limb in (ARM_L, ARM_R) else BODY
+        lies = {}
         for p, faces, _, limb, _, opt, _ in self.parts:
             if opt == 0 and limb not in (CAPE, RIFLE, ITEM, SKIRT):
+                tp, tq = lies.setdefault(own(limb), ([], []))
                 tq += [[i + len(tp) for i in f] for f in faces]
                 tp += p
-        tree = BVHTree.FromPolygons(tp, tq)
+        trees = {k: BVHTree.FromPolygons(*v) for k, v in lies.items()}
         rays = [Vector((math.sqrt(1 - z * z) * math.cos(i * 2.39996), math.sqrt(1 - z * z) * math.sin(i * 2.39996), z)) for i in range(40) for z in [(i + .5) / 20 - 1]]
         self.shown = []
         for p, faces, kinds, limb, info, opt, bend in self.parts:
-            keep = []
+            tree, keep = trees.get(own(limb)), []
             for k, f in enumerate(faces):
                 q = [p[i] for i in f]
                 mid = sum(q, Vector((0, 0, 0))) / len(q)
@@ -486,7 +488,7 @@ class Figure:
                 if m.length < 1e-10:
                     continue
                 m.normalize()
-                if limb in (CAPE, RIFLE, ITEM, SKIRT) or any(tree.ray_cast(s + m * .003, r)[0] is None for s in [mid] + [mid.lerp(c, .85) for c in q] for r in rays if r.dot(m) > .05):
+                if tree is None or limb in (CAPE, RIFLE, ITEM, SKIRT) or any(tree.ray_cast(s + m * .003, r)[0] is None for s in [mid] + [mid.lerp(c, .85) for c in q] for r in rays if r.dot(m) > .05):
                     keep.append(k)
             if keep:
                 self.shown.append((p, [faces[k] for k in keep], [kinds[k] for k in keep], limb, info, opt, bend))
