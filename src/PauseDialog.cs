@@ -20,17 +20,17 @@ public static class PauseDialog
         var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again));
         // The choices of this computer stand in one table, so that their buttons line up.
         c.Add(Kit.Gap(2)); c.Add(Kit.Heading("Settings")); var set = c.Add(Kit.Col(8)); void Setting(string icon, string text, Control choice) { var r = set.Add(Kit.Row(12)); r.Add(Kit.Icon(icon, 20, Ui.Dim)); r.Add(Kit.Label(text, 16, Ui.Text)).Grow(); r.Add(choice).Min(306); }
-        bool full = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen; Setting("fullscreen", "Screen", Kit.Choice([(true, "Full screen", "Full screen\nF11"), (false, "Window", "In a window\nF11")], full, on => { if (on != full) Main.ToggleFullScreen(); Again(); }));
+        bool full = Settings.Full; Setting("fullscreen", "Screen", Kit.Choice([(true, "Full screen", "Full screen\nF11"), (false, "Window", "In a window\nF11")], full, on => { Settings.Full = on; Again(); }));
         Setting("graphics", "Graphics", Kit.Choice(Settings.Graphics, Settings.Level, level => { Settings.Level = level; Again(); }));
         Setting("rain", "Rain ceremony", Kit.Choice([(Ceremony.Always, "Always", "Always show it\nThe call, the volunteers, the blessing and the tubes come before every Iron Rain of yours. A click skips them."), (Ceremony.First, "Once", "Show it once\nThe ceremony comes before your first Iron Rain in a match. The others fall at once."), (Ceremony.Never, "Never", "Never show it\nEvery Iron Rain falls at once.")], Settings.Rite, when => { Settings.Rite = when; Again(); }));
-        if (g.Guide == null && Teach.Hints && !v.Over) Setting("lesson", "Festus's notes", Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nFestus keeps his thoughts to himself.")], Teach.Hints, on => { Teach.Hints = on; Again(); }));
+        if (g.Notes && !v.Over) Setting("lesson", "Festus's notes", Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nFestus keeps his thoughts to himself.")], Teach.Hints, on => { if (on && !Teach.Hints) g.Add(new Hints(g)); Teach.Hints = on; Again(); }));
         void Out() => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu()); void End() => Leave(g, "Quit the game?", "Quit", Main.Quit);
         c.Add(Kit.Gap(2)); var way = c.Add(Kit.Row(10)); Item(way, "Main menu", "menu", Out); Item(way, "Quit game", "exit", End);
         if (saved != "") Note(c, "check", Ui.Good, saved);
         else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "warning", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
         else if (!v.Over) Note(c, "save", Ui.Dim, g.Guide != null ? "The tutorial saves itself all the time, with everything you have planned." : "The match saves itself after every turn. Orders you have only planned are not part of any save.");
         // The switch above has to follow the key, or the next click on it would do the opposite of what it says.
-        c.Add(new Keys(k => { if (k == Key.Escape) g.CloseModal(); else if (k == Key.F11) { Main.ToggleFullScreen(); Again(); } else return false; return true; }));
+        c.Add(new Keys(k => { if (k == Key.Escape) g.CloseModal(); else if (k == Key.F11) { Settings.Full = !Settings.Full; Again(); } else return false; return true; }));
     }
 
     static VBoxContainer Page(GameScreen g, string title, string text, int width = 500)

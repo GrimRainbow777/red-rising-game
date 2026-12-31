@@ -383,6 +383,8 @@ public partial class Dev : Node
             // answer N: answers every question that is on the screen with the key N, as slowly as a person
             case "answer": for (int i = 0; i < 5 && Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.GetType().Name == "AnswerRow").Any(b => b.IsVisibleInTree()); i++) { await Do(["jank", "0.4"]); await Do(["key", "Key" + a[1]]); await Frames(4); } break;
             // strip SEAT TO: gives every province of that House to another one, so that it falls when the turn ends
+            // settings: what is chosen now, as the game sees it
+            case "settings": GD.Print($"settings: full {Settings.Full}, {Settings.Level}, ceremony {Settings.Rite}, notes {Teach.Hints}, {Main.FindChildren("*", "", true, false).OfType<Hints>().Count()} on the screen, window {GetWindow().Mode} {GetWindow().Size}, 3D {GetViewport().Scaling3DScale} {GetViewport().Msaa3D}, at most {Godot.Engine.MaxFps} pictures"); break;
             case "strip": G!.Match.Change4Test(s => { foreach (var r in s.Regions.Where(r => r.Owner == int.Parse(a[1]))) r.Owner = int.Parse(a[2]); }); break;
             // sit: what a person does who takes the chair, with real clicks and keys: Ready, skips the replay, closes the introduction and answers whatever is asked with 1
             case "sit":
