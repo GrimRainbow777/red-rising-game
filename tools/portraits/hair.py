@@ -127,6 +127,7 @@ LINES = {   # th, ph: hair grows above the line. Forehead, temple, the strip bef
     "receding": ([0, 12, 24, 36, 45, 52, 58, 64, 75, 79, 90, 99, 104, 110, 120, 140, 180], [36, 41, 51, 53, 36, 14, 0, -9, -10, 1, 3, 1, -8, -20, -28, -32, -34]),
 }
 
+LINES["signs"] = [0, 14, 27, 36, 46, 55, 63, 75, 79, 90, 99, 104, 110, 120, 140, 180], [31, 32, 34, 32, 20, 6, -3, -4, 1, 3, 1, -8, -20, -28, -32, -34]      # a high forehead: the Obsidians shave it free for the signs that are pricked there
 for _n in ("man", "woman", "peak"):                              # a low, dense hairline over the forehead, the temples stay
     _x, _y = LINES[_n]; LINES[_n] = _x, [b - 4.5 * float(np.interp(a, [0, 34, 55], [1, .8, 0])) for a, b in zip(_x, _y)]
 
@@ -299,14 +300,21 @@ def swoop(sd, down=1.):
     return way
 
 
+def slide(w, g, side, front, lie):
+    """Hair that lies on a shoulder (lie 0 to 1) goes on to the front or to the back. Without this it follows the slope of the shoulder outwards and ends there as a loose tuft."""
+    t = unit(w); t = t - g * dot(t, g); t[:, 0] -= side * np.clip(t[:, 0] * side, 0, None); t[:, 1] += np.where(front < 0, -.7, .7); return mix(unit(w), unit(t - g * dot(t, g)), lie[:, None])
+
+
 def falling(H, side, height, front, over=.95, back=.28, cheek=.10, open_face=62):
     """Loose hair from a parting: over the top and past the temples to the side, down along the head, and in the air under the ears down onto the shoulders. front (-1 to 1): before or behind the shoulder. Nothing falls inside open_face degrees from the nose."""
     def want(p, s, d, g):
         q = H.neutral(p); x, y, z = np.moveaxis(unit((q - C0) / A0), -1, 0); r = q[:, 2]; air = ease(1.53, 1.47, r); top = ease(.35, over, z); th = np.degrees(np.arctan2(x * side, -y)); face = ease(open_face + 6, open_face - 14, th) * ease(.88, .70, z)
         w = mix(vec(side * cheek, back * ease(0, -.8, y) + .05, -1.), vec(side, .22 + .25 * (y < 0), .1), top[:, None]); w = mix(w, vec(side * 1., .55, -.42), face[:, None])
+        # What goes behind the shoulder turns back already beside the neck. If it came down on top of the shoulder, it would lie there in a loop.
+        away = np.clip(front, 0, 1) * ease(1.63, 1.57, r) * ease(.72, .5, z); w[:, 1] += .75 * away; w[:, 0] -= side * .12 * away
         # On the shoulders the hair slides to the front or to the back, not outwards.
         lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = mix(w, vec(side * (.05 - .18 * lie) + side * .8 * face, (.32 + .5 * lie) * front * ease(1.50, 1.42, r) + .3 * face, -1.), air[:, None])
-        return mix(hug(w, d, g, height * ease(0, .05, s + .003), inward=mix(1.2, .12, ease(.40, .12, z))), unit(w) + g * np.clip((height * .5 - d) / .02, 0, 1)[:, None], air[:, None])
+        return mix(hug(w, d, g, height * ease(0, .05, s + .003), inward=mix(1.2, .12, ease(.40, .12, z))), slide(w, g, side, front, ease(1.54, 1.49, r) * ease(.05, .015, d) * ease(.2, .6, g[:, 2])) + g * np.clip((height * .5 - d) / .02, 0, 1)[:, None], air[:, None])
     return want
 
 
@@ -442,7 +450,8 @@ def shoulder(H, rng, tone, S, n=66000, line="man", length=.33, volume=1., wave=.
     """Long hair of a man: brushed back from the forehead, behind the ears, down to the shoulders."""
     R = H.roots(rng, n, scalp(line)); i, c = locks(rng, R, R["p"][:, None], 260); q = len(c); u = skull(H, R["p"]); L = length * 1.15 * rng.uniform(.88, 1.05, q)[i] * rng.uniform(.93, 1.03, len(i)); front = ease(.2, .9, -u[:, 1]) * ease(.3, .7, u[:, 2]); h = volume * (.010 + .004 * ease(0, .7, u[:, 2]) + .008 * front) * rng.uniform(.2, 1, q)[i] ** .7 * rng.uniform(.7, 1.1, len(i)); turn = rng.normal(0, .10, q)[i]; side = R["s"][c][i]; front_ = np.where(R["th"][c][i] < 112, rng.choice([-1., .4], q, p=[.65, .35])[i], .5); front_ = np.where(H.collar, .5, front_)
     back = combed(H, h, .75, .22, turn, hang=1.)
-    def want(p, s, d, g): r = H.neutral(p)[:, 2]; air = ease(1.535, 1.475, r)[:, None]; x, y, z = np.moveaxis(skull(H, p), -1, 0); lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = vec(side * (mix(.10, .02, ease(0, .5, y)) - .2 * lie), (1 + 1.2 * lie) * mix(.16 * ease(.6, -.1, y), front_ * .35, ease(1.49, 1.42, r)), -1.); th, ph = angles(H.neutral(p)); ear = (ease(58, 70, th) * ease(112, 102, th) * ease(11, 4, ph) * ease(-34, -26, ph))[:, None]; air = air * (1 - ear); w = mix(w, vec(0, 1., .45), ear); return mix(back(p, s, d, g), unit(w) + g * np.clip((h * .5 - d) / .02, 0, 1)[:, None], np.maximum(air, ease(-.2, .6, y)[:, None] * ease(.75, .4, z)[:, None] * .85))
+    def want(p, s, d, g):
+        r = H.neutral(p)[:, 2]; air = ease(1.535, 1.475, r)[:, None]; x, y, z = np.moveaxis(skull(H, p), -1, 0); lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = vec(side * (mix(.10, .02, ease(0, .5, y)) - .2 * lie), (1 + 1.2 * lie) * mix(.16 * ease(.6, -.1, y), front_ * .35, ease(1.49, 1.42, r)), -1.); th, ph = angles(H.neutral(p)); ear = (ease(58, 70, th) * ease(112, 102, th) * ease(11, 4, ph) * ease(-34, -26, ph))[:, None]; air = air * (1 - ear); w = mix(w, vec(0, 1., .45), ear); return mix(back(p, s, d, g), slide(w, g, side, front_, lie * ease(.35, .75, g[:, 2])) + g * np.clip((h * .5 - d) / .02, 0, 1)[:, None], np.maximum(air, ease(-.2, .6, y)[:, None] * ease(.75, .4, z)[:, None] * .85))
     P = even(rng, grow(H, R, L, 46, want, .3 + .35 * front, .018, .0012), i, H.top - length - .01, .015); finish(H, rng, S, twice(rng, R, P, i, c, 3400, (.15, .5), (.25, .7), waves(rng, P[c], wave, .095, L[c], .5, .5), fan=.8), R, i, tone, low=.0012, share=.025, far=.012, tip=.6); return scalp(line)
 
 
@@ -499,7 +508,7 @@ def bald(H, rng, tone, S, n=52000, line="receding", length=.0010, **o):
 def ice_braid(H, rng, tone, S, n=30000, line="man", length=.42, side=1, volume=1., **o):
     """Shaved sides, the long hair of the top drawn back into one thick braid that lies over the shoulder. For the people of the ice."""
     f = scalp(line); keep = lambda th, ph, r: ease(.052, .044, np.abs(r[..., 0])) * ease(4, 12, ph); R = H.roots(rng, n, lambda th, ph, r: f(th, ph, r) * keep(th, ph, r)); G = H.place(180, 14, 1, .014); i, c = locks(rng, R, R["p"][:, None], 130); q = len(c); x, y = disk(rng, len(i), 1); goal = G + np.c_[x * .012, 0 * x, y * .012]; h = volume * .009 * rng.uniform(.2, 1, len(i)) ** .7 * rng.uniform(.7, 1.3, q)[i]
-    P = drawn(H, R, goal, 30, h, pile=.008); finish(H, rng, S, twice(rng, R, P, i, c, 900, (.25, .6), (.35, .8)), R, i, tone, share=.03, far=.008, tip=.9); braid_over(H, rng, S, tone, G, side, .017, length); shaved(H, rng, S, tone, lambda th, ph, r: 1 - keep(th, ph, r)); return lambda th, ph, r: f(th, ph, r) * mix(.25, 1, keep(th, ph, r))
+    P = drawn(H, R, goal, 30, h, pile=.008); finish(H, rng, S, twice(rng, R, P, i, c, 900, (.25, .6), (.35, .8)), R, i, tone, share=.03, far=.008, tip=.9); braid_over(H, rng, S, tone, G, side, .017, length); shaved(H, rng, S, tone, lambda th, ph, r: 1 - keep(th, ph, r), line=line); return lambda th, ph, r: f(th, ph, r) * mix(.25, 1, keep(th, ph, r))
 
 # ------------------------------------------------------------------------------------------------ styles for women
 
@@ -517,8 +526,11 @@ def braid_over(H, rng, S, tone, G, side, wide, length=.42, n=10000):
     """A braid from a knot of hair at G round the neck and over the shoulder down the chest, on top of collar and cloth."""
     c = H.c; z = H.top; h = wide * .85; P = [G, G + H.M @ np.array([side * .018, .016, -.026])]
     for x, y, down, way in ((.078, .030, .222, (side, .8, .5)), (.092, -.010, .262, (side * .8, .1, .9)), (.098, -.060, .305, (side * .5, -.5, .9)), (.092, -.100, .365, (side * .25, -1, .5)), (.086, -.120, .445, (side * .2, -1, .3))): P.append(lay(H, [side * x, c[1] + y, z - down], way, h))
+    if P[2][2] > P[1][2] - .008:      # a wing or a collar stands higher than the braid begins, so there is no way over the shoulder: it hangs down the back, inside of it
+        c = spline([G, H.place(140, -34, side, h), H.place(156, -46, side, h), H.place(168, -58, side, h)], 90); plait(rng, S, c, wide * mix(.75, 1, ease(0, .15, np.linspace(0, 1, 90))), tone, H, n=n); return c
     # On broad shoulders and high collars some places come out higher than the ones before. The braid only goes down.
     q = P[:2] + [p for k, p in enumerate(P[2:], 2) if p[2] < min(o[2] for o in P[:k]) - .012]; c = spline(q, 400)
+    for k in np.flatnonzero((H.sdf(c)[0] < 0) & (c[:, 2] > P[2][2])): c[k] = lay(H, c[k], (side * .5, .3, .9), h)      # over the edge of a collar, not through it
     for _ in range(3): d, g = H.sdf(c); c = c + g * np.clip(h - d, 0, .02)[:, None]; c = np.r_[c[:1], gaussian_filter1d(c, 9, axis=0, mode="nearest")[1:]]
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; c = c[s < length]; c = c[np.linspace(0, len(c) - 1, 150).astype(int)]
     d, g = H.sdf(c); c = c + g * np.clip(wide * .8 - d, 0, None)[:, None]; u = np.linspace(0, 1, len(c)); plait(rng, S, c, wide * mix(1, .72, u) * mix(.75, 1, ease(0, .08, u)), tone, H, n=n); t = unit(c[-1] - c[-4]); e = spline([c[-1] - t * .004, c[-1] + t * .02, c[-1] + t * .05 + [0, 0, -.01]], 14); tuft(rng, S, e, wide * .72, tone, 2200, H)
@@ -901,6 +913,7 @@ def beads(H, S, rng, kind="gold", n=26, size=.0036, **o):
 def dress_hair(H, name, tone="honey", seed=1, beard=None, beard_tone=None, ornament=None, kind="gold", scalp_shade=.95, beard_opt=None, ornament_opt=None, gray=0., **o):
     """Makes the hair of one head and returns its objects: strands, knots, the shade on the scalp, beard, ornaments. name is one of STYLES (or None), beard one of BEARDS, ornament one or several of ORNAMENTS ("laurel rings"). tone: see tones(). gray: share of white hairs. kind: the metal of rings and pins, one of METALS."""
     EXTRA.clear(); MARKS.clear(); GRAY[0] = gray; rng = np.random.default_rng(seed); r = []; S = Strands()
+    if kind == "bone" and name != "bald": o.setdefault("line", "signs")
     if name:
         density = STYLES[name](H, rng, tone, S, **o)
         if name in SLEEK: baby(H, rng, S, tone, o.get("line") or signature(STYLES[name]).parameters["line"].default)
