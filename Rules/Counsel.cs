@@ -107,13 +107,13 @@ public static partial class Counsel
     /// <summary>What a story of the HC means for the player, or null when it means nothing.</summary>
     public static Aside? OnAir(PlayerView v, CounselMemory memory, Happening h) => new Desk(v, memory, []).OnAir(h);
     /// <summary>The answer to "What would you do?".</summary>
-    public static Council Hold(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new(VoiceOf(v), Speaker(v), "", [], [], Alerts(v, memory, plan), []);
+    public static Council Hold(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Hold();
     /// <summary>The first thing to do, for the line above the orders. The same as the first proposal of Hold.</summary>
-    public static Proposal? First(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => null;
+    public static Proposal? First(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Proposals(1).FirstOrDefault();
     /// <summary>What to answer in a decision: the option, and why. Null when the Politico has no view, or nothing that can be paid.</summary>
     public static (int Option, string Text)? On(PlayerView v, Decision d) => null;
     /// <summary>A word before an order that is about to be given, such as a war, a truce, a bribe, a reform or the claim. Null when there is nothing to add.</summary>
-    public static Aside? Before(PlayerView v, CounselMemory memory, Order o, IReadOnlyList<Order> plan) => null;
+    public static Aside? Before(PlayerView v, CounselMemory memory, Order o, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Before(o);
 
     /// <summary>The legions of a rival that stand beside our land.</summary>
     static int Host(PlayerView v, RivalView r) => v.Regions.Where(x => x.Owner == r.Seat && v.Borders(x.Id)).Sum(x => x.Troops ?? 0);

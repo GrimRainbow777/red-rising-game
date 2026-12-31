@@ -51,8 +51,8 @@ public static partial class Counsel
 
         public List<Alert> Alerts()
         {
-            if (v.Over || !v.Me.Alive) return []; Claims(); Declared(); Land(); Lost(); Fleets(); Rising(); People(); Colors(); Senate(); Pacts(); Seat(); Laws();
-            if (Voice != Voice.Evasive) return [.. found.OrderByDescending(x => x.Heat).Select(x => x.Alert)];
+            if (v.Over || !v.Me.Alive) return []; Claims(); Declared(); Land(); Lost(); Fleets(); Rising(); People(); Colors(); Senate(); Pacts(); Seat(); Laws(); Openings();
+            if (Voice != Voice.Evasive) return [.. found.OrderByDescending(x => x.Heat).Select(x => Voice == Voice.Full ? x.Alert with { Answers = [.. Answers(x.Alert).OfType<Proposal>().DistinctBy(p => p.Key).Take(2)] } : x.Alert)];
             // Whoever is about to turn keeps back everything that will not be on every screen within the hour, and only lets it be felt that there was something.
             var open = found.Where(x => x.Alert.Matter is Matter.ClaimMade or Matter.WarOnUs || x.Alert.Matter == Matter.ClaimNear && x.Heat >= 70).ToList(); bool more = found.Any(x => x.Heat >= 40 && !open.Contains(x)); found.Clear();
             if (more && Pick("evasive", Words(), "", "", 0, 0) is { } hint) found.Add((41, new(Matter.Betrayal, Weight.Warning, -1, -1, double.NaN, Title("evasive", Words()), hint, [], []) { Person = person!.Id, Line = chosen }));
@@ -314,6 +314,23 @@ public static partial class Counsel
             {
                 var all = v.On(w).ToList(); if (all.Count < 2 || all.Count(x => x.Owner != r.Seat) != 1) continue; var last = all.First(x => x.Owner != r.Seat); bool ours = v.IsMine(last.Id); if (!ours && !Beside(r)) continue;
                 Put(Matter.WorldNear, ours ? 43 : 26, "world near", Words(("A", NameOf(r.Id)), ("W", Lore.Of(w).InText), ("P", Lore.InText(last.Id)), ("N", $"{all.Count - 1}"), ("M", $"{all.Count}"), ("Guard", Legions(last.Troops ?? 0))), ours ? "ours" : "theirs", "", r, last.Id);
+            }
+        }
+
+        /// <summary>Land that could be ours: everything that can still be taken on the last turn, and before that the best target.</summary>
+        void Openings()
+        {
+            if (sight == 0) return; bool last = v.Turn == v.Turns;
+            if (last) { if (Strikes(.5, .5, null, true) is [var x, ..]) Put(Matter.LastTurn, 60, "last turn", Words(("N", $"{Balance.ScoreProvince}"), ("P", Lore.InText(x.To.Id)), ("C", Percent(x.Chance))), region: x.To.Id, here: false, handled: plan.Any(o => o.Kind == OrderKind.March)); return; }
+            if (sight == 1 || Rivals.Any(r => r.Claiming)) return;
+            if (Strikes(.9, .75) is [var best, ..])
+            {
+                var (_, t, p, orders) = best; var foe = v.Rival(t.Owner); bool whole = v.On(Lore.Regions[t.Id].World).Count(r => !v.IsMine(r.Id)) == 1; var open = v.Links(t.Id).Where(l => !v.IsMine(l) && !v.Borders(l)).Select(l => Lore.InText(l)).FirstOrDefault() ?? "";
+                Put(Matter.Strike, whole || t.Id == v.Throne ? 42 : 33, "weak", Words(("A", foe == null ? "" : NameOf(foe.Id)), ("P", Lore.InText(t.Id)), ("Guard", Legions(t.Troops!.Value)), ("Host", Legions(orders.Sum(o => o.Amount))), ("C", Percent(p)), ("F", open)), (foe == null ? "minor" : "war") + " reach", "", foe, t.Id, here: false);
+            }
+            else if (!v.Me.Claiming && Rivals.Where(r => r.Relation == Relation.Peace).Select(r => (R: r, S: Softest(r))).Where(x => x.S.Chance >= .9 && (sight == 3 || v.Me.Entitled(x.R.Seat))).OrderByDescending(x => v.Me.Entitled(x.R.Seat)).ThenByDescending(x => Worth(x.S.Region)).FirstOrDefault() is { R: not null } y)
+            {
+                bool just = v.Me.Entitled(y.R.Seat); Put(Matter.Strike, 30, "weak", Words(("A", NameOf(y.R.Id)), ("P", Lore.InText(y.S.Region)), ("Guard", Legions(v.Regions[y.S.Region].Troops ?? 0)), ("C", Percent(y.S.Chance)), ("Price", just ? "" : $"{Balance.PriceOf(v.Me, new(OrderKind.DeclareWar) { House = y.R.Seat }).Influence:0}"), ("Shame", just ? "" : $"{Math.Round(Balance.Shame(v.Me.Id, Balance.WarShame)):0}")), just ? "cause" : "peace", just ? "cause" : "peace", y.R, y.S.Region, here: false);
             }
         }
 

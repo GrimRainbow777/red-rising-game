@@ -13,7 +13,7 @@ public static partial class Counsel
         public readonly int Mark = Hash(Text);
     }
     static int Hash(string s) { uint h = 2166136261; foreach (char c in s) h = (h ^ c) * 16777619; return (int)h; }
-    static readonly Dictionary<string, Line[]> script = new[] { Matters, Plain }.SelectMany(Read).GroupBy(l => l.Section).ToDictionary(g => g.Key, g => g.ToArray());
+    static readonly Dictionary<string, Line[]> script = new[] { Matters, Plain, Table, Beforehand }.SelectMany(Read).GroupBy(l => l.Section).ToDictionary(g => g.Key, g => g.ToArray());
     static IEnumerable<Line> Read(string text)
     {
         string section = ""; string[] when = ["any"];
@@ -49,7 +49,7 @@ public static partial class Counsel
         {
             if (!script.TryGetValue(section, out var all)) return null; var tags = now.Split(' ').Concat(speaker).ToHashSet(); var needs = must == "" ? null : must.Split(' ');
             var fit = all.Where(l => !l.Title && Fits(l, tags, words) && (needs == null || l.When.Any(needs.Contains))).Select(l => (Line: l, At: At(l, salt))).OrderBy(x => x.At).ToList();
-            if (fit.Count == 0) return null; var line = fit[Math.Min(nth, fit.Count - 1)].Line; chosen = line.Mark; return Broadcast.Fill(line.Text, words);
+            if (fit.Count == 0) return null; var line = fit[Math.Min(nth, fit.Count - 1)].Line; chosen = line.Mark; return Broadcast.Fill(line.Text, words).Replace(" 1 provinces", " 1 province");
         }
         string Title(string section, Dictionary<string, string> words, string now = "")
         {
@@ -974,5 +974,431 @@ Our truce with {A} holds until the match ends, {Sir}.
 [plain guard moved]
 @any
 The Praetorians have opened {T} to {A}, {Sir}.
+[plain council place]
+@any
+You hold {N} provinces and {S} standing. {A} holds {M} provinces.
+@claiming
+Your claim needs {Left} more, with {T} and {Need} provinces. You hold {N}.
+@late
+You hold {N} provinces and {S} standing. The match ends on turn {End}, and that leaves {Left}.
+[plain council danger]
+@claim
+{A} has claimed {Seat} and wins in {Left}.
+@land
+{A} could take {P} with a chance of {C}.
+@sky
+An Iron Rain of {A} could take {P} with a chance of {C}.
+@truce
+No enemy can reach us this turn. The truce with {A} ends in {Left}.
+@none
+No enemy can reach us this turn.
+[plain council home]
+@strike
+Your {Colors} are on strike.
+@slow
+Your {Colors} are slowing down, with {L} loyalty.
+@golds
+Your Golds are not willing, and a claim needs them to be.
+@rising
+The Rising {at} stands at {N}%. It can break out from {Hot}% on.
+@circle
+{Who}, your {Office}, has {L} loyalty. Below {Break} they may leave.
+@fuel
+The House has {N} helium-3.
+@rich
+The House has {N} credits that nobody uses.
+@calm
+At home everything is quiet.
+[plain rival]
+@any
+{A} has {N} provinces and {S} standing.
+@truce
+{A} has {N} provinces. The truce with them holds until turn {Turn}.
+@war
+{A} has {N} provinces, and is at war with us.
+@feud
+{A} has {N} provinces, and there is a blood feud between us.
+[plain before war]
+@any
+This is war with {A}, {Sir}. Their legions can come from next turn on.
+@claim
+{A} wins in {Left}, {Sir}. A war against them has a just cause and costs nothing.
+@far
+We share no border with {A}, {Sir}. This war would win nothing yet.
+@open
+{A} could take {F} from next turn on, {Sir}, with a chance of {B}.
+@greed
+There is no just cause, {Sir}. This costs {Price} influence and {Shame} standing.
+[plain before breaking]
+@any
+We swore a truce with {A} until turn {Turn}, {Sir}. Breaking it costs {Shame} standing.
+[plain before truce]
+@human
+It costs {Price} influence to ask, {Sir}. Nobody can say what they will answer.
+@closed
+{A} will refuse, {Sir}. The {Price} influence would be gone.
+@doubtful
+{A} will probably refuse, {Sir}. It costs {Price} influence to ask.
+@open
+{A} would probably agree, {Sir}, until turn {Turn}.
+@eager
+{A} will agree, {Sir}, until turn {Turn}.
+[plain before bribe]
+@any
+We would be found out with a chance of {C}, {Sir}.
+[plain before reform]
+@hurt
+Your {Colors} stand at {L} and lose {N}, {Sir}. Then they slow down.
+@late
+It counts {Each} points in the Senate, {Sir}. For anything else it comes late.
+@cure
+Your {Colors} stand at {L} and gain {N}, {Sir}.
+@early
+There are {Left} left to use it, {Sir}. Your {Colors} gain {N}.
+[plain before guest]
+@any
+{Who} would live with {A} until turn {Turn}, {Sir}.
+@doubtful
+{A} will probably refuse, {Sir}.
+[plain before duel]
+@any
+{who} wins with a chance of {C}, {Sir}.
+[plain before march]
+@any
+That leaves {Guard} in {P}, {Sir}. It could then fall with a chance of {C}.
+[plain empty]
+@any
+Your House has no Politico, {Sir}. I can tell you what everybody knows, and no more than that.
+[plain away]
+@any
+Your Politico lives with {A} until turn {Turn}, {Sir}. Until then you will have to make do with me.
+""";
+
+    // ------------------------------------------------------------ the council, and why a proposal is worth it
+
+    const string Table = """
+[council open]
+@augustus
+Here is where we stand, my liege, and here is how far it still is to {Seat}.
+@bellona
+I will be brief, my liege. Here is who stands against us, and where to hit them.
+@julii
+Here is what we own, what we owe, and what our neighbors would pay to know.
+@lune
+You asked for counsel, my liege, and it is prepared. The order of the points is the order of their weight.
+@telemanus
+Sit down with me, my liege. It is easier to hear the truth from a friend.
+@raa
+Three things, then what I would do.
+@low
+You asked, so I will answer. These are the facts.
+
+[council place]
+@first
+You hold {N} provinces and {S} standing, and nobody has more land. That makes us the House to beat.
+@close
+You hold {N} provinces and {S} standing, and a claim needs {Need} and {Fame}. What is missing is {Lack}.
+@behind
+You hold {N} provinces, and {A} holds {M}. We must grow, or make sure that they do not.
+@small
+You hold {N} provinces, and that is less than anybody else. Keep what we have, and take only what is certain.
+@claiming
+Your claim stands, and needs {Left} more. We have {N} provinces and must keep {Need}, and {T} is one of them.
+@late
+The match ends on turn {End}, and that leaves {Left}. The Senate will count land, whole worlds and standing.
+
+[council danger]
+@claim
+{A} wins in {Left}. Everything else on this page comes after that.
+@land
+The weakest place we have is {P}: {A} could take it with a chance of {C}.
+@sky
+An Iron Rain of {A} could take {P} with a chance of {C}. We have {Guard} there.
+@truce
+Nobody we are at war with can reach us this turn. Our truce with {A} ends in {Left}, and that is the next date to watch.
+@none
+Nobody we are at war with can reach us this turn. That is worth more than a victory, so let us use it.
+
+[council home]
+@strike
+Your {Colors} are on strike, and we feel it in every province. A favor is the quickest cure.
+@slow
+Your {Colors} are slowing down, with {L} loyalty. One favor now saves us a strike later.
+@golds
+Your Golds are not willing, and without them there is no claim. A favor to them would mend it soonest.
+@rising
+The Rising {at} stands at {N}%. From {Hot}% on it can break out on any turn.
+@circle
+{Who}, your {Office}, has {L} loyalty. Below {Break} they may go over to another House.
+@fuel
+We have {N} helium-3, and no attack can leave without it. Mines pay for themselves, and Luna sells it at a price.
+@rich
+We have {N} credits that do nothing. Mines, markets and legions all work harder than a full treasury.
+@calm
+At home everything is quiet: every Color works, and your circle is with you. Let us keep it so.
+
+[rival augustus]
+@any
+{A} has {N} provinces and wants to rise fast. Expect new laws, bribes, and an attack on whoever looks weakest.
+@truce
+{A} is bound to us until turn {Turn}. They break their word when a truce stops being useful, so keep that border full.
+@war
+{A} is at war with us, with {N} provinces behind them. They will look for our emptiest garrison, so let us not have one.
+@feud
+There is a blood feud between us and {A}, and they have {N} provinces. They will come sooner than their interest tells them to.
+[rival bellona]
+@any
+{A} has {N} provinces and likes to strike first. Give them a full garrison to look at, and they will look elsewhere.
+@truce
+{A} is bound to us until turn {Turn}. They may not wait for that day, so let us be ready before it.
+@war
+{A} is at war with us, with {N} provinces behind them. They attack early and often, so walls will serve us better than words.
+@feud
+There is a blood feud between us and {A}. Expect challenges as well as legions, and keep our best blade rested.
+[rival julii]
+@any
+{A} has {N} provinces and would rather buy than fight. Watch your inner circle more than your border.
+@truce
+{A} is bound to us until turn {Turn}. Peace pays them well, so they may be glad to keep it.
+@war
+{A} is at war with us, with {N} provinces behind them. War costs them money every turn, and an offer of a truce may be welcome.
+@feud
+There is a blood feud between us and {A}. They will pay others to hurt us first, so look at who is unhappy at our table.
+[rival lune]
+@any
+{A} has {N} provinces and wins land with words. Court the minor Houses near them before they do.
+@truce
+{A} is bound to us until turn {Turn}. They care for their good name, and a truce is part of it.
+@war
+{A} is at war with us, with {N} provinces behind them. They fight when they must, but their envoys are never at rest.
+@feud
+There is a blood feud between us and {A}. They will be polite about it, and that is the only thing that will be.
+[rival telemanus]
+@any
+{A} has {N} provinces and guards them well. They keep their word, so a fair truce with them is worth asking for.
+@truce
+{A} is bound to us until turn {Turn}. They do not break their word, so use those legions elsewhere until then.
+@war
+{A} is at war with us, with {N} provinces behind them. Do not waste bribes on them, because they catch almost everybody who tries.
+@feud
+There is a blood feud between us and {A}. They are slow to hate, and just as slow to stop.
+[rival raa]
+@any
+{A} has {N} provinces and all the time in the world. They build, and wait for others to tire, so do not get tired near them.
+@truce
+{A} is bound to us until turn {Turn}. They keep a truce, and never forget a broken one.
+@war
+{A} is at war with us, with {N} provinces behind them. Their walls are strong, so make them come to us.
+@feud
+There is a blood feud between us and {A}. They will not hurry, and they will not forget.
+[rival human]
+@any
+{A} has {N} provinces and {S} standing. A person leads them, so watch what they do and trust nothing that I guess.
+[rival claim]
+@any
+{A} has claimed {Seat} and wins in {Left}. They will now guard {T} above everything else.
+[rival soon]
+@any
+{A} has {N} provinces and lacks {Lack} for a claim. Whatever they do next will be about that.
+
+[heeded]
+@any
+You took my advice last turn, and {P} is ours. I will try not to mention it too often.
+@beloved
+You took my advice last turn, and {P} is ours. Let us say in public that it was your idea.
+@raa
+{P} is ours. Good.
+
+[why cover]
+@any
+{P} could fall this turn with a chance of {B}. With {Host} more it is {C}.
+Today {P} would fall with a chance of {B}, and this brings it down to {C}. What we send is not needed where it stands.
+@claiming
+If {P} falls, the claim falls with it. This takes the chance of that from {B} to {C}.
+@next
+The turn after a claim, {P} would fall with a chance of {B}. With {Host} more it is {C}.
+@raa
+{P}: {B} today, {C} with {Host} more.
+
+[why strike]
+@any
+{P} has {Guard}, and we take it with a chance of {C}. No garrison of ours is left empty for it.
+Our chance is {C}, against {Guard}. Everything that must stay at home stays at home.
+@world
+With {P} we would hold every province of {W}, and our chance is {C}. A whole world is worth more than its parts.
+@rival
+{A} is close to a claim with {M} provinces, and this takes one from them. Our chance is {C}.
+@rebels
+The Rising holds {P} with {Guard}, and every province near it hears of that. We take it back with a chance of {C}.
+@throne
+Whoever wants the seat needs {P} first. It has {Guard}, and our chance is {C}.
+@raa
+{P} has {Guard}. Our chance is {C}.
+
+[why break]
+@any
+{A} wins in {Left}. With these legions we break the claim with a chance of {C}.
+Nothing else matters while that claim stands, and it ends in {Left}. This breaks it with a chance of {C}.
+
+[why last]
+@any
+Nothing has to stay at home on the last turn, and the Senate counts {N} points for a province. The best chance is {P}, with {C}.
+
+[why claim]
+@any
+Everything for it is there. The weakest point is {P}, which could fall next turn with a chance of {C}, and we must hold on for {Left}.
+
+[why visit]
+@last
+{P} joins us with this visit, garrison and all, and without a battle.
+One more visit is all they need, and then {P} is ours without a fight.
+@more
+They trust us at {N} of {Goal}, and {Visits} would bring us {P} without a fight.
+
+[why duel]
+@any
+{Foe} {How}, so {who} should choose {Way}. That wins with a chance of {C}, and nobody dies.
+
+[why law]
+@any
+It brings {Gift}, and there are {N} turns left to enjoy it. A reform is worth most on the day it is made.
+
+[why reward]
+@any
+{who} has {L} loyalty, and one bribe could bring that below {Break}. This lifts it to {N}.
+
+[why favor]
+@edge
+They stand at {L}, close to {Fall}. This lifts them to {N}.
+@low
+They stand at {L}, and work suffers for it in every province. This lifts them to {N}.
+
+[why calm]
+@soft
+The Rising {at} stands at {N}%, and this takes {R} off it. The Reds remember who sent help.
+@hard
+The Rising {at} stands at {N}%, and this takes {R} off it. Your Reds will resent it.
+@strike
+Nobody works {at} until the strike ends, and relief ends it at once.
+
+[why sell]
+@any
+We are {N} credits short this turn, and unpaid legions walk away. We would still have {M} helium-3.
+
+[why truce]
+@any
+We are at war with {Wars} on our border, and {A} would probably agree. They hold {N} provinces, so theirs is the land that we need least.
+""";
+
+    // ------------------------------------------------------------ a word before an order
+
+    const string Beforehand = """
+[before war]
+@any
+# War with {A}
+@claim
+Their claim gives us a just cause, so this war costs nothing but the war itself. {A} wins in {Left} if nobody comes.
+@far
+# {A} is out of reach
+We share no border with {A}, so this war wins us nothing yet. It only ends the peace, and both sides will feel it.
+@open
+# {A} could strike back
+Once we are at war, {A} can come for {F} from next turn on, with a chance of {B}. Fill that garrison before you send the letter.
+@wars
+# Another war
+We are already at war with {Wars}, and this adds {A} to the list. Legions can only stand in one place at a time.
+@first
+If we march on the same turn, {P} falls with a chance of {C}. After that they will know, so do not declare it without marching.
+@just
+We have a just cause against {A}, so it costs us nothing to say so. They can also declare it on us, and choose the day.
+@greed
+We have no just cause, so this costs {Price} influence and {Shame} standing. It pays only if we take land before they are ready.
+
+[before breaking]
+@any
+# This breaks our word
+We swore a truce with {A} until turn {Turn}. Breaking it costs {Shame} standing, and they will hardly sign with us again.
+@devoted
+We swore a truce with {A} until turn {Turn}, my liege. Breaking it costs {Shame} standing, and I would have to look them in the eye.
+@ruthless
+Breaking the truce with {A} costs {Shame} standing. If we do it, then on a turn when it wins us more than one province.
+@raa
+{A} has our word until turn {Turn}. Do not break it.
+
+[before truce]
+@any
+# A truce with {A}
+@human
+I cannot tell you what they will say, because a person leads {A}. Asking costs {Price} influence either way.
+@closed
+# {A} will say no
+{A} will not agree to this today. The {Price} influence would be gone, and we would have nothing to show for it.
+@doubtful
+{A} will probably refuse. It costs {Price} influence to ask, so wait until they need the peace more than we do.
+@open
+{A} would probably agree, and it would hold until turn {Turn}. It costs {Price} influence, and frees every legion on that border.
+@eager
+{A} needs this more than we do and will agree. It holds until turn {Turn}, so use those legions elsewhere until then.
+
+[before bribe]
+@any
+# A bribe for {who}
+@devoted
+# {who} is loyal
+{who} is devoted to {A}, and money hardly moves them. We would be found out with a chance of {C}, so choose somebody else.
+@risky
+# They would find out
+We would be found out with a chance of {C}, and that gives {A} a just cause and costs us {Shame} standing.
+@office
+{who} wants another office, so their loyalty falls even without us. We are found out with a chance of {C}.
+@plain
+This could cost {who} up to {N} loyalty, and we are found out with a chance of {C}. It takes several before anybody leaves a House.
+
+[before reform]
+@any
+# {Law}
+@hurt
+# Your {Colors} will slow down
+Your {Colors} stand at {L} and lose {N} by this, and then they no longer work with all their strength. Do them a favor first.
+@late
+With {Left} to go it will not pay for itself any more. It still counts {Each} points in the Senate.
+@cure
+Your {Colors} stand at {L}, and this brings them {N}. That is the cheapest way back to a House that works.
+@early
+We have {Left} left to use it, so it is worth more today than on any later day. Your {Colors} will like it, by {N}.
+
+[before guest]
+@any
+# {Who} as a guest
+@me
+# You would send me
+You would send me, my liege, and then you hear nothing from me until turn {Turn}. {A} would listen to every word that I say.
+@doubtful
+# {A} may refuse
+{A} is not looking for peace with us. They may send {who} back at the gate, and all of us would hear about it.
+@imperator
+{who} leads our legions, and would sit at their table until turn {Turn}. Our legions fight without a commander for as long.
+@heir
+{who} would live with {A} until turn {Turn}, and we would have nobody to send into a duel for as long.
+
+[before duel]
+@any
+# {who} against {Foe}
+@low
+# {Foe} is better
+{who} wins only with a chance of {C}. I would not send them, and nobody has asked us to.
+@way
+{Foe} {How}, so let {who} choose {Way}. As ordered, our chance is {C}.
+@death
+We win with a chance of {C}, and then the choice is yours. If {who} loses, it is theirs, so think of who would replace {who}.
+@good
+{Foe} {How}, and you have seen it as well as I have. We win with a chance of {C}.
+
+[before march]
+@any
+# {P} is left open
+That leaves {Guard} in {P}, and it could then fall with a chance of {C}. Send fewer, or fill it on the same turn.
+@raa
+{P} keeps {Guard}, and falls with a chance of {C}. Send fewer.
 """;
 }

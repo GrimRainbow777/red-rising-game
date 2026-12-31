@@ -1,0 +1,297 @@
+namespace RedRising.Rules;
+
+/// <summary>What could be done about it: proposals that can be ordered with one click, everything together for the council, and a word before an order.</summary>
+public static partial class Counsel
+{
+    sealed partial class Desk
+    {
+        // ---------------------------------------------------------------- the pieces of a plan
+
+        string? Fits(IEnumerable<Order> given, IEnumerable<Order> wanted) { var l = given.ToList(); foreach (var o in wanted) { if ((Checker.Problem(v, l, o) ?? Checker.Signing(v, l, o)) is { } no) return no; l.Add(o); } return null; }
+        /// <summary>Orders that can wait a turn, those that are missed least first.</summary>
+        static readonly OrderKind[] small = [OrderKind.Informants, OrderKind.Screens, OrderKind.Suborn, OrderKind.Build, OrderKind.Duel, OrderKind.Recruit, OrderKind.Intimidate, OrderKind.Favor, OrderKind.Reform, OrderKind.Reward, OrderKind.Relief, OrderKind.Crackdown, OrderKind.Court];
+        /// <param name="dear">So important that small orders which are planned already may have to give way for it, and that it is worth knowing when it cannot be paid.</param>
+        Proposal? Propose(string key, Matter m, string text, string why, List<Order> wanted, double before = double.NaN, double after = double.NaN, int region = -1, int house = -1, bool dear = false)
+        {
+            if (wanted.Count == 0 || why == "") return null; var gone = new List<Order>(); string? problem = Fits(plan, wanted);
+            if (problem != null && dear)
+            {
+                var rest = plan.ToList(); foreach (var o in plan.Where(o => small.Contains(o.Kind)).OrderBy(o => Array.IndexOf(small, o.Kind))) { rest.Remove(o); gone.Add(o); if (Fits(rest, wanted) == null) { problem = null; break; } }
+                if (problem != null) gone.Clear(); foreach (var o in gone.ToList()) if (Fits(rest.Append(o), wanted) == null) { rest.Add(o); gone.Remove(o); }
+            }
+            return problem != null && !dear ? null : new(key, m, text, why, wanted, gone, before, after, problem) { Region = region, House = house };
+        }
+        static string List(IEnumerable<string> names) { var l = names.ToList(); return l.Count < 2 ? string.Concat(l) : string.Join(", ", l.Take(l.Count - 1)) + " and " + l[^1]; }
+        string Marching(string verb, int to, IReadOnlyList<Order> columns) => $"{verb} {(verb == "March" ? "" : Lore.InText(to) + " with ")}{Legions(columns.Sum(o => o.Amount))} from {List(columns.Select(o => Lore.InText(o.From)))}{(verb == "March" ? " to " + Lore.InText(to) : "")}";
+        static List<Order> Columns(IEnumerable<(int Id, int N)> from, int to, int need) { var l = new List<Order>(); foreach (var (id, n) in from) { int k = Math.Min(n, need); if (k <= 0) break; l.Add(new(OrderKind.March) { From = id, Region = to, Amount = k }); need -= k; } return l; }
+
+        /// <summary>The chance that a province falls by land with that many legions in it, to all enemies together, or half of what the worst neighbor at peace could do.</summary>
+        double Risk(int region, int legions, bool quiet = true)
+        {
+            var all = Look(region).All; var r = v.Regions[region]; double open = Threats.Together(v, r, legions, Ready(), all.Where(d => d.Open), false), walls = quiet ? Threats.Walls(v, Ready(), r, legions) : 0;
+            return quiet ? Math.Max(open, .5 * all.Where(d => !d.Open && d.Near > 0).Select(d => Balance.WinChance(d.Power, walls)).DefaultIfEmpty(0).Max()) : open;
+        }
+        readonly Dictionary<int, int> keeps = [];
+        /// <summary>Legions that should stay where they are. A province that cannot be held against an open enemy keeps all of them, because every one that dies there is one less elsewhere.</summary>
+        int Keep(int region)
+        {
+            if (keeps.TryGetValue(region, out int k)) return k; int here = Threats.Garrison(v, plan, region); double now = Risk(region, here); bool open = Look(region).All.Any(d => d.Open); double limit = v.Me.Claiming && ClaimPlan.Spare(v) <= 0 ? .1 : .3;
+            if (region == v.Throne && v.Me.Claiming) k = here; else if (now >= .8) k = open ? here : 1; else { k = 1; while (k < here && Risk(region, k) > limit) k++; }
+            return keeps[region] = k;
+        }
+        int Spare(int region) => Math.Min(Checker.Free(v, plan, region), Threats.Garrison(v, plan, region) - Keep(region));
+
+        // ---------------------------------------------------------------- what they propose
+
+        Proposal? Cover(int region, bool dear = false)
+        {
+            var now = Look(region); double before = now.Land; if (before < (dear ? .25 : .5)) return null;
+            var from = v.Links(region).Where(v.IsMine).Select(i => (Id: i, N: Spare(i))).Where(x => x.N > 0).OrderByDescending(x => x.N).Take(dear ? 3 : 2).ToList(); int all = from.Sum(x => x.N); if (all == 0) return null;
+            int need = 1; while (need < all && Risk(region, now.Troops + need, false) > (dear ? .15 : .35)) need++; double after = Risk(region, now.Troops + need, false); if (after > before - .15) return null;
+            var orders = Columns(from, region, need); return Propose($"cover {region}", Matter.Cover, Marching("March", region, orders), Say("why cover", Words(("P", Lore.InText(region)), ("Host", Legions(orders.Sum(o => o.Amount))), ("B", Percent(before)), ("C", Percent(after))), region == v.Throne && v.Me.Claiming ? "claiming" : ""), orders, before, after, region, dear: dear);
+        }
+        /// <summary>The best attacks on provinces whose garrison is known, with the legions that can be spared next door.</summary>
+        /// <param name="house">The least chance against a great House, and other the same against minor Houses and rebels.</param>
+        /// <param name="made">Orders that go out together with these.</param>
+        /// <param name="everything">Also legions that would be missed at home.</param>
+        List<(double Score, RegionView To, double Chance, List<Order> Orders)> Strikes(double house, double other, IReadOnlyList<Order>? made = null, bool everything = false, int seat = -1, int region = -1)
+        {
+            var list = new List<(double, RegionView, double, List<Order>)>(); IReadOnlyList<Order> given = made == null ? plan : [.. plan, .. made];
+            foreach (var t in v.Regions.Where(t => !v.IsMine(t.Id) && t.Troops != null && v.Borders(t.Id) && (region < 0 || t.Id == region) && (seat < 0 || t.Owner == seat) && given.All(o => !(o.Kind is OrderKind.March or OrderKind.IronRain or OrderKind.Court && o.Region == t.Id))))
+            {
+                var foe = v.Rival(t.Owner); if (foe != null && foe.Relation != Relation.War && !given.Any(o => o.Kind == OrderKind.DeclareWar && o.House == foe.Seat && o.Choice != Balance.BreakTruce)) continue;
+                var from = v.Links(t.Id).Where(v.IsMine).Select(i => (Id: i, N: everything ? Checker.Free(v, given, i) : Spare(i))).Where(x => x.N > 0).OrderByDescending(x => x.N).Take(2).ToList(); int all = from.Sum(x => x.N); if (all == 0) continue;
+                double P(int n) => Balance.Forecast(v, new(OrderKind.March) { Region = t.Id, Amount = n }, [], Ready())!.Value; double odds = foe != null ? house : other; if (P(all) < odds) continue;
+                int need = 1; while (P(need) < odds) need++; need = Math.Min(all, need + 1 + need / 4); double p = P(need), worth = Worth(t.Id) - .25 * need; if (foe != null) worth += 4 + (sight == 3 && Lacks(foe).Land <= 1 ? 5 : 0);
+                var orders = Columns(from, t.Id, need); if (Fits(given, orders) == null) list.Add((worth * p, t, p, orders));
+            }
+            return [.. list.OrderByDescending(x => x.Item1)];
+        }
+        Proposal? Strike((double Score, RegionView To, double Chance, List<Order> Orders) x)
+        {
+            var (_, t, p, orders) = x; var foe = v.Rival(t.Owner); var world = Lore.Regions[t.Id].World; bool whole = v.On(world).Count(r => !v.IsMine(r.Id)) == 1, near = foe != null && Lacks(foe) is { Land: <= 1 } && v.Mine.Count() < v.ClaimRegions;
+            var words = Words(("P", Lore.InText(t.Id)), ("C", Percent(p)), ("A", foe == null ? "" : NameOf(foe.Id)), ("W", Lore.Of(world).InText), ("Guard", Legions(t.Troops!.Value)), ("M", foe == null ? "" : $"{foe.Regions}"));
+            return Propose($"strike {t.Id}", Matter.Strike, Marching("Attack", t.Id, orders), Say("why strike", words, (whole ? "world " : "") + (near ? "rival " : "") + (t.Owner == Region.Rebels ? "rebels " : "") + (t.Id == v.Throne ? "throne" : "")), orders, after: p, region: t.Id, house: foe?.Seat ?? -1);
+        }
+        Proposal? Strike(double house, double other, int seat = -1, int region = -1, int nth = 0) => Strikes(house, other, null, false, seat, region).Skip(nth).Select(x => Strike(x)).FirstOrDefault();
+
+        /// <summary>Everything against a claim: a war if there is none yet, and all free legions against the seat, or against enough of the other land.</summary>
+        Proposal? Break(RivalView r)
+        {
+            double before = Broken(r); if (before >= .8) return null; var made = new List<Order>(); if (r.Relation != Relation.War && plan.All(o => o.Kind != OrderKind.DeclareWar || o.House != r.Seat)) made.Add(new(OrderKind.DeclareWar) { House = r.Seat, Choice = r.Relation == Relation.Truce ? Balance.BreakTruce : 0 });
+            if (r.Relation == Relation.Truce) return null; bool any = ClaimPlan.Excess(v, r) == 1; var hit = new List<int>();
+            foreach (var t in v.Regions.Where(t => t.Owner == r.Seat && t.Troops != null && v.Borders(t.Id) && !Attacked(t.Id)).Select(t => (T: t, P: Reach(t.Id) ?? 0)).Where(x => x.P >= .25).OrderByDescending(x => x.P * (x.T.Id == v.Throne || any ? 3 : 1)).Take(2))
+            {
+                var from = v.Links(t.T.Id).Where(v.IsMine).Select(i => (Id: i, N: Checker.Free(v, [.. plan, .. made], i))).Where(x => x.N > 0).OrderByDescending(x => x.N).Take(3).ToList(); var orders = Columns(from, t.T.Id, from.Sum(x => x.N)); if (orders.Count == 0) continue; made.AddRange(orders); hit.Add(t.T.Id); if (t.T.Id == v.Throne || any) break;
+            }
+            if (hit.Count == 0) return null; var with = new Desk(v, memory, [.. plan, .. made]); double after = with.Broken(r); if (after <= before + .02) return null; var marches = made.Where(o => o.Kind == OrderKind.March).ToList(); bool war = made[0].Kind == OrderKind.DeclareWar;
+            string text = (war ? $"Declare war on {NameOf(r.Id)}, and attack " : "Attack ") + List(hit.Select(Lore.InText)) + $" with {Legions(marches.Sum(o => o.Amount))}";
+            return Propose($"break {r.Seat}", Matter.ClaimMade, text, Say("why break", Words(("A", NameOf(r.Id)), ("Left", Count(Left(r), "turn")), ("C", Percent(after)))), made, before, after, hit[0], r.Seat, dear: true);
+        }
+        /// <summary>On the last turn nothing has to stay at home.</summary>
+        Proposal? Final()
+        {
+            if (v.Turn != v.Turns) return null; var made = new List<Order>(); var hit = new List<(int Region, double P)>(); int room = Math.Max(Checker.Left(v, plan).Command, Balance.Commands(v) - plan.Count(o => !small.Contains(o.Kind) && Balance.PriceOf(v.Me, o).Command > 0));
+            while (hit.Count < 6 && Strikes(.5, .5, made, true).Where(x => made.Count + x.Orders.Count <= room).Select(x => ((int, double, List<Order>)?)(x.To.Id, x.Chance, x.Orders)).FirstOrDefault() is { } best) { made.AddRange(best.Item3); hit.Add((best.Item1, best.Item2)); }
+            return hit.Count == 0 ? null : Propose("last turn", Matter.LastTurn, "Attack " + List(hit.Select(h => Lore.InText(h.Region))), Say("why last", Words(("N", $"{Balance.ScoreProvince}"), ("P", Lore.InText(hit[0].Region)), ("C", Percent(hit[0].P)))), made, after: hit[0].P, region: hit[0].Region, dear: true);
+        }
+        Proposal? Claim()
+        {
+            var o = new Order(OrderKind.PressClaim); if (v.Me.Claiming || Planned(OrderKind.PressClaim) || Checker.Problem(v, [], o) != null) return null; var (why, at, p) = Doubt();
+            return why != "" ? null : Propose("claim", Matter.Claim, $"Claim {v.Prize}", Say("why claim", Words(("P", Lore.InText(at)), ("C", Percent(p)), ("Left", Count(v.ClaimHold, "turn")))), [o], region: v.Throne, dear: true);
+        }
+        Proposal? Visit(int region)
+        {
+            if (v.Regions[region].Owner != Region.Minor) return null; var c = Talks.Court(v, region); if (c.Joins > v.Turns) return null;
+            return Propose($"visit {region}", Matter.Visit, $"Visit {Lore.Holder(region)} {Lore.Where(region)}", Say("why visit", Words(("P", Lore.InText(region)), ("D", Lore.Holder(region)), ("Visits", Count(c.Visits, "visit")), ("N", $"{Math.Floor(c.Trust):0}")), c.Visits == 1 ? "last" : "more", c.Visits == 1 ? "last" : "more"), [new(OrderKind.Court) { Region = region }], region: region);
+        }
+        Proposal? Duel()
+        {
+            if (v.Me.Holder(Office.Heir) is not { } own) return null;
+            var best = Rivals.Where(r => r.Relation != Relation.Truce).Select(r => (R: r, Foe: r.Circle.Serving(Office.Heir))).Where(x => x.Foe != null).Select(x => { string way = new(Duels.Counter(Duels.Habit(x.Foe!)), Duels.Rounds); return (x.R, Foe: x.Foe!, Way: way, P: Balance.DuelChance(v.Me.Id, own, x.R.Id, x.Foe!, way)); }).OrderByDescending(x => x.P).FirstOrDefault(); if (best.R == null || best.P < .6) return null;
+            return Propose("duel", Matter.Duel, $"Challenge {NameOf(best.R.Id)} to a duel to a yield", Say("why duel", Words(("who", First(own.Name)), ("Foe", First(best.Foe.Name)), ("C", Percent(best.P)), ("Way", Duels.Name(best.Way[0])), ("How", Duels.HabitText(best.Foe)))), [new(OrderKind.Duel) { House = best.R.Seat, Choice = Balance.ToAYield, Stances = best.Way }], after: best.P, house: best.R.Seat);
+        }
+        /// <summary>What a law is worth over the rest of the match: the early ones of these three pay for themselves.</summary>
+        Proposal? Law()
+        {
+            if (v.Turn > .4 * v.Turns || Planned(OrderKind.Reform) || new[] { "census", "charter", "laurel" }.FirstOrDefault(k => !v.Me.Has(k)) is not { } key) return null; var law = Lore.Reform(key);
+            return Propose($"law {key}", Matter.Law, $"Proclaim a reform: {law.Name}", Say("why law", Words(("Law", law.Name), ("N", $"{v.Turns - v.Turn}"), ("Gift", key switch { "census" => $"{2 * v.Pace:0.#} more influence every turn", "charter" => "15% more credits", _ => "25% more helium-3" }))), [new(OrderKind.Reform) { Key = key }]);
+        }
+        Proposal? Reward(Person p)
+        {
+            if (p.GuestOf >= 0 || p == person) return null; double after = Math.Min(100, p.Loyalty + p.Feels(Balance.RewardMood(p, true)));
+            return Propose($"reward {p.Id}", Matter.Reward, $"Reward {p.Name}", Say("why reward", new(About(p)) { ["N"] = $"{Math.Floor(after):0}" }), [new(OrderKind.Reward) { Person = p.Id }]);
+        }
+        Proposal? Favor(Color c)
+        {
+            var m = v.Me.Mood(c); int step = Edge(c); var words = Moody(c, step); words["N"] = $"{Math.Floor(Math.Min(100, m.Loyalty + Balance.FavorGain(m))):0}"; return Propose($"favor {c}", Matter.Favor, $"Do your {Many(c)} a favor", Say("why favor", words, step > 0 ? "edge" : "low", step > 0 ? "edge" : "low"), [new(OrderKind.Favor) { Color = c }]);
+        }
+        Proposal? Calm(int region, OrderKind how)
+        {
+            if (!v.IsMine(region) || Planned(OrderKind.Relief, region) || Planned(OrderKind.Crackdown, region)) return null; bool hard = how == OrderKind.Crackdown, strike = v.Me.Strikes(region); double? n = v.Regions[region].Rising; if (hard && (strike || n is null or < Balance.CrackdownFrom)) return null;
+            return Propose($"{(hard ? "crackdown" : "relief")} {region}", Matter.Relief, hard ? $"Order a crackdown {Lore.Where(region)}" : $"Send relief to {Lore.InText(region)}", Say("why calm", Words(("N", n is { } x ? $"{Math.Floor(x):0}" : ""), ("R", $"{(hard ? Balance.CrackdownPower(v.Me) : Balance.ReliefPower):0}"), ("at", Lore.Where(region))), strike ? "strike" : hard ? "hard" : "soft", strike ? "strike" : hard ? "hard" : "soft"), [new(how) { Region = region }], region: region);
+        }
+        Proposal? Sell()
+        {
+            double missing = -(Checker.Left(v, plan).Credits + Soon.Coming(v, plan).Credits); if (missing < 1) return null; int n = (int)Math.Ceiling(missing / Balance.SellPrice(v.Me)); if (n > Checker.Left(v, plan).Helium) return null;
+            return Propose("sell", Matter.Pay, $"Sell {n} helium-3", Say("why sell", Words(("N", $"{Math.Ceiling(missing):0}"), ("M", $"{Checker.Left(v, plan).Helium - n:0}"))), [new(OrderKind.Sell) { Amount = n }]);
+        }
+        /// <summary>A truce helps when two wars burn at the border, and then the one with the smaller House is the one to end.</summary>
+        Proposal? Truce()
+        {
+            var wars = Rivals.Where(r => r.Relation == Relation.War && Beside(r)).ToList(); if (wars.Count < 2) return null;
+            return wars.Where(r => !r.Human && Talks.Truce(v, r).Mood >= Openness.Open).OrderBy(r => r.Regions).Select(r => Propose($"truce {r.Seat}", Matter.Peace, $"Offer {NameOf(r.Id)} a truce", Say("why truce", Words(("A", NameOf(r.Id)), ("Wars", Count(wars.Count, "House")), ("N", $"{r.Regions}"))), [new(OrderKind.OfferTruce) { House = r.Seat }], house: r.Seat)).FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Everything worth doing, the best first. The order and the limits come from thousands of matches in which a player of the computer followed one kind of advice and nothing else:
+        /// a claim that is broken, the last turn, the last visit, an early law, an attack that nearly always succeeds and a garrison that holds are worth the most. Truces and relief bring little, so they come last.
+        /// </summary>
+        IEnumerable<Proposal> Candidates()
+        {
+            IEnumerable<Proposal?> All()
+            {
+                foreach (var r in Rivals.Where(r => r.Claiming).OrderBy(Left)) yield return Break(r);
+                if (v.Turn == v.Turns) { yield return Final(); yield break; }
+                if (v.Me.Claiming) { yield return Cover(v.Throne, true); if (ClaimPlan.Spare(v) <= 0) foreach (var r in v.Mine.OrderByDescending(r => Look(r.Id).Land).Take(2)) yield return Cover(r.Id, true); }
+                yield return Claim(); yield return Sell(); foreach (var r in v.Regions.Where(r => r.Owner == Region.Minor && v.Borders(r.Id) && !Planned(OrderKind.Court, r.Id) && Talks.Court(v, r.Id).Visits == 1).OrderByDescending(r => Worth(r.Id))) yield return Visit(r.Id);
+                yield return Law();
+                var strikes = Strikes(.9, .75); var weak = v.Mine.Where(r => Look(r.Id).Land >= .5).OrderByDescending(r => Look(r.Id).Land * Worth(r.Id)).Take(3).Select(r => Cover(r.Id)).OfType<Proposal>().ToList();
+                for (int i = 0; i < 3; i++) { if (i < strikes.Count) yield return Strike(strikes[i]); if (i < weak.Count) yield return weak[i]; if (i == 0) yield return Duel(); }
+                foreach (var p in v.Me.Circle.Where(p => p.Trait != Trait.Devoted && p.Loyalty - Bribe(p) < Balance.Breaking && !Planned(OrderKind.Reward, person: p.Id)).OrderBy(p => p.Loyalty)) yield return Reward(p);
+                foreach (var c in Enum.GetValues<Color>().Where(c => (Edge(c) > 0 || v.Me.Mood(c).Obedience >= Obedience.Striking) && plan.All(o => o.Kind != OrderKind.Favor || o.Color != c)).OrderBy(c => v.Me.Mood(c).Hold)) yield return Favor(c);
+                yield return Truce(); foreach (var r in v.Mine.Where(r => r.Rising >= Balance.UprisingFrom || v.Me.Strikes(r.Id)).OrderByDescending(r => r.Rising ?? 0)) yield return Calm(r.Id, OrderKind.Relief);
+            }
+            return v.Over || !v.Me.Alive || Voice != Voice.Full ? [] : All().OfType<Proposal>().DistinctBy(p => p.Key);
+        }
+        public List<Proposal> Proposals(int most)
+        {
+            var list = Candidates().Take(Math.Min(most, sight)).ToList(); foreach (var p in list.Where(p => p.Matter is Matter.Strike or Matter.Visit)) memory.Advised[p.Region] = v.Turn; return list;
+        }
+        /// <summary>What can be done about a matter, for the buttons below it.</summary>
+        IEnumerable<Proposal?> Answers(Alert a)
+        {
+            var r = v.Rival(a.House); switch (a.Matter)
+            {
+                case Matter.ClaimMade: yield return Break(r!); break;
+                case Matter.ClaimNear: yield return Strike(.6, .75, a.House); break;
+                case Matter.WarOnUs: if (a.Region >= 0) yield return Cover(a.Region); yield return Strike(.75, .75, a.House); break;
+                case Matter.LandWeak: foreach (int id in a.Regions) yield return Cover(id); break;
+                case Matter.SeatWeak: yield return Cover(a.Region, true); break;
+                case Matter.LandLost: yield return Strike(.6, .6, region: a.Region); break;
+                case Matter.WorldNear or Matter.Fleet: if (v.IsMine(a.Region)) yield return Cover(a.Region); break;
+                case Matter.Rising: yield return Calm(a.Region, OrderKind.Relief); yield return Calm(a.Region, OrderKind.Crackdown); break;
+                case Matter.Uprising: if (v.Me.Strikes(a.Region)) yield return Calm(a.Region, OrderKind.Relief); break;
+                case Matter.Bribed or Matter.Betrayal or Matter.Reward: if (v.Me.Circle.Find(p => p.Id == a.Person) is { } who) yield return Reward(who); break;
+                case Matter.Mood: yield return Favor((Color)(a.Person - 100)); break;
+                case Matter.Pay: yield return Sell(); break;
+                case Matter.Courted: yield return Visit(a.Region); break;
+                case Matter.Claim: yield return Claim() ?? Early(); break;
+                case Matter.LastTurn: yield return Final(); break;
+                case Matter.Strike: yield return Strike(.9, .75, region: a.Region); break;
+                case Matter.Senate or Matter.Guard: yield return Strike(.75, .75, a.House); break;
+                case Matter.Leader: yield return Strike(.9, .9, a.House); break;
+            }
+        }
+        /// <summary>What the seat still needs before a claim: more legions in it.</summary>
+        Proposal? Early()
+        {
+            int here = Threats.Garrison(v, plan, v.Throne, true), n = Math.Min(Balance.MostRecruits, 2 + here / 2); double before = Look(v.Throne, claim: true).Fall; if (before < .35 || Planned(OrderKind.Recruit, v.Throne)) return null; var o = new Order(OrderKind.Recruit) { Region = v.Throne, Amount = n };
+            double after = Threats.Planned(v, [.. plan, o], Ready(), v.Throne, true).Fall; return after > before - .1 ? null : Propose($"raise {v.Throne}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(v.Throne)}", Say("why cover", Words(("P", Lore.InText(v.Throne)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), "next", "next"), [o], before, after, v.Throne);
+        }
+
+        // ---------------------------------------------------------------- the council
+
+        public Council Hold()
+        {
+            var alerts = Alerts(); if (v.Over || !v.Me.Alive) return new(Voice, person, "", [], [], alerts, []); var points = new List<(string, string, Weight)>();
+            void Point(string topic, string section, string state, Weight w, params (string, string)[] words) { if (Pick(section, Words(words), state, state, 0, 0) is { } text) points.Add((topic, text, w)); }
+            int n = v.Mine.Count(), left = v.Turns - v.Turn; var rivals = Rivals.ToList(); var big = rivals.MaxBy(r => r.Regions)!; bool gold = v.Me.Mood(Color.Gold).Obedience == Obedience.Willing, seat = v.IsMine(v.Throne), fame = v.Me.Standing >= Balance.ClaimStanding;
+            var lack = new[] { seat ? "" : Lore.InText(v.Throne), n >= v.ClaimRegions ? "" : Count(v.ClaimRegions - n, "province"), fame ? "" : $"{Math.Ceiling(Balance.ClaimStanding - v.Me.Standing):0} standing", gold ? "" : "the will of your Golds" }.Where(x => x != "").ToList();
+            string place = v.Me.Claiming ? "claiming" : left < 6 ? "late" : v.ClaimRegions - n <= 2 && lack.Count > 0 ? "close" : n >= big.Regions ? "first" : rivals.Count > 1 && rivals.All(r => r.Regions > n) ? "small" : "behind";
+            Point("Where we stand", "council place", place, Weight.Note, ("N", $"{n}"), ("S", $"{Math.Floor(v.Me.Standing):0}"), ("Lack", List(lack)), ("A", NameOf(big.Id)), ("M", $"{big.Regions}"), ("Left", v.Me.Claiming ? Count(Math.Max(1, v.ClaimHold - v.Me.ClaimTurns), "turn") : left == 0 ? "only this one" : Count(left + 1, "turn")));
+            if (Voice != Voice.Evasive) { Danger(Point); Home(Point); }
+            var lines = Voice == Voice.Evasive ? [] : rivals.Select(r => (r.Seat, Text: About(r, out var w), Weight: w)).OrderByDescending(x => x.Weight).ThenByDescending(x => v.Rival(x.Seat)!.Regions).ToList(); return new(Voice, person, Opening(), points, lines, alerts, Proposals(3));
+        }
+        string Opening()
+        {
+            if (Voice == Voice.Evasive) return Pick("evasive", Words(), "", "", 1, 1) ?? ""; if (Voice == Voice.Cool) return Pick("council open", Words(), "low", "low", 0, 0)!;
+            if (Voice == Voice.Steward) return v.Me.Circle.Find(p => p.Office == Office.Politico) is { GuestOf: >= 0 } away && v.Rival(away.GuestOf) is { } host ? Pick("plain away", Words(("A", NameOf(host.Id)), ("Turn", $"{host.TruceEnds}")), "", "", 0, 0)! : Pick("plain empty", Words(), "", "", 0, 0)!;
+            var won = v.Happenings.FirstOrDefault(h => h.Success && h.Attacker == v.Seat && h.Kind is HappeningKind.Battle or HappeningKind.Joined && v.IsMine(h.Region) && memory.Advised.GetValueOrDefault(h.Region) == v.Turn - 1);
+            return (won == null ? null : Pick("heeded", Words(("P", Lore.InText(won.Region))), "", "", 0, 0)) ?? Pick("council open", Words(), "", v.Me.Id.ToString().ToLowerInvariant(), 0, 0)!;
+        }
+        delegate void Pointing(string topic, string section, string state, Weight w, params (string, string)[] words);
+        void Danger(Pointing point)
+        {
+            const string topic = "What threatens us"; if (Rivals.Where(r => r.Claiming).MinBy(Left) is { } crown) { point(topic, "council danger", "claim", Weight.Critical, ("A", NameOf(crown.Id)), ("Left", Count(Left(crown), "turn"))); return; }
+            var land = v.Mine.Select(r => (r.Id, D: Look(r.Id))).ToList(); var worst = land.OrderByDescending(x => x.D.Land * Worth(x.Id)).First(); var sky = land.OrderByDescending(x => x.D.Fall * Worth(x.Id)).First(); string A(IEnumerable<Danger> all, Func<Danger, double> by) => all.Where(d => d.Open).MaxBy(by) is { } d ? NameOf(d.Foe.Id) : "";
+            if (worst.D.Land >= .25) point(topic, "council danger", "land", worst.D.Land >= .5 ? Weight.Warning : Weight.Note, ("P", Lore.InText(worst.Id)), ("A", A(worst.D.All, d => d.Chance)), ("C", Percent(worst.D.Land)));
+            else if (sky.D.Fall >= .25) point(topic, "council danger", "sky", Weight.Note, ("P", Lore.InText(sky.Id)), ("A", A(sky.D.All, d => d.RainChance)), ("C", Percent(sky.D.Fall)), ("Guard", Legions(sky.D.Troops)));
+            else if (Rivals.Where(r => r.Relation == Relation.Truce && r.TruceEnds <= v.Turns && Beside(r)).MinBy(r => r.TruceEnds) is { } next) point(topic, "council danger", "truce", Weight.Note, ("A", NameOf(next.Id)), ("Left", Count(Math.Max(1, next.TruceEnds - v.Turn), "turn")));
+            else point(topic, "council danger", "none", Weight.Note);
+        }
+        void Home(Pointing point)
+        {
+            const string topic = "At home"; var strike = Enum.GetValues<Color>().Where(c => v.Me.Mood(c).Obedience >= Obedience.Striking).OrderBy(c => v.Me.Mood(c).Hold).ToList(); var slow = Enum.GetValues<Color>().Where(c => v.Me.Mood(c).Obedience == Obedience.Slowing).OrderBy(c => v.Me.Mood(c).Hold).ToList();
+            var hot = v.Mine.Where(r => r.Rising >= Balance.UprisingFrom - 10).MaxBy(r => r.Rising); var low = v.Me.Circle.Where(p => p.GuestOf < 0 && p != person && p.Loyalty < 42).MinBy(p => p.Loyalty); var left = Checker.Left(v, plan);
+            if (strike.Count > 0) point(topic, "council home", "strike", Weight.Warning, ("Colors", Many(strike[0]))); else if (v.IsMine(v.Throne) && slow.Contains(Color.Gold)) point(topic, "council home", "golds", Weight.Warning);
+            else if (hot != null) point(topic, "council home", "rising", hot.Rising >= Balance.UprisingFrom ? Weight.Warning : Weight.Note, ("at", Lore.Where(hot.Id)), ("N", $"{Math.Floor(hot.Rising!.Value):0}"), ("Hot", $"{Balance.UprisingFrom:0}"));
+            else if (low != null) point(topic, "council home", "circle", low.Loyalty < 34 ? Weight.Warning : Weight.Note, ("Who", low.Name), ("Office", $"{low.Office}"), ("L", $"{Math.Floor(low.Loyalty):0}")); else if (slow.Count > 0) point(topic, "council home", "slow", Weight.Note, ("Colors", Many(slow[0])), ("L", $"{Math.Floor(v.Me.Mood(slow[0]).Loyalty):0}"));
+            else if (left.Helium < 8) point(topic, "council home", "fuel", Weight.Note, ("N", $"{Math.Floor(left.Helium):0}")); else if (left.Credits > 90) point(topic, "council home", "rich", Weight.Note, ("N", $"{Math.Floor(left.Credits):0}")); else point(topic, "council home", "calm", Weight.Note);
+        }
+        /// <summary>One line about a rival: a claim comes before a feud, and a feud before a war or a truce.</summary>
+        string About(RivalView r, out Weight weight)
+        {
+            var lacks = Lacks(r); bool near = lacks is { Seat: false, Land: <= 1, Fame: 0 } or { Seat: true, Land: 0, Fame: 0 }, ready = lacks == (false, 0, 0); string state = r.Feud ? "feud" : r.Relation switch { Relation.War => "war", Relation.Truce => "truce", _ => "any" };
+            weight = r.Claiming ? Weight.Critical : ready || r.Relation == Relation.War ? Weight.Warning : Weight.Note; var words = Words(("A", NameOf(r.Id)), ("N", $"{r.Regions}"), ("S", $"{Math.Floor(r.Standing):0}"), ("Turn", $"{r.TruceEnds}"), ("Left", Count(Left(r), "turn")), ("Lack", LackText(r)));
+            return (Voice != Voice.Full && !r.Claiming ? Pick("plain rival", words, state, state, 0, r.Seat) : r.Claiming ? Pick("rival claim", words, "", "", 0, r.Seat) : r.Human ? Pick("rival human", words, "", "", 0, r.Seat) : near && sight > 0 ? Pick("rival soon", words, "", "", 0, r.Seat) : Pick("rival " + r.Id.ToString().ToLowerInvariant(), words, state, state, 0, r.Seat)) ?? "";
+        }
+
+        // ---------------------------------------------------------------- a word before an order
+
+        public Aside? Before(Order o)
+        {
+            if (v.Over || !v.Me.Alive || Voice == Voice.Evasive) return null; var r = v.Rival(o.House); if (r is { Alive: false }) return null; var price = Balance.PriceOf(v.Me, o);
+            Aside? Word(string section, string state, Weight w, Dictionary<string, string> words) { string text = Say(section, words, state, state, 0, o.House); return text == "" ? null : new(w, Title(section, words, state), text); }
+            switch (o.Kind)
+            {
+                case OrderKind.DeclareWar when r != null:
+                {
+                    var (at, p, _) = Aim(r); var (soft, hit) = Softest(r); int wars = Rivals.Count(x => x.Relation == Relation.War); double shame = Balance.Shame(v.Me.Id, o.Choice == Balance.BreakTruce ? Balance.BreakShame(v.Me.Id, Checker.Pledged(v, r)) : v.Me.Entitled(r.Seat) ? 0 : Balance.WarShame);
+                    var words = Words(("A", NameOf(r.Id)), ("P", soft >= 0 ? Lore.InText(soft) : ""), ("C", soft >= 0 ? Percent(hit) : ""), ("F", at >= 0 ? Lore.InText(at) : ""), ("B", Percent(p)), ("Price", $"{price.Influence:0}"), ("Shame", $"{Math.Round(shame):0}"), ("Turn", $"{r.TruceEnds}"), ("Left", Count(Left(r), "turn")), ("Wars", Count(wars, "House")));
+                    if (o.Choice == Balance.BreakTruce) return Word("before breaking", "any", Weight.Warning, words); if (r.Claiming) return Word("before war", "claim", Weight.Note, words); if (!Beside(r)) return Word("before war", "far", Weight.Warning, words);
+                    if (p >= .6 && p > hit) return Word("before war", "open", Weight.Warning, words); if (wars > 0) return Word("before war", "wars", Weight.Warning, words); return Word("before war", hit >= .6 ? "first" : v.Me.Entitled(r.Seat) ? "just" : "greed", Weight.Note, words);
+                }
+                case OrderKind.OfferTruce when r != null: { var (mood, _) = Talks.Truce(v, r); return Word("before truce", r.Human ? "human" : mood.ToString().ToLowerInvariant(), mood == Openness.Closed ? Weight.Warning : Weight.Note, Words(("A", NameOf(r.Id)), ("Price", $"{price.Influence:0}"), ("Turn", $"{v.Turn + Balance.TruceTurns(v.Turns)}"))); }
+                case OrderKind.Suborn when r?.Circle.FirstOrDefault(p => p.Id == o.Person) is { } mark:
+                {
+                    int guard = Balance.Cunning(r.Circle), mine = Balance.Cunning(v.Me.Circle); double caught = Math.Min(1, Balance.BribeCaught(v.Me.Id, mine, guard, r.Reforms.Contains("quality"))), takes = -mark.Feels(-Balance.BribePower(mine, guard));
+                    return Word("before bribe", mark.Trait == Trait.Devoted ? "devoted" : caught >= .5 ? "risky" : mark.Wants != mark.Office ? "office" : "plain", caught >= .5 || mark.Trait == Trait.Devoted ? Weight.Warning : Weight.Note, new(About(mark)) { ["A"] = NameOf(r.Id), ["C"] = Percent(caught), ["N"] = $"{takes:0}", ["L"] = "", ["Shame"] = $"{Math.Round(Balance.Shame(v.Me.Id, Balance.BribeShame)):0}" });
+                }
+                case OrderKind.PressClaim: { found.Clear(); Seat(); return found.Select(x => new Aside(x.Alert.Matter == Matter.Claim && Doubt().Why != "" ? Weight.Warning : Weight.Note, x.Alert.Title, x.Alert.Text)).FirstOrDefault(); }
+                case OrderKind.Reform when Lore.Reforms.FirstOrDefault(x => x.Key == o.Key) is { } law:
+                {
+                    int turns = v.Turns - v.Turn; var hurt = law.Effects.Where(e => e.Loyalty < 0 && v.Me.Mood(e.Color) is { } m && 100 - (100 - Math.Max(0, m.Loyalty + e.Loyalty)) * (100 - m.Fear) / 100 is var after && new[] { Mood.Willing, Mood.Slowing, Mood.Striking }.Any(k => m.Hold >= k && after < k)).OrderBy(e => e.Color).ToList(); var up = law.Effects.MaxBy(e => e.Loyalty);
+                    var words = Words(("Law", law.Name), ("Colors", hurt.Count > 0 ? Many(hurt[0].Color) : Many(up.Color)), ("N", $"{(hurt.Count > 0 ? -hurt[0].Loyalty : up.Loyalty)}"), ("L", $"{Math.Floor(v.Me.Mood(hurt.Count > 0 ? hurt[0].Color : up.Color).Loyalty):0}"), ("Left", turns == 0 ? "only this turn" : Count(turns, "turn")), ("Each", $"{Balance.ScoreReform}"));
+                    return Word("before reform", hurt.Count > 0 ? "hurt" : turns <= .25 * v.Turns ? "late" : v.Me.Mood(up.Color).Hold < Mood.Willing + 5 ? "cure" : "early", hurt.Count > 0 ? Weight.Warning : Weight.Note, words);
+                }
+                case OrderKind.Hostage when r != null && v.Me.Circle.Find(p => p.Id == o.Person) is { } guest:
+                {
+                    var (mood, _) = Talks.Guest(v, r); var words = new Dictionary<string, string>(About(guest)) { ["A"] = NameOf(r.Id), ["Turn"] = $"{Math.Max(r.Relation == Relation.Truce ? r.TruceEnds : 0, v.Turn + Balance.GuestTruce(v.Turns, r.Id))}" };
+                    return Word("before guest", guest == person ? "me" : mood <= Openness.Doubtful ? "doubtful" : guest.Office.ToString().ToLowerInvariant(), mood <= Openness.Doubtful ? Weight.Warning : Weight.Note, words);
+                }
+                case OrderKind.Duel when r?.Circle.Serving(Office.Heir) is { } foe && v.Me.Holder(Office.Heir) is { } own:
+                {
+                    double p = Balance.DuelChance(v.Me.Id, own, r.Id, foe, o.Stances); var words = Words(("A", NameOf(r.Id)), ("who", First(own.Name)), ("Foe", First(foe.Name)), ("C", Percent(p)), ("Way", Duels.Name(Duels.Counter(Duels.Habit(foe)))), ("How", Duels.HabitText(foe))); bool plain = o.Stances == "" || o.Stances.All(s => Duels.Edge(s, Duels.Habit(foe)) < 0);
+                    return Word("before duel", p < .5 ? "low" : plain && p < .9 ? "way" : o.Choice == Balance.ToTheDeath ? "death" : "good", p < .5 || o.Choice == Balance.ToTheDeath && p < .75 ? Weight.Warning : Weight.Note, words);
+                }
+                case OrderKind.March or OrderKind.IronRain when v.IsMine(o.From):
+                {
+                    var with = new Desk(v, memory, [.. plan, o]); double was = Look(o.From).Land, now = with.Look(o.From).Land; if (now < .5 || was >= .5) return null;
+                    return Word("before march", "any", Weight.Warning, Words(("P", Lore.InText(o.From)), ("C", Percent(now)), ("Guard", Legions(with.Look(o.From).Troops))));
+                }
+                default: return null;
+            }
+        }
+    }
+}
