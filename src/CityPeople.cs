@@ -170,7 +170,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
         {
             // An oval that lies in deep water all the way around.
             var mid = plan.Centre + Vector2.FromAngle(Rand(0, MathF.Tau)) * r * Rand(.2f, 1.7f); var d = look.Site == Site.Canyon ? plan.Ahead : Vector2.FromAngle(Rand(0, MathF.Tau)); float a = Rand(60, 420), b = look.Site == Site.Canyon ? 9 : Rand(30, 160); var way = Enumerable.Range(0, 64).Select(i => mid + d * a * MathF.Cos(i * MathF.Tau / 64) + Side(d) * b * MathF.Sin(i * MathF.Tau / 64)).ToArray();
-            if (way.Any(p => plan.Bare(p) > plan.Water - 2.2f || plan.Plates.Any(k => k.Has(p, -20)))) continue; found++; string piece = Rand() < .65f ? "sail_barge" : "ferry"; life.Move(piece, life.Path([.. way.Select(p => new Vector3(p.X, plan.Water, p.Y))]), [.. Enumerable.Range(0, a > 200 ? 2 : 1).Select(i => new Mover(i / 2f + Rand(0, .3f), piece == "ferry" ? 7 : 4, Pick(Paints), 0, 0, 1.2f, Rand() < .4f))], CityLife.Part.Always, 3000);
+            if (way.Any(p => plan.Bare(p) > plan.Water - 2.2f || plan.Plates.Any(k => k.Has(p, -20)))) continue; found++; string piece = Rand() < .65f ? "sail_barge" : "ferry"; life.Move(piece, life.Path(CityLife.Even([.. way.Select(p => new Vector3(p.X, plan.Water, p.Y))])), [.. Enumerable.Range(0, a > 200 ? 2 : 1).Select(i => new Mover(i / 2f + Rand(0, .3f), piece == "ferry" ? 7 : 4, Pick(Paints), 0, 0, 1.2f, Rand() < .4f))], CityLife.Part.Always, 3000);
         }
     }
 

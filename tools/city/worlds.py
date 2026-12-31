@@ -118,9 +118,10 @@ def pier(m):
 def hull(m, l, w, h, layer, z=0, n=8):
     """A ship's hull, bow to the front."""
     st = [(-1, .02), (-.86, .5), (-.55, .92), (0, 1), (.6, .95), (1, .75)]
+    low = lambda s, a, p: (s * w / 2 * p * (.6 + .1 * a), a * l / 2 * (.93 + .03 * a), z - h * .3)     # the foot of each frame, the same for the planks on both sides of it
     for s in (-1, 1):
         for (a, p), (b, q) in zip(st, st[1:]):
-            P = [(s * w / 2 * p, a * l / 2, z + h), (s * w / 2 * q, b * l / 2, z + h), (s * w / 2 * q * .7, b * l / 2 * .96, z - h * .3), (s * w / 2 * p * .5, a * l / 2 * .9, z - h * .3)]
+            P = [(s * w / 2 * p, a * l / 2, z + h), (s * w / 2 * q, b * l / 2, z + h), low(s, b, q), low(s, a, p)]
             m.quad(*(P if s < 0 else P[::-1]), None, layer)
     o = [(w / 2 * p, a * l / 2) for a, p in st] + [(-w / 2 * p, a * l / 2) for a, p in st[::-1]]
     m.face([(x, y, z + h * .92) for x, y in o], None, "paving")

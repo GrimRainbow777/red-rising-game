@@ -561,10 +561,14 @@ class Model:
 
     def build(self):
         """Makes the Blender object, with the shade in the corners worked out by rays."""
-        pts, polys = [], []
+        pts, polys, seen = [], [], set()
         for f in self.faces:
             polys.append(list(range(len(pts), len(pts) + len(f[0]))))
-            pts += f[0]
+            # A cloth has a front and a back on the same corners, and of two such faces Blender keeps only one. So the back hangs three millimeters behind the front, which is more than remove_doubles below pulls together.
+            corners = frozenset(tuple(round(c / .002) for c in q) for q in f[0])
+            back = sum(((f[0][i] - f[0][0]).cross(f[0][i + 1] - f[0][0]) for i in range(1, len(f[0]) - 1)), Vector((0, 0, 0))).normalized() * .003 if corners in seen else None
+            seen.add(corners)
+            pts += [q + back for q in f[0]] if back else f[0]
         solid = [i for i, f in enumerate(self.faces) if f[8] in ("wall",)]
         tp, tq = [], []
         for i in solid:
