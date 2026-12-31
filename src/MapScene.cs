@@ -28,8 +28,9 @@ public partial class MapStage
     static IEnumerable<string> Files(World w) => BigFiles.Select(f => MapArt.Path(MapArt.Of(w).Art + f));
     /// <summary>In the Belt there is no planet, only rocks between the stations.</summary>
     static bool Hollow(World? w) => w == World.Belt; MapRocks? rocks;
-    /// <summary>Whether a globe can be unrolled there. Jupiter, Saturn and the Belt have only moons and rocks.</summary>
-    public static bool HasSurface(World w) => Lore.Regions.Any(r => r.World == w && !r.Satellite);
+    static bool HasSurface(World w) => Lore.Regions.Any(r => r.World == w && !r.Satellite);
+    /// <summary>Whether the world on the screen has land, so that its globe can be unrolled into a map.</summary>
+    public bool Unrolls => Current is { } w && HasSurface(w);
     int[] MoonsOf(World w) => [.. Lore.Regions.Where(r => r.World == w && r.Satellite && (View == null || r.Id < View.Regions.Count)).Select(r => r.Id)];
     /// <summary>The size of a whole station with its arms, compared with its body.</summary>
     static float ExtentOf(int region) => region switch { Lore.Phobos => 1.88f, Lore.Flaminius => 1.12f, Lore.VenusYards => 1.40f, Lore.Hildas => 1.30f, Dockyards => 2.24f, _ => 1 };

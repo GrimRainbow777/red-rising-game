@@ -193,7 +193,7 @@ public partial class Dev : Node
                 double at = Own; var col = Kit.Col(2); if (k % 2 == 0) G!.Add(col); for (int i = 0; i < 100; i++) { var row = col.Add(Kit.Row(4)); row.Add(Kit.Icon("credits", 20)); row.Add(Kit.Label($"Line {i}", 15)).Grow(); row.Add(Kit.Label($"{i * 7}", 15, Ui.Dim, Ui.CondSemi)); } double made = Own - at; if (k % 2 == 1) G!.Add(col); double all = Own - at; at = Own; await Frames(1); double after = Own - at; at = Own; col.Free(); GD.Print($"adds {(k % 2 == 0 ? "inside" : "outside")} {made:0.0} {all:0.0} frame {after:0.0} free {Own - at:0.0}");
             } break;
             case "endturn": G!.EndTurn(); break;
-            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1 }); break;
+            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, World = G.Map.Current ?? default }); break;
             case "fake":
             {
                 var all = (List<RegionView>)G!.V.Regions; int at = int.Parse(a[1]); foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], int.Parse(x.Split('=')[1])); all[at] = k switch { "owner" => all[at] with { Owner = n }, "troops" => all[at] with { Troops = n < 0 ? null : n }, "forts" => all[at] with { Forts = n }, "rising" => all[at] with { Rising = n < 0 ? null : n }, _ => all[at] with { StrikeEnds = G.V.Turn + n } }; }
@@ -389,6 +389,21 @@ public partial class Dev : Node
                 }
                 sheet!.SavePng(a[1]); break;
             }
+            // strip PATH PICTURES EVERY [ACROSS] [WIDE]: like film, but nothing is drawn between two pictures, which is many times faster without a graphics card. The time in between is about the real one, so that whatever loads in the background can keep up
+            case "strip":
+            {
+                int n = int.Parse(a[2]), every = int.Parse(a[3]), across = a.Length > 4 ? int.Parse(a[4]) : 4, wide = (a.Length > 5 ? int.Parse(a[5]) : 1920) / across; Image? sheet = null;
+                for (int i = 0; i < n; i++)
+                {
+                    RenderingServer.RenderLoopEnabled = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var p = GetViewport().GetTexture().GetImage(); int high = wide * p.GetHeight() / p.GetWidth(); p.Resize(wide, high, Image.Interpolation.Bilinear); p.Convert(Image.Format.Rgb8);
+                    sheet ??= Image.CreateEmpty(wide * across, high * ((n + across - 1) / across), false, Image.Format.Rgb8); sheet.BlitRect(p, new(0, 0, wide, high), new(i % across * wide, i / across * high)); RenderingServer.RenderLoopEnabled = false; for (int k = 0; k < every; k++) { await Frames(1); OS.DelayMsec(10); }
+                }
+                RenderingServer.RenderLoopEnabled = true; sheet!.SavePng(a[1]); break;
+            }
+            case "tap": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["click", $"{p.X}", $"{p.Y}"]); else GD.Print($"nothing to click at {a[1]}"); break; }   // a real click on the mark of a province
+            case "over": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["move", $"{p.X}", $"{p.Y}"]); break; }
+            case "why": GD.Print($"why not: {G!.Why(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = int.Parse(a[3]), Amount = int.Parse(a[4]), House = a.Length > 5 ? int.Parse(a[5]) : -1 })}"); break;
+            case "lands": GD.Print($"you {G!.Seat} {G.V.Me.Id}: " + string.Join(" | ", G.V.Regions.GroupBy(r => r.Owner).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join(" ", g.Select(r => $"{r.Id} {Lore.Regions[r.Id].Name}"))}"))); break;   // who holds what
             // burn NAME: how much the processor works for one frame. Without a graphics card it does all the drawing, so this tells what the shaders cost
             case "burn":
             {
