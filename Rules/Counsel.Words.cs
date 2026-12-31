@@ -1244,6 +1244,16 @@ The turn after a claim, {P} would fall with a chance of {B}. With {Host} more it
 @any
 {P} has {Guard}, and we take it with a chance of {C}. No garrison of ours is left empty for it.
 Our chance is {C}, against {Guard}. Everything that must stay at home stays at home.
+@proud
+{P} has {Guard}, and it offends me to see it so badly kept. We take it with a chance of {C}.
+@devoted
+I have counted twice, my liege: {Guard} there, and a chance of {C} for us. No garrison of ours is left empty for it.
+@ruthless
+{P} has {Guard}, and we need not wait for a better day. Our chance is {C}.
+@beloved
+{P} has {Guard}, and a quick end is the kindest one. Our chance is {C}.
+@patient
+I do not like haste, but {P} has {Guard} today and may have more tomorrow. Our chance is {C}.
 @world
 With {P} we would hold every province of {W}, and our chance is {C}. A whole world is worth more than its parts.
 @rival
@@ -1278,6 +1288,7 @@ They trust us at {N} of {Goal}, and {Visits} would bring us {P} without a fight.
 [why duel]
 @any
 {Foe} {How}, so {who} should choose {Way}. That wins with a chance of {C}, and nobody dies.
+Our blade against theirs: {who} wins with a chance of {C} by choosing {Way}. {Foe} {How}, and everybody knows it.
 
 [why law]
 @any
@@ -1286,16 +1297,41 @@ It brings {Gift}, and there are {N} turns left to enjoy it. A reform is worth mo
 [why reward]
 @any
 {who} has {L} loyalty, and one bribe could bring that below {Break}. This lifts it to {N}.
+At {L} loyalty {who} is worth a bribe to our enemies. A reward now makes that {N}.
+@proud
+{who} has {L} loyalty, and others can count as well as I can. This lifts it to {N}.
+@devoted
+{who} serves you with {L} loyalty, and it should not be like that. This lifts it to {N}.
+@ruthless
+A reward costs less than a traitor. {who} stands at {L}, and this makes it {N}.
+@beloved
+{who} stands at {L}, and a kind word does more with a gift behind it. This lifts it to {N}.
+@patient
+{who} stands at {L}, and that is a slow kind of danger. This lifts it to {N}.
 
 [why favor]
 @edge
 They stand at {L}, close to {Fall}. This lifts them to {N}.
+One bad turn more, and your {Colors} do less for you. They stand at {L}, and this brings them to {N}.
+@edge proud
+I do not like to ask anybody for loyalty, but at {L} we had better ask. This brings them to {N}.
+@edge devoted
+They stand at {L}, my liege, and they want to be seen by you. This lifts them to {N}.
+@edge ruthless
+At {L} they are close to {Fall}, and that would cost more than this favor. It brings them to {N}.
+@edge beloved
+They stand at {L}, and speak of you less kindly than they used to. This lifts them to {N}.
+@edge patient
+It is cheaper to keep them than to win them back. They stand at {L}, and this brings them to {N}.
+@edge raa
+They stand at {L}. With this it is {N}.
 @low
 They stand at {L}, and work suffers for it in every province. This lifts them to {N}.
 
 [why calm]
 @soft
 The Rising {at} stands at {N}%, and this takes {R} off it. The Reds remember who sent help.
+It takes little to set off {N}%, and this takes {R} away from it. Bread is cheaper than a garrison.
 @hard
 The Rising {at} stands at {N}%, and this takes {R} off it. Your Reds will resent it.
 @strike
@@ -1385,7 +1421,7 @@ With {Left} to go it will not pay for itself any more. It still counts {Each} po
 @cure
 Your {Colors} stand at {L}, and this brings them {N}. That is the cheapest way back to a House that works.
 @early
-We have {Left} left to use it, so it is worth more today than on any later day. Your {Colors} will like it, by {N}.
+We have {Left} left to use it, so it is worth more today than on any later day. Your {Colors} gain {N} loyalty.
 
 [before guest]
 @any
@@ -1407,12 +1443,15 @@ You would send me, my liege, and then you hear nothing from me until {Until}. {A
 @low
 # {Foe} is better
 {who} wins only with a chance of {C}. I would not send them, and nobody has asked us to.
+{Foe} is the better blade, and {who} wins only with a chance of {C}. It costs us less to keep the glove in the drawer.
 @way
 {Foe} {How}, so let {who} choose {Way}. As ordered, our chance is {C}.
 @death
 We win with a chance of {C}, and then the choice is yours. If {who} loses, it is theirs, so think of who would replace {who}.
 @good
 {Foe} {How}, and you have seen it as well as I have. We win with a chance of {C}.
+{who} is ready, and {Foe} {How}. We win with a chance of {C}.
+{Foe} {How}. If {who} keeps to the plan, our chance is {C}.
 
 [before march]
 @any

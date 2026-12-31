@@ -19,7 +19,7 @@ static class CounselTests
     public static void Tool(string what, int n, string[] more)
     {
         var words = more.Where(m => !int.TryParse(m, out _)).ToArray(); var who = words.Select(w => Enum.TryParse<Player>(w, true, out var p) ? p : (Player?)null).FirstOrDefault(p => p != null) ?? Player.Careful;
-        if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
+        if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "say") Say(n > 0 ? n : 40, words.FirstOrDefault() ?? "beside"); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
     }
     /// <summary>counsel print 40: examples to read. counsel print 40 card: only what comes without being asked.</summary>
     public static void Print(int n, string[] more)
@@ -34,6 +34,14 @@ static class CounselTests
                 foreach (var a in cards ? all.Where(a => a == card) : all.Where(a => only == "" ? rng.NextDouble() < .12 : $"{a.Matter}" == only)) { if (left-- <= 0) break; n--; Console.WriteLine($"{map} {Who(v)}: {(a == card ? "CARD " : "")}{a.Matter} {a.Weight}\n   {a.Title}\n   {a.Text}"); }
             });
         }
+    }
+    /// <summary>counsel say 40 beside: what is said in one place, such as beside (the HC), before (an order), point, rival, proposal or answer. No place twice in a row, and every text once.</summary>
+    public static void Say(int n, string where)
+    {
+        var maps = Enum.GetValues<MapSize>(); var seen = new HashSet<string>(); var rng = new Random(3); for (int i = 0; n > 0 && i < 200; i++) { int left = 4; Follow((ulong)(8100 + i), maps[i % 4], Balance.UsualTurns(maps[i % 4]), Lore.MaxHouses(maps[i % 4]), (Difficulty)(i % 3), (Player)(1 + i % 3), (v, m) =>
+        {
+            foreach (var x in Everything(v, m).Where(x => x.Where.StartsWith(where)).OrderBy(_ => rng.Next()).Take(1)) if (left > 0 && n > 0 && rng.Next(3) == 0 && seen.Add(x.Text)) { left--; n--; Console.WriteLine($"{maps[i % 4]} {Who(v)}: {x.Where}\n   {x.Title}\n   {x.Text}"); }
+        }); }
     }
     static string Show(Proposal p) => $"{p.Text}{(double.IsNaN(p.After) ? "" : double.IsNaN(p.Before) ? $" [{p.After:0%}]" : $" [{p.Before:0%} -> {p.After:0%}]")}{(p.Instead.Count > 0 ? $" (instead of {string.Join(", ", p.Instead.Select(o => o.Kind))})" : "")}{(p.Problem == null ? "" : $" (NOT NOW: {p.Problem})")}\n        {p.Why}";
     static string Who(PlayerView v) => $"turn {v.Turn}/{v.Turns}, {v.Me.Id}, {(Counsel.Speaker(v) is { } p ? $"{p.Trait}, Cunning {p.Cunning}, loyalty {p.Loyalty:0}" : "steward")}";
