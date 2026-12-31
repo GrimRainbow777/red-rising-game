@@ -67,11 +67,13 @@ public partial class FilmFrame : Control
     public void Leave() { Reel = null; Visible = false; said = default; }
     /// <summary>The size of the badges, which hang from the upper bar into the picture.</summary>
     public const int Badge = 86;
-    static string NameOf(Paint p, int region) => p == Paint.Rising ? "The Rising" : (int)p < 6 ? "House " + (HouseId)(int)p : p == Paint.Minor ? GameScreen.Upper(Rules.Lore.Holder(region)) : p.ToString();
+    /// <summary>The white ships of the Sovereign are those of House Lune, which has one name and one crest.</summary>
+    static Paint Flag(Paint p) => p == Paint.Sovereign ? Ships.Of(HouseId.Lune) : p;
+    static string NameOf(Paint p, int region) => (p = Flag(p)) == Paint.Rising ? "The Rising" : (int)p < 6 ? "House " + (HouseId)(int)p : p == Paint.Minor ? GameScreen.Upper(Rules.Lore.Holder(region)) : p.ToString();
     /// <summary>One of the two sides: the badge, the name in the letters of the Golds, and a small word below it. K is 0 for the left end of the bar and 1 for the right one. Returns where the words begin.</summary>
     public float Party(int k, Paint paint, string name, string under, float alpha)
     {
-        float w = Size.X, h = Edge, side = k == 0 ? 1 : -1, x = k == 0 ? 24 : w - 24, inner = x + side * (Badge + 14); var box = new Rect2(k == 0 ? x : x - Badge, 9, Badge, Badge); int size = Aloft.Fit(Ui.Title, name, w / 2 - Badge - 120, 24, 16);
+        paint = Flag(paint); float w = Size.X, h = Edge, side = k == 0 ? 1 : -1, x = k == 0 ? 24 : w - 24, inner = x + side * (Badge + 14); var box = new Rect2(k == 0 ? x : x - Badge, 9, Badge, Badge); int size = Aloft.Fit(Ui.Title, name, w / 2 - Badge - 120, 24, 16);
         if ((int)paint < 6 || paint == Paint.Rising) DrawTextureRect(paint == Paint.Rising ? Ui.Crest("rising") : Ui.Crest((HouseId)(int)paint), box, false, Colors.White.Alpha(alpha));
         else { var c = box.GetCenter(); Vector2[] p = [c + new Vector2(-38, -33), c + new Vector2(38, -33), c + new Vector2(0, 38)]; DrawColoredPolygon(p, new Color(Ui.Panel, alpha)); DrawPolyline([.. p, p[0], p[1]], Ui.Neutral.Alpha(alpha), 2, true); DrawTextureRect(Ui.Icon("minor"), new(c - new Vector2(15, 27), new(30, 30)), false, Ui.Text.Alpha(alpha)); }
         Say(Ui.Title, size, name, under == "" ? h / 2 + 9 : h / 2 + 1, Ui.Text); if (under != "") Say(Ui.Body, 15, under, h / 2 + 22, Ui.Dim); return inner;

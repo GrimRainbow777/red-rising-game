@@ -65,7 +65,7 @@ public partial class CityStage : Control
     /// <summary>Closes at once, for the end of a turn or of the screen.</summary>
     public void Close()
     {
-        if (Region < 0) return; Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; warm?.Dive(false); var old = city; city = null; cam = null; grip = Grip.None; hud.Set(null, seen, -1);
+        if (Region < 0) return; Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; warm?.Dive(false); var old = city; city = null; cam?.QueueFree(); cam = null; grip = Grip.None; hud.Set(null, seen, -1);
         // The other thread may still be drawing up the plan. It is never left with half a city.
         if (work is { IsCompleted: false }) Behind.After(work, () => old?.CallDeferred(GodotObject.MethodName.Free)); else if (old?.IsInsideTree() == false) old.Free(); else old?.QueueFree(); work = null;
     }

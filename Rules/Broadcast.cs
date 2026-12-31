@@ -272,8 +272,9 @@ public static partial class Broadcast
             }
             if (line[0] == '@')
             {
-                var parts = line[1..].Split('>'); when = parts[0].Split(' ', StringSplitOptions.RemoveEmptyEntries); how = (s!.Channel, s.Footage, s.Speaker); if (parts.Length == 1) continue;
-                foreach (var word in parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)) if (Enum.TryParse<Channel>(word, out var c)) how.Item1 = c; else if (word.Split(',').All(w => Cast.Any(p => p.Key == w))) how.Item3 = word; else how.Item2 = word;
+                var parts = line[1..].Split('>'); when = parts[0].Split(' ', StringSplitOptions.RemoveEmptyEntries); how = (s!.Channel, s.Footage, s.Speaker); bool told = false; if (parts.Length == 1) continue;
+                // The throne is a picture and somebody who speaks. With a speaker behind it, it is the picture.
+                foreach (var word in parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)) if (Enum.TryParse<Channel>(word, out var c)) how.Item1 = c; else if (word.Split(',').All(w => Cast.Any(p => p.Key == w))) { if (told) how.Item2 = how.Item3; how.Item3 = word; told = true; } else how.Item2 = word;
                 continue;
             }
             int cut = line.IndexOf('|'); s!.Takes.Add(new(when, when.Sum(w => ranks.GetValueOrDefault(w)), line[..cut].Trim(), line[(cut + 1)..].Trim(), how.Item1, how.Item2, how.Item3));

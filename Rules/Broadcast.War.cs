@@ -80,10 +80,10 @@ Who will stop {A}? | Nobody at this table can think of a name. {P} could not eit
 @low
 {A} wins, to general surprise | We had the other story ready. {P} belongs to {A} tonight, whatever one may think of the family.
 Even {A} wins sometimes | {P} was taken without charm and without music. The victory counts all the same, our lawyers tell us.
-@throne empire > Society battle amarant,harrow
+@throne empire > Society throne amarant,harrow
 The Citadel has fallen to {A} | Boots on the black marble, and purple cloaks on the floor. {A} stands before the Morning Throne. Nobody has sat down yet.
 {A} is in the Citadel | The lifts of the great tower run again, under new guards. All of Luna looks up tonight and counts the lamps.
-@throne mars > Society battle amarant,harrow
+@throne mars > Society place amarant,harrow
 Agea belongs to {A} | Twelve gates, ninety kilometers of steel, and it was not enough. {A} has the city, and whoever has the city speaks for Mars.
 {A} holds the capital | The Citadel of Agea has new guards on its stairs. The seat stands empty, and everybody saw who looked at it.
 @phobos
