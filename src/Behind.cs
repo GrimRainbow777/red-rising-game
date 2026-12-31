@@ -12,6 +12,8 @@ public static class Behind
     static int inside; static volatile bool shut;
     /// <summary>Another thread is still at work. It may need frames to finish, so nobody may stand and wait for it: the game would freeze for good.</summary>
     public static bool Busy => Volatile.Read(ref inside) > 0;
+    /// <summary>The game is about to end, so work in many small parts may stop after the one it is at.</summary>
+    public static bool Closing => shut;
     /// <summary>The game ends. Whatever is asked for from now on never begins.</summary>
     public static void Shut() => shut = true;
 

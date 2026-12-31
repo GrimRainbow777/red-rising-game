@@ -470,6 +470,7 @@ public partial class Dev : Node
             // settings: what is chosen now, as the game sees it
             case "settings": GD.Print($"settings: full {Settings.Full}, {Settings.Level}, ceremony {Settings.Rite}, notes {Teach.Hints}, {Main.FindChildren("*", "", true, false).OfType<Hints>().Count()} on the screen, window {GetWindow().Mode} {GetWindow().Size}, 3D {GetViewport().Scaling3DScale} {GetViewport().Msaa3D}, at most {Godot.Engine.MaxFps} pictures"); break;
             case "yield": G!.Match.Change4Test(s => { foreach (var r in s.Regions.Where(r => r.Owner == int.Parse(a[1]))) r.Owner = int.Parse(a[2]); }); break;
+            case "public": G!.Match.Change4Test(s => s.RisingPublic = a.Length < 2 || a[1] != "no"); break;
             // sit: what a person does who takes the chair, with real clicks and keys: Ready, skips the replay, closes the introduction and answers whatever is asked with 1
             case "sit":
                 await Do(["press", "Ready"]); await Frames(20); for (int i = 0; i < 60 && G!.Map.Playing; i++) { await Do(["key", "Space"]); await Frames(6); }

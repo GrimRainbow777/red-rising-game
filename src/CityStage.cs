@@ -82,7 +82,7 @@ public partial class CityStage : Control
         if (work is { IsCompleted: true } && (!CityWarm.Simple || warm is not { Done: false }) && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
-        if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying) Steer(dt); Through(dt); cam.Follow(dt, calm > 0 ? 2.4f : 7); } city!.Show(cam, dt, clock); if (!leaving) sound.Step(dt, city, cam, Stop, feast, !Muffled()); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
+        if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying && !Muffled()) Steer(dt); Through(dt); cam.Follow(dt, calm > 0 ? 2.4f : 7); } city!.Show(cam, dt, clock); if (!leaving) sound.Step(dt, city, cam, Stop, feast, !Muffled()); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
         cover = leaving || next >= 0 ? cover + dt / .55f : cam != null ? Math.Max(0, cover - dt / 1.5f) : 1; mist.SetShaderParameter("cover", Math.Clamp(cover, 0, 1)); mist.SetShaderParameter("rush", rush); clouds.Visible = cover > 0;
         if (leaving && cover >= 1.05f) { leaving = false; cover = 1; Left?.Invoke(); }
     }
@@ -124,7 +124,7 @@ public partial class CityStage : Control
         Stop = to; next = -1; var s = city!.Plan.Stops[Stop]; city.Under(s.Look); cam!.Enter(s); cam.Jump(s.Az, s.Down, s.Away, s.On); hud.Lit();
     }
     /// <summary>Page up and page down go from one place of a city to the next.</summary>
-    public override void _UnhandledKeyInput(InputEvent e) { if (Flying && !covered && e is InputEventKey { Pressed: true, Keycode: Key.Pageup or Key.Pagedown } k && city!.Plan.Stops.Count > 1) { Go(Stop + (k.Keycode == Key.Pageup ? -1 : 1)); AcceptEvent(); } }
+    public override void _UnhandledKeyInput(InputEvent e) { if (Flying && !Muffled() && e is InputEventKey { Pressed: true, Keycode: Key.Pageup or Key.Pagedown } k && city!.Plan.Stops.Count > 1) { Go(Stop + (k.Keycode == Key.Pageup ? -1 : 1)); AcceptEvent(); } }
 
     // ------------------------------------------------------------ the mouse
 

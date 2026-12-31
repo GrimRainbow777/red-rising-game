@@ -62,7 +62,7 @@ public partial class HcLive : Control
     /// <summary>The program is over. The frame draws together to the place where the small HC hangs, or is gone at once.</summary>
     public void End(bool at, Rect2? small = null)
     {
-        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); Hang(at || small == null || form == Form.Own); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; still.Visible = reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = third.Visible = person.Visible = false; body.QueueRedraw(); front.QueueRedraw();
+        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); Hang(at, small != null && form != Form.Own); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; still.Visible = reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = third.Visible = person.Visible = false; body.QueueRedraw(); front.QueueRedraw();
     }
     public void Hush() { if (!open) Visible = false; }
     /// <summary>While the program runs its footage stays in memory, and no longer.</summary>

@@ -12,7 +12,7 @@ public static class Sfx
     public const string Master = "Master", Songs = "Music", Effects = "Effects", World = "Ambience";
     /// <summary>Fanfares and the short motifs of the Houses. They follow the volume of the music, but they do not step aside for themselves when the music does.</summary>
     public const string Themes = "Themes";
-    const string Folder = "res://assets/sound/"; static readonly Dictionary<string, AudioStream> ready = []; static readonly Dictionary<string, Task> asked = []; static readonly Dictionary<string, (ulong At, int Take)> last = [];
+    const string Folder = "res://assets/sound/"; static readonly Dictionary<string, AudioStream> ready = []; static readonly HashSet<string> asked = []; static readonly Dictionary<string, (ulong At, int Take)> last = [];
     public static bool Known(string name) => SoundList.All.ContainsKey(name);
     static string File(string name, int take) => SoundList.All[name] is var s && s.Takes > 1 ? $"{Folder}{s.Group}/{name}_{take + 1}.ogg" : $"{Folder}{s.Group}/{name}.ogg";
     public static string BusOf(string name) => SoundList.All[name].Group switch { "music" => Songs, "theme" => Themes, "city" => World, "map" when SoundList.All[name].Loop => World, _ => Effects };
@@ -25,7 +25,10 @@ public static class Sfx
             foreach (var bus in new[] { Songs, Themes, Effects, World }) { AudioServer.AddBus(); int i = AudioServer.BusCount - 1; AudioServer.SetBusName(i, bus); AudioServer.SetBusSend(i, Master); }
             AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1, PreGainDb = 5, Release = .12f });   // many blasts at once never crack, and the volumes a new player starts with are as loud as in other games
         }
-        if (Ears.Now == null) host.AddChild(new Ears()); Fetch("title_dawn"); foreach (var (name, s) in SoundList.All) if (s.Group is not "music" && !s.Loop) Fetch(name);
+        if (Ears.Now == null) host.AddChild(new Ears()); Fetch("title_dawn");
+        // One after another, those of the title page first, so that the map, the cities and the music never have to wait behind hundreds of files.
+        var small = SoundList.All.Where(x => x.Value is { Loop: false, Group: not "music" }).OrderBy(x => x.Value.Group switch { "ui" => 0, "theme" => 1, "map" => 2, "hc" => 3, _ => 4 }).Select(x => x.Key).ToList();
+        Behind.Run(() => { foreach (string name in small) for (int i = 0; i < SoundList.All[name].Takes && !Behind.Closing; i++) if (Mine(File(name, i))) Read(name, i); });
     }
     /// <summary>Reads a sound in the background, so that it is there when it is needed.</summary>
     public static void Fetch(string name)
@@ -33,10 +36,12 @@ public static class Sfx
         if (!SoundList.All.TryGetValue(name, out var s)) { Missing(name); return; }
         for (int i = 0; i < s.Takes; i++)
         {
-            string path = File(name, i); lock (ready) { if (ready.ContainsKey(path) || asked.ContainsKey(path)) continue; asked[path] = Task.CompletedTask; }
-            var work = Behind.Run(() => { if (!ResourceLoader.Exists(path)) return; if (GD.Load<AudioStream>(path) is not { } a) return; if (a is AudioStreamOggVorbis o) o.Loop = s.Loop; lock (ready) ready[path] = a; }); lock (ready) asked[path] = work;
+            int take = i; if (Mine(File(name, take))) Behind.Run(() => { if (!Behind.Closing) Read(name, take); });
         }
     }
+    /// <summary>Whoever is the first to ask for a file reads it.</summary>
+    static bool Mine(string path) { lock (ready) return asked.Add(path); }
+    static void Read(string name, int take) { string path = File(name, take); if (!ResourceLoader.Exists(path) || GD.Load<AudioStream>(path) is not { } a) return; if (a is AudioStreamOggVorbis o) o.Loop = SoundList.All[name].Loop; lock (ready) ready[path] = a; }
     public static string Read4Test { get { lock (ready) return $"{ready.Count} of {asked.Count} files read"; } }
     /// <summary>Lets go of everything when the game ends, or the engine complains about what is left.</summary>
     public static void Drop() { Ears.Now?.Silence(); lock (ready) { ready.Clear(); asked.Clear(); } }
@@ -70,7 +75,7 @@ public static class Sfx
 /// <summary>One sound that is being heard.</summary>
 public sealed class Voice
 {
-    internal string Name = ""; internal int Take; internal AudioStreamPlayer? Flat; internal AudioStreamPlayer2D? Wide; internal float Db, Level = 1, Want = 1, Pace, Wait, Pitched = 1, Lost; internal bool Ends, Done, Held;
+    internal string Name = ""; internal int Take; internal AudioStreamPlayer? Flat; internal AudioStreamPlayer2D? Wide; internal float Db, Level = 1, Want = 1, Pace, Wait, Pitched = 1, Lost, Played; internal bool Ends, Done, Held;
     public bool Alive => !Done && !Ends;
     /// <summary>Lets it die away.</summary>
     public void Stop(float seconds = .5f) { if (Done) return; Ends = true; Want = 0; Pace = 1 / Math.Max(.01f, seconds); }
@@ -111,11 +116,12 @@ public partial class Ears : Node
     void Turn(Voice v, float dt)
     {
         if (v.Done) return; if (v.Held) { if (v.Ends) Finish(v); return; } if (v.Wait > 0) { if (v.Ends) { Finish(v); return; } v.Wait -= dt; if (v.Wait > 0) return; }
-        if (v.Pace > 0 && v.Level != v.Want) v.Level = Mathf.MoveToward(v.Level, v.Want, v.Pace * dt); if (v.Ends && v.Level <= 0) { Finish(v); return; }
+        bool here = v.Ends || (v.Flat?.Stream ?? v.Wide?.Stream) != null; if (here && v.Pace > 0 && v.Level != v.Want) v.Level = Mathf.MoveToward(v.Level, v.Want, v.Pace * dt); if (v.Ends && v.Level <= 0) { Finish(v); return; }
         float db = v.Db + Mathf.LinearToDb(Math.Max(1e-4f, v.Level)); bool plays;
         if (v.Flat is { } f) { f.VolumeDb = db; if (f.Stream == null) { if (Late(v, dt) is not { } s) return; f.Stream = s; f.Play(); Listen4Test?.Invoke(v.Name); return; } plays = f.Playing; }
         else { var w = v.Wide!; w.VolumeDb = db + 4.5f; if (w.Stream == null) { if (Late(v, dt) is not { } s) return; w.Stream = s; w.Play(); Listen4Test?.Invoke(v.Name); return; } plays = w.Playing; }
-        if (!plays) Finish(v);
+        // Without a device to play on, the engine stands still and never says that a sound is over. All of them would be heard at once when the headset is back.
+        v.Played += dt * v.Pitched; if (!plays || SoundList.All[v.Name] is { Loop: false, Group: not "music" } && v.Played > (v.Flat?.Stream ?? v.Wide!.Stream).GetLength() + .5) Finish(v);
     }
     /// <summary>The sound, once it has been read. One that belongs to a moment is dropped when the moment has gone by, but a loop or a piece of music begins whenever it is there.</summary>
     AudioStream? Late(Voice v, float dt) { if (Sfx.Get(v.Name, v.Take) is { } s) return s; v.Lost += dt; if (v.Lost > .35f && SoundList.All[v.Name] is { Loop: false, Group: not "music" } || v.Lost > 20) Finish(v); return null; }

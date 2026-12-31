@@ -110,7 +110,7 @@ public partial class GameScreen : Control
     }
     void OnLeft()
     {
-        if (!inside) return; inside = false; Music.Hush("city", 1); Map.Visible = true; Map.Climb(town); Panels(); Get<HudPath>().Refresh();
+        if (!inside) return; inside = false; Music.Hush("city", 1); Map.Visible = !curtain; Map.Climb(town); Panels(); Get<HudPath>().Refresh();
         change?.Kill(); change = CreateTween(); change.TweenProperty(city, "modulate:a", 0f, .16f); change.TweenCallback(Callable.From(city.Close)); var then = outside; outside = null; then?.Invoke();
     }
     /// <summary>In a city, the panels that belong to the map step aside.</summary>
@@ -157,7 +157,7 @@ public partial class GameScreen : Control
         if (V.Over || modal.Visible || Guide?.Hasty == true) return; CloseWindow();
         if (folded != null && Waiting != null) { Say("ui_refuse", 5); NextDecision(); return; }
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
-        Say("", 20); Sfx.Play("ui_seal"); var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
+        Say("", 20); Unsay(); Sfx.Play("ui_seal"); var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
         // Whoever has lost everything first sees how, and only then how it ended without them.
         if (Match.Fall is { } fall)

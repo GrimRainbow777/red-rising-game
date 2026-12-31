@@ -72,7 +72,7 @@ public partial class MapStage
 
     void SoundFlight(Flight.Pace pace)
     {
-        if (showcase || trip == null) return; flying?.Stop(.12f); float own = pace == Flight.Pace.Dive ? 1.7f : pace == Flight.Pace.Climb ? 1.3f : 1.4f, quick = Math.Clamp(own / Math.Max(.4f, trip.Length), .85f, 1.6f);
+        if (showcase || trip == null || !IsVisibleInTree()) return; flying?.Stop(.12f); float own = pace == Flight.Pace.Dive ? 1.7f : pace == Flight.Pace.Climb ? 1.3f : 1.4f, quick = Math.Clamp(own / Math.Max(.4f, trip.Length), .85f, 1.6f);
         flying = Sfx.Play(pace switch { Flight.Pace.Dive => "fly_down", Flight.Pace.Climb => "fly_up", _ => Current == null ? "fly_out" : "fly_to" }, Playing ? -7 : 0, quick);
     }
     /// <summary>Called in every frame: the clouds around the camera, and the air of whatever is on the screen. Behind a city or a full window there is none.</summary>

@@ -12,11 +12,10 @@ public static class Music
     static readonly Dictionary<string, (string[] Pieces, float Least, float Most)> moods = new()
     {
         ["title"] = (["song_title"], 6, 10),
-        ["court"] = (["song_court_1", "song_court_2", "song_court_3"], 14, 34),
+        ["court"] = (["song_court_1", "song_court_2", "song_court_3", "song_space"], 14, 34),
         ["war"] = (["song_war_1", "song_war_2"], 10, 26),
         ["rising"] = (["song_rising_1", "song_rising_2"], 12, 30),
         ["claim"] = (["song_claim"], 8, 16),
-        ["space"] = (["song_space"], 14, 30),
         ["battle"] = (["song_battle"], 0, 0), ["rain"] = (["song_rain"], 0, 0), ["duel"] = (["song_duel"], 0, 0), ["triumph"] = (["song_triumph"], 0, 0), ["rite"] = (["song_rite"], 0, 0),
         ["victory"] = (["song_victory"], 600, 600), ["defeat"] = (["song_defeat"], 600, 600), ["silence"] = ([], 600, 600),
         // A rival claims the seat, the last provinces of a House, and what is left when the Rising has won.

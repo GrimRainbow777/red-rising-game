@@ -6,11 +6,11 @@ Every finished version of the game, newest first. Each one is kept unchanged on 
 
 Branch `versions/0.8`. The game can be heard. The rules are those of 0.7.
 
-- **Music:** MUSICCOUNT pieces and motifs for a real chamber orchestra, a few voices and old machines, written for this game. They follow the match: court, war, a claim, a rival's claim, the Rising, the last province, victory and defeat. Each of the six Houses has a motif of its own
-- **Effects and ambience:** SOUNDCOUNT sounds. Every order, question and answer, every film, every world and city, the weather, the HC with its four channels, and the voices of the Colors in the streets
+- **Music:** 45 pieces and motifs for a chamber orchestra, a few voices and old machines, written for this game. They follow the match: court, war, a claim, a rival's claim, the Rising, the last province, victory and defeat. Each of the six Houses has a motif of its own
+- **Effects and ambience:** 558 sounds. Every order, question and answer, every film, every world and city, the weather, the HC with its four channels, and the voices of the Colors in the streets
 - **Sound page:** on the title page and in the menu, with one volume each for everything, the music, the effects and the ambience
 
-The music is written for this game and played with recordings of real instruments that are in the public domain (see `CREDITS.md`). The effects and the voices were made by programs in `tools/sound`, and only the horns and strings in them come from the same recordings.
+The music is written for this game and played with recordings of real instruments that are in the public domain (see `CREDITS.md`). The effects and the voices were made by programs in `tools/sound`, and some of the strings and brass in them come from the same recordings.
 Matches saved with version 0.7, 0.6 or 0.5 go on in 0.8. Older ones cannot be continued.
 
 ## 0.7: Clear plans, and people who remember

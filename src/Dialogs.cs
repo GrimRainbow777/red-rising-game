@@ -13,7 +13,7 @@ public static class Dialogs
         // This player's own screen still lies underneath. The picture shows the seat everybody wants, because it gives nothing away.
         var v = g.Match.View(seat); var tone = Ui.Accent = Ui.Ink(v.Me.Id); var c = Monument(g, 1160, Kit.Badge(v.Me.Id, 320), v.Throne, tone, 1, 2.6f);
         // The music tells how things stand for one player, so it ends here, and Dawn begins that of the next.
-        g.Say("", 30); Music.Mood("silence", 1); Sfx.Play("hand_over"); Sfx.Play(GameScreen.Motif(v.Me.Id), -4, wait: .9f); c.Add(Kit.Label("The screen belongs to", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label("House " + Lore.Of(v.Me.Id).Name, 72, tone, Ui.Title).Centred().Shadowed());
+        g.Say("", 30); Music.Mood("silence", 1); Sfx.Play("hand_over"); Sfx.Play(GameScreen.Motif(v.Me.Id), -4, wait: 1.2f); c.Add(Kit.Label("The screen belongs to", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label("House " + Lore.Of(v.Me.Id).Name, 72, tone, Ui.Title).Centred().Shadowed());
         c.Add(Kit.Gap(8)); c.Add(Kit.Label($"Turn {v.Turn} of {v.Turns}. Everyone else, find something to look at that is not this.", 18, Ui.Text, Ui.Serif).Centred().Shadowed()); c.Add(Kit.Gap(38));
         // No key for this one: the Enter that ended the last turn must not open the next player's screen as well.
         Large(c.Add(Kit.Button("Ready", ready, look: Look.Primary)));

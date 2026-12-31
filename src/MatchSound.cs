@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>What is heard in a match beside the map: the orders, the questions and their answers, the turn of the year, and which music fits how things stand.</summary>
 public partial class GameScreen
 {
-    string? word; int heft; float under; readonly HashSet<int> asked = []; int dawns; readonly Dictionary<int, string> goals = []; readonly Dictionary<int, (double Credits, double Standing)> purses = []; readonly Dictionary<int, HashSet<World>> alarms = [];   // all by seat, because several people may play at one screen
+    string? word; int heft; float under; readonly HashSet<int> asked = []; int dawns; readonly Dictionary<int, string> goals = []; readonly Dictionary<int, (double Credits, double Standing)> purses = []; readonly Dictionary<int, HashSet<World>> alarms = []; readonly Dictionary<int, (int Place, bool Rising)> stood = [];   // all by seat, because several people may play at one screen
 
     /// <summary>Lets one sound be heard for everything that happens in this moment. When a click does several things at once, only the weightiest of them speaks.</summary>
     public void Say(string name, int weight, float db = 0)
@@ -66,25 +66,37 @@ public partial class GameScreen
     /// <summary>The replay is over, and the player sees the numbers of the new turn. What has changed is heard one thing after another, the most urgent one alone.</summary>
     void Dawn()
     {
-        Feel(); if (V.Over) return; bool first = dawns++ == 0, busy = Waiting != null; if (!first) Sfx.Play("ui_turn", busy ? -5 : 0);
-        if (purses.TryGetValue(V.Seat, out var was)) { double change = V.Me.Credits - was.Credits + (V.Me.Standing - was.Standing) * 2; if (Math.Abs(change) >= 1) Sfx.Play(change > 0 ? "ui_more" : "ui_less", wait: .35f); } purses[V.Seat] = (V.Me.Credits, V.Me.Standing); var threats = Get<HudWorlds>().Warned(); if (threats.Except(alarms.GetValueOrDefault(V.Seat, [])).Any()) Sfx.Play("ui_radar", wait: .7f); alarms[V.Seat] = threats;
+        Unsay(); Feel(); if (V.Over) return; bool first = dawns++ == 0, busy = Waiting != null; if (!first) Sfx.Play("ui_turn", busy ? -5 : 0);
+        if (purses.TryGetValue(V.Seat, out var was)) { double change = V.Me.Credits - was.Credits + (V.Me.Standing - was.Standing) * 2; if (Math.Abs(change) >= 1) Tell(change > 0 ? "ui_more" : "ui_less", .35f); } purses[V.Seat] = (V.Me.Credits, V.Me.Standing); var threats = Get<HudWorlds>().Warned(); if (threats.Except(alarms.GetValueOrDefault(V.Seat, [])).Any()) Tell("ui_radar", .7f); alarms[V.Seat] = threats;
         var claimant = V.Rivals.Where(r => r.Alive && r.Claiming).MinBy(r => r.ClaimHold - r.ClaimTurns); int left = V.ClaimHold - V.Me.ClaimTurns; string now = claimant != null ? "rival " + claimant.Seat : V.Me.Claiming ? "mine" : Checker.ClaimProblem(V) == null ? "open" : ""; bool fresh = goals.GetValueOrDefault(V.Seat, "") != now; goals[V.Seat] = now; float at = busy ? 4.2f : first ? 3.2f : 1.7f;
-        if (claimant != null) { if (fresh) Sfx.Play("ui_rival_claims", wait: at); else Sfx.Play("ui_drum", wait: at, pitch: claimant.ClaimHold - claimant.ClaimTurns <= 1 ? .8f : .9f); }
-        else if (now == "mine") for (int i = 0; i < Math.Clamp(left, 1, 4); i++) Sfx.Play("ui_drum", -i, wait: at + i * .62f, gap: .3f);
-        else if (now == "open" && fresh) Sfx.Play("ui_reach", wait: at);
+        // The place among the Houses is counted in provinces, which everybody can see.
+        int place = V.Rivals.Count(r => r.Alive && r.Regions > V.Mine.Count()); bool known = stood.TryGetValue(V.Seat, out var old); stood[V.Seat] = (place, V.RisingPublic);
+        if (claimant != null) { if (fresh) Tell("ui_rival_claims", at); else Tell("ui_drum", at, pitch: claimant.ClaimHold - claimant.ClaimTurns <= 1 ? .8f : .9f); }
+        else if (now == "mine" && fresh) Loud("fare_claim", 6);
+        else if (now == "mine") for (int i = 0; i < Math.Clamp(left, 1, 4); i++) Tell("ui_drum", at + i * .62f, -i);
+        else if (now == "open" && fresh) Tell("ui_reach", at);
+        else if (known && V.RisingPublic && !old.Rising) Loud("fare_rising", 5);
+        else if (known && place < old.Place) Loud("fare_standing", 3);
+        void Loud(string name, float room) { Tell(name, at, -2); Music.Aside(at + room); }
     }
+    /// <summary>What Dawn has to say, one thing after another. All of it ends when the turn is given or the match is left.</summary>
+    void Tell(string name, float wait, float db = 0, float pitch = 1) { if (Sfx.Play(name, db, pitch, wait: wait, gap: .3f) is { } v) told.Add(v); }
+    void Unsay() { foreach (var v in told) v.Stop(.15f); told.Clear(); }
+    readonly List<Voice> told = [];
+    public override void _ExitTree() => Unsay();
     /// <summary>The music that fits how things stand for this player. It is chosen once a turn, after the replay, so that it never tells the news before the news does.</summary>
     void Feel()
     {
-        if (V.Over) { Music.Mood(V.Winner < 0 ? "ashes" : V.Winner == V.Seat || !V.Rivals.All(r => !r.Human) ? "victory" : "defeat", 2.5f); return; } int mine = V.Mine.Count(); var rivals = V.Rivals.Where(r => r.Alive).ToList();
+        if (V.Over) { Music.Mood(V.Winner < 0 ? "ashes" : V.Winner == V.Seat || !V.Rivals.All(r => !r.Human) ? "victory" : "defeat", 2.5f, 8.3f); return; }   // it waits for the fanfare
+        int mine = V.Mine.Count(); var rivals = V.Rivals.Where(r => r.Alive).ToList();
         Music.Mood(rivals.Any(r => r.Claiming) ? "threat" : V.Me.Claiming ? "claim" : V.RisingPublic && V.RebelRegions * 2 >= V.RebelLimit ? "rising" : mine <= 2 && V.History.Any(c => c.Held[V.Seat] >= 4) ? "last"
             : Checker.ClaimProblem(V) == null || V.IsMine(V.Throne) && mine >= V.ClaimRegions - 1 || rivals.Count == 1 && rivals[0].Regions <= 2 ? "claim" : rivals.Any(r => r.Relation == Relation.War) ? "war" : "court", 3.5f);
     }
     /// <summary>The match is over. The fanfare is heard once, and then the music of what remains.</summary>
     public void Fanfare()
     {
-        if (played) return; played = true; Music.Aside(6); bool won = V.Winner == V.Seat || V.Winner >= 0 && V.Rivals.Any(r => r.Human);
-        Sfx.Play(V.Winner < 0 ? "fare_rising" : !won ? "fare_loss" : V.Outcome switch { Outcome.Claim => "fare_claim", Outcome.Conquest => "fare_conquest", _ => "fare_standing" }, wait: .25f);
+        if (played) return; played = true; Feel(); Music.Aside(6); bool won = V.Winner == V.Seat || V.Winner >= 0 && V.Rivals.Any(r => r.Human);
+        Tell(V.Winner < 0 ? "end_cold" : won ? "end_good" : "end_bad", .25f);
     }
     bool played;
     /// <summary>The short melody of a House.</summary>

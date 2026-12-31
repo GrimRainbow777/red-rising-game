@@ -101,5 +101,5 @@ public partial class HcLive
     }
     void Still(float seconds) { shows?.Stop(seconds); talks?.Stop(seconds); shows = talks = null; }
     void Quit() { foreach (var x in calls) x?.Stop(.1f); }
-    void Hang(bool gone) { Still(gone ? .1f : .3f); if (gone) { sign?.Stop(.1f); Quit(); } Music.Back(this, 1.5f); Sfx.Play(gone ? "hc_live_skip" : "hc_live_close"); }
+    void Hang(bool cut, bool flies) { Still(cut ? .1f : .3f); if (cut) { sign?.Stop(.1f); Quit(); } Music.Back(this, 1.5f); if (cut || flies) Sfx.Play(cut ? "hc_live_skip" : "hc_live_close"); }
 }
