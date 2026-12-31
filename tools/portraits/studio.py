@@ -38,11 +38,12 @@ def area(name, at, look, size, power, color, spread=math.pi, shape="DISK"):
     o.location = at; o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); return o
 
 FACE = (0, -.12, 1.62)
-def lights(key=52, fill=4.0, rim=34, warm=(1, .87, .73), cool=(.66, .78, 1), skim=0, tone=.3):
+def lights(key=52, fill=4.0, rim=34, warm=(1, .87, .73), cool=(.66, .78, 1), skim=0, tone=.3, yaw=0.):
     """The light of the old masters: one warm window high on the left, almost nothing against it, a cold thin edge from behind on the right."""
     # tone: how light the skin is. In the shadow pale skin wants warm air, or it turns gray like the dead, dark skin a cool one, or it glows like copper.
     k = float(np.clip((tone - .10) / .35, 0, 1)); low = tuple((1 - k) * np.array([.84, .92, 1.]) + k * np.array([1., .86, .76])); bpy.context.scene.world.node_tree.nodes["Background"].inputs[0].default_value = (*((1 - k) * np.array([.10, .125, .165]) + k * np.array([.165, .125, .115])), 1); fill *= .9 + .25 * k
-    area("key", (-1.40, -1.00, 2.50), FACE, .42, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, low); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
+    w = float(np.radians(np.interp(yaw, [-6, 3, 12], [0, 9, 15]))); x, y = -1.40 - FACE[0], -1.00 - FACE[1]                                      # who looks away from the window gets it moved a little to the front, or half of the face would drown
+    area("key", (FACE[0] + x * np.cos(w) - y * np.sin(w), FACE[1] + x * np.sin(w) + y * np.cos(w), 2.50), FACE, .42, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, low); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
     if skim: area("back", (-1.1, 1.0, 1.9), (0, 0, 1.55), .4, skim, warm)
 
 def catch(objs, power=22):
