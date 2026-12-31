@@ -37,14 +37,37 @@ public sealed partial class CityHand4Test : Node
         switch (a[1])
         {
             case "track": me.file?.Dispose(); me.file = a[2] == "off" ? null : new(a[2]); me.t = 0; me.file?.WriteLine("t dt mx my buttons ex ey ez rx ry rz ux uy uz bx by bz fov onx onz az down away tox toz toaz todown toaway floor top wide high gx gy gz"); break;
+            case "monkey": await me.Monkey(int.Parse(a[2]), int.Parse(a[3])); break;
             case "pull": await me.Pull(new(F(a[2]), F(a[3])), new(F(a[4]), F(a[5])), int.Parse(a[6]), a.Length > 7 ? Enum.Parse<MouseButton>(a[7]) : MouseButton.Left, a.Length > 8 ? int.Parse(a[8]) : 0); break;
         }
     }
     static MouseButtonMask Mask(MouseButton b) => b switch { MouseButton.Left => MouseButtonMask.Left, MouseButton.Right => MouseButtonMask.Right, _ => MouseButtonMask.Middle };
     MouseButtonMask down;
     void Press(MouseButton b, bool on, Vector2 p) { down = on ? down | Mask(b) : down & ~Mask(b); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = b, Pressed = on, ButtonMask = down }); }
+    void Wheel(int up, Vector2 p) { foreach (bool on in new[] { true, false }) Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = up > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = on, ButtonMask = down, Factor = 1 }); }
     void Go(Vector2 p, Vector2 was) => Input.ParseInputEvent(new InputEventMouseMotion { Position = p, GlobalPosition = p, Relative = p - was, ButtonMask = down });
     async Task Pull(Vector2 from, Vector2 to, int n, MouseButton b, int hold) { Go(from, from); await Frames(1); Press(b, true, from); await Frames(1); var was = from; for (int i = 1; i <= n; i++) { var p = from.Lerp(to, i / (float)n); Go(p, was); was = p; await Frames(1); } await Frames(hold); Press(b, false, to); await Frames(1); }
+
+    /// <summary>Somebody who presses, drags, turns, throws and zooms without any plan. The camera has to stay above the ground, out of the rock and near the city, and it must never leap.</summary>
+    async Task Monkey(int seed, int count)
+    {
+        var dice = new Random(seed); var p = stage.Size / 2; int[] bad = new int[6]; float worst = 0; var cam = stage.Eye!; Vector3 eye = cam.Position; int still = 0;
+        MouseButton[] all = [MouseButton.Left, MouseButton.Right, MouseButton.Middle]; var held = new HashSet<MouseButton>(); Vector2 way = default; Key? key = null; int wheel = 0, up = 1; float move = 0;
+        void Hold(Key k, bool on) => Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = on });
+        for (int i = 0; i < count; i++)
+        {
+            if (stage.Eye != cam) { GD.Print($"monkey {stage.Region} {seed}: left the city after {i} frames"); return; } move = 0;
+            if (i % 12 == 0) way = Vector2.FromAngle(dice.NextSingle() * MathF.Tau) * (dice.NextSingle() < .3f ? 0 : dice.NextSingle() * 60);
+            if (dice.NextSingle() < .04f) { var b = all[dice.Next(3)]; if (held.Remove(b)) Press(b, false, p); else { held.Add(b); Press(b, true, p); } }
+            if (dice.NextSingle() < .02f) (wheel, up) = (dice.Next(1, 9), dice.NextSingle() < .55f ? 1 : -1); if (wheel > 0 && i % 3 == 0 && (up > 0 || cam.State4Test.Want.Away < cam.Widest * .9f)) { wheel--; Wheel(up, p); }
+            if (dice.NextSingle() < .015f) { if (key is { } old) Hold(old, false); key = key == null ? new[] { Key.W, Key.A, Key.S, Key.D, Key.Q, Key.E }[dice.Next(6)] : null; if (key is { } k) Hold(k, true); }
+            var was = p; p = (p + way).Clamp(new(60, 60), stage.Size - new Vector2(60, 60)); if (p != was) { Go(p, was); move = p.DistanceTo(was); } var before = cam.State4Test.Now; await Frames(1); if (stage.Eye != cam) continue;
+            var e = cam.Position; var q = new Vector2(e.X, e.Z); var (now, _) = cam.State4Test; string what = ""; void Say(int n, bool wrong, string s) { if (!wrong) return; bad[n]++; if (what == "") what = s; }
+            Say(0, !e.IsFinite() || e.Y < cam.Floor(q) + 1.1f, $"{e.Y - cam.Floor(q):0.0} over the ground"); Say(1, stage.Plan4Test!.Kind.Roofed && cam.At.Room == 0 && e.Y > stage.Plan4Test.Roof(q) - 5, "in the ceiling"); Say(2, cam.At.Solid?.Invoke(e) == true, "in the rock"); Say(3, cam.At.On.DistanceTo(now.On) > cam.At.Reach * 1.5f + 1, "outside");
+            Say(4, e.Y < cam.Top(q) - 1 && cam.Top(q) < 5000, "in a house"); float leap = e.DistanceTo(eye) / Math.Max(now.Away, 20); if (leap > worst) worst = leap; Say(5, leap > .35f, $"leaps {e.DistanceTo(eye):0} m at {now.Away:0} away (hand {move:0} px, turned {now.Az - before.Az:0.0} {now.Down - before.Down:0.0}, on {now.On.DistanceTo(before.On):0} m)"); if (what != "" && still++ < 6) GD.Print($"monkey {stage.Region} {seed} frame {i}: {what}; eye {e:0} on {now.On:0} az {now.Az:0} down {now.Down:0} away {now.Away:0} was {before.Away:0} close {cam.Close4Test:0.00} buttons {string.Join("+", held)} key {key} wheel {wheel * up}"); eye = e;
+        }
+        foreach (var b in held) Press(b, false, p); if (key is { } last) Hold(last, false); GD.Print($"monkey {stage.Region} {seed}: {count} frames, {bad[0]} under the ground, {bad[1]} in the ceiling, {bad[2]} in rock, {bad[3]} outside, {bad[4]} in houses, {bad[5]} leaps, the largest {worst:0.00} of the distance");
+    }
 
     public override void _Input(InputEvent e) { if (e is InputEventMouse m) at = m.Position; if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b) { int bit = 1 << (int)b.ButtonIndex; buttons = b.Pressed ? buttons | bit : buttons & ~bit; if (b.Pressed) held = See(at) ?? default; } }
     Vector3 held;

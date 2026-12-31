@@ -142,12 +142,13 @@ public partial class CityStage : Control
     bool Flying => cam != null && !leaving && next < 0;
     public override void _GuiInput(InputEvent e)
     {
+        if (e is InputEventMouseMotion { Device: < 0 }) return;   // Godot makes one up without any button whenever something changes under the pointer
         if (e is InputEventMouse p && p.Position != mouse) (mouse, moved) = (p.Position, true);
         if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } up) { Release(up.ButtonIndex); AcceptEvent(); return; }
         if (!Flying) return; switch (e)
         {
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b: Press(b.ButtonIndex); break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } b: Wheel((b.ButtonIndex == MouseButton.WheelUp ? 1 : -1) * (b.Factor > 0 ? b.Factor : 1)); break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b: Press(b.ButtonIndex); break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } b: Wheel((b.ButtonIndex == MouseButton.WheelUp ? 1 : -1) * (b.Factor > 0 ? b.Factor : 1)); break;
             case InputEventMagnifyGesture g: Zoom(MathF.Log(Math.Max(g.Factor, .1f)) / Notch, mouse); break; case InputEventPanGesture g: Wheel(-g.Delta.Y * .3f); break;
             case InputEventMouseMotion m:
                 var held = MouseButtonMask.Left | MouseButtonMask.Right | MouseButtonMask.Middle; if (grip == Grip.None) { if ((m.ButtonMask & held) == 0) Hover(); break; } if ((m.ButtonMask & held) == 0) { LetGo(true); break; }   // the button was let go where nobody could see it
@@ -209,7 +210,7 @@ public partial class CityStage : Control
         end.Step(dt); if (arrive >= 1 && (end.Give > 0 || cam!.Away > cam.Widest)) cam!.Away = cam.Widest * (1 + .07f * end.Give);
         if (GetViewport().GuiGetFocusOwner() is LineEdit || Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Alt) || !Input.IsAnythingPressed()) return; float On(Key a, Key b) => Input.IsKeyPressed(a) || Input.IsKeyPressed(b) ? 1 : 0;
         var way = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)); float turn = On(Key.E, Key.E) - On(Key.Q, Key.Q), zoom = On(Key.Plus, Key.Equal) + On(Key.KpAdd, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (zoom != 0 && (pushed += dt) > .3f) Zoom(Math.Sign(zoom) * 7 * dt, null, false); if (way == default && turn == 0) return;
-        Own(); hud.Gone(); cam!.Az += turn * 90 * dt; if (way == default || grip == Grip.Hold && dragged) return; Still(); var (right, ahead) = cam.Axes; way = way.LimitLength(1) * Math.Clamp(cam.Away * .75f, 9, 700) * dt; cam.Move(right * way.X + ahead * way.Y);
+        Own(); hud.Gone(); if (turn != 0 && grip != Grip.Hold) cam!.Let(); cam!.Az += turn * 90 * dt; if (way == default || grip == Grip.Hold && dragged) return; Still(); var (right, ahead) = cam.Axes; way = way.LimitLength(1) * Math.Clamp(cam.Away * .75f, 9, 700) * dt; cam.Move(right * way.X + ahead * way.Y);
     }
     public override void _Notification(int what) { if (what == NotificationMouseExit && hud != null) hud.Gone(); }
 
