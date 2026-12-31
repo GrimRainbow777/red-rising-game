@@ -130,7 +130,8 @@ public partial class MapStage
     void Direct(float dt)
     {
         shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
-        if (act.Film && !filming && reel < 0 && act.Reels!.Reels[0].Words(0) is var (head, text)) live.Caption(head ?? "", text ?? "", 0);   // the way to a film can be long, and nobody should look at a silent map
+        // The way to a film can be long, and nobody should look at a silent map. Whoever skips the film on the way hears at once how it ended.
+        if (act.Film && !filming && reel < 0) { if (actTime >= Lead + act.Reels!.Length - .01f) live.Outcome(); else if (act.Reels.Reels[0].Words(0) is var (head, text)) live.Caption(head ?? "", text ?? "", 0); }
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
