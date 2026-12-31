@@ -181,7 +181,8 @@ public partial class Amount : HBoxContainer
     public Amount(int value, int max)
     {
         AddThemeConstantOverride("separation", 4); ruler.MinValue = 1; ruler.MaxValue = Math.Max(2, max); ruler.Value = value; ruler.Editable = max > 1;
-        Small("−", () => ruler.Value = Math.Max(1, Value - 1), 30); var number = this.Add(Kit.Label($"{value}", 23, Ui.Text, Ui.CondBold)).Min(30); number.HorizontalAlignment = HorizontalAlignment.Center; Small("+", () => ruler.Value = Math.Min(max, Value + 1), 30);
+        // There is room for the largest number from the beginning, so that no button slips away from under the pointer.
+        Small("−", () => ruler.Value = Math.Max(1, Value - 1), 30); var number = this.Add(Kit.Label($"{value}", 23, Ui.Text, Ui.CondBold)).Min(Math.Max(30, MathF.Ceiling(Ui.CondBold.GetStringSize(new string('8', $"{max}".Length), fontSize: 23).X) + 2)); number.HorizontalAlignment = HorizontalAlignment.Center; Small("+", () => ruler.Value = Math.Min(max, Value + 1), 30);
         this.Add(ruler).Grow().Min(60, 32); if (max > 2) Small("Half", () => ruler.Value = (max + 1) / 2, 43); if (max > 1) Small("All", () => ruler.Value = max, 35);
         ruler.ValueChanged += x => { number.Text = $"{x:0}"; Changed?.Invoke((int)x); };
         void Small(string text, Action press, int wide)
