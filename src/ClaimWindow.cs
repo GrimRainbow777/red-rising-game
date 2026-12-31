@@ -53,13 +53,13 @@ public sealed class ClaimWindow : GameWindow
     PlayerView V => Game.V;
     public override string Title => V.Me.Claiming ? "Your claim" : "Plan your claim";
     public override string Icon => "claim";
-    public override Vector2 Size => new(1160, 850);
+    public override Vector2 Size => new(1400, 860);
     Order? Planned => Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
 
     public override void Build(Container body)
     {
-        var sides = body.Add(Kit.Row(28)); var left = sides.Add(Kit.Col(16)).Min(404); sides.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); var right = sides.Add(Kit.Col(16)).Grow();
-        Needs(left); Turns(left); Breaks(left); if (!V.Me.Claiming) Decide(left); Rivals(right); Weak(right);
+        var sides = body.Add(Kit.Row(28)); var left = sides.Add(Kit.Col(15)).Min(540); sides.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); var right = sides.Add(Kit.Col(16)).Grow();
+        Needs(left); Turns(left); Breaks(left); if (!V.Me.Claiming) Decide(left); if (Game.Claim() is { } said) left.Add(new CounselLine(Game, said)); Rivals(right); Weak(right);
     }
     static void Say(Container to, string text, Color? tint = null) => to.Add(Kit.Label(text, 15, tint ?? Ui.Dim, wrap: true));
 
@@ -126,7 +126,7 @@ public sealed class ClaimWindow : GameWindow
         if (!V.Mine.Any()) return; bool on = V.Me.Claiming; var part = col.Add(Kit.Col(2)); var top = part.Add(Kit.Row(0)); top.Add(Kit.Label("Where you are weak", 13, Ui.Text, Ui.Head)).Grow(); foreach (var h in new[] { "Garrison", "By land", "With Rain" }) End(top, h, h == "Garrison" ? 140 : 76, Ui.Dim, 14, Ui.Cond); part.Add(Kit.Ticks()); int spare = ClaimPlan.Spare(V);
         foreach (var (id, d) in V.Mine.Select(r => (r.Id, D: Peril.To(Game, r.Id, !on))).OrderByDescending(x => x.Id == V.Throne).ThenByDescending(x => x.D.Land).ThenByDescending(x => x.D.Fall).Where((x, i) => i < 5 && (x.Id == V.Throne || x.D.Fall > .02)))
         {
-            var row = part.Add(new RowButton(() => { Game.CloseWindow(); Game.Get<SidePanel>().Tend(id, true); }, $"{Peril.All(Game, d.All, id, d.Troops, d.Fall, !on)}\nClick to go there.", height: 36) { Room = 600 }).Flush().Row; row.AddThemeConstantOverride("separation", 0); row.Add(Prospect.Print(id)); row.Add(new Control().Quiet()).Min(10); row.Add(Kit.Label(GameScreen.Place(id), 16, Ui.Text, Ui.Medium)); row.Add(new Control().Quiet()).Min(8); row.Add(Kit.Label(id == V.Throne ? "never to be lost" : spare <= 0 ? "none to spare" : "", 14, id == V.Throne || spare <= 0 ? Ui.Warn : Ui.Dim, Ui.Cond)).Grow();
+            var row = part.Add(new RowButton(() => { Game.CloseWindow(); Game.Get<SidePanel>().Tend(id, true); }, $"{Peril.All(Game, d.All, id, d.Troops, d.Fall, !on)}\nClick to go there.", height: 36) { Room = 740 }).Flush().Row; row.AddThemeConstantOverride("separation", 0); row.Add(Prospect.Print(id)); row.Add(new Control().Quiet()).Min(10); row.Add(Kit.Label(GameScreen.Place(id), 16, Ui.Text, Ui.Medium)); row.Add(new Control().Quiet()).Min(8); row.Add(Kit.Label(id == V.Throne ? "never to be lost" : spare <= 0 ? "none to spare" : "", 14, id == V.Throne || spare <= 0 ? Ui.Warn : Ui.Dim, Ui.Cond)).Grow();
             int forts = Peril.Forts(Game, id, !on); End(row, $"{Peril.Legions(d.Troops)}{(forts > 0 ? $", {WindowParts.Count(forts, "fort", "forts")}" : "")}", 140, Ui.Dim, 15, Ui.Cond); End(row, WindowParts.Percent(d.Land), 76, Peril.Tone(d.Land), 18, Ui.CondSemi); End(row, WindowParts.Percent(d.Fall), 66, Peril.Tone(d.Fall), 18, Ui.CondSemi);
         }
         Say(part, $"The chance that a province falls {(on ? "this turn" : $"on turn {V.Turn + 1}")} if every rival who can reach it comes with everything. That is the worst case. Each House can let only one Iron Rain fall in a turn, on one province.");
@@ -134,9 +134,8 @@ public sealed class ClaimWindow : GameWindow
     }
     void Decide(VBoxContainer col)
     {
-        col.Add(Kit.Rule()); var row = col.Add(Kit.Row(12)); var o = new Order(OrderKind.PressClaim); row.Add(Kit.Label(Planned != null ? "Your claim goes out when the turn ends." : "", 15, Ui.Text, wrap: true)).Grow();
+        col.Add(Kit.Rule()); var row = col.Add(Kit.Row(12)); var o = new Order(OrderKind.PressClaim); string? no = Planned == null ? Game.Why(o) : null; row.Add(Kit.Label(Planned != null ? "Your claim goes out when the turn ends." : no ?? "", 15, no != null ? Ui.Warn : Ui.Text, wrap: true)).Grow();
         if (Planned is { } p) { row.Add(Kit.Button("Take it back", () => Game.Cancel(p), icon: "undo")).Min(160, 46); return; }
-        row.Add(Kit.Button("Not yet", Game.CloseWindow)).Min(120, 46); string? no = Game.Why(o); row.Add(Kit.Button($"Claim {V.Prize}", () => { Game.Give(o); Game.CloseWindow(); }, no, $"Claim {V.Prize}\nThe claim goes out when the turn ends. Until then you can take it back.\nCost: {Kit.CostText(Balance.PriceOf(V.Me, o))}", Look.Primary, "claim")).Min(0, 46);
-        if (no != null) Say(col, no, Ui.Warn);
+        row.Add(Kit.Button("Not yet", Game.CloseWindow)).Min(120, 46).Mid(); row.Add(Kit.Button($"Claim {V.Prize}", () => { Game.Give(o); Game.CloseWindow(); }, no, $"Claim {V.Prize}\nThe claim goes out when the turn ends. Until then you can take it back.\nCost: {Kit.CostText(Balance.PriceOf(V.Me, o))}", Look.Primary, "claim")).Min(0, 46).Mid();
     }
 }

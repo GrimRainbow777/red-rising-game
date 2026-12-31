@@ -26,7 +26,7 @@ public sealed class CircleWindow : GameWindow
     {
         int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 58; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); tight = room < 300; face = Math.Clamp(room - (tight ? 44 : 110), 112, tight ? 156 : places == 4 ? 174 : 220) / 2 * 2;
         heard.Clear(); var all = body.Add(Kit.Col(6)).Grow(true, true); var row = all.Add(Kit.Row(Gap)).Grow(true, true); bool first = true;
-        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(tight ? 6 : places == 4 ? 10 : 9)).Grow(true, true); }
+        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(tight ? 6 : 9)).Grow(true, true); }
         foreach (var o in Enum.GetValues<Office>()) Place(Next(), o, V.Me.Circle.Find(p => p.Office == o)); if (V.Me.Lancer is { } waiting) Waiting(Next(), waiting);
         if (V.Me.Ties.Count > 0 && Game.Aside == 0) Ties(all);
     }
@@ -67,7 +67,7 @@ public sealed class CircleWindow : GameWindow
     {
         var (value, caption, tip) = Gift(o); Head(c, IconOf(o), o.ToString(), Duty(o), $"{o}\n{Lore.OfficeText(o)}\n{tip}", value, caption); if (p == null) Empty(c, o); else Someone(c, p);
     }
-    static string Duty(Office o) => o switch { Office.Imperator => "Leads your legions", Office.Politico => "Guards your secrets", _ => "Fights your duels" };
+    static string Duty(Office o) => o switch { Office.Imperator => "Leads your legions", Office.Politico => "Advises and warns you", _ => "Fights your duels" };
 
     /// <summary>What an office gives the House at this moment.</summary>
     (string Value, string Caption, string Tip) Gift(Office o)
@@ -92,7 +92,7 @@ public sealed class CircleWindow : GameWindow
     }
     HBoxContainer Stand(Container c) { var row = c.Add(Kit.Row(room - face > 130 ? 20 : 12)); row.Alignment = BoxContainer.AlignmentMode.Center; return row; }
     static string Use(Office o) => o switch { Office.Imperator => "Makes your legions stronger while they are Imperator.", Office.Politico => "Decides about bribes and informants while they are Politico.", _ => "Decides your duels while they are Heir." };
-    string About(Person p) => $"{p.Name}\nLoyalty {Hud.Points(p.Loyalty)} of 100. The ticks around the arch show it.\n{(p == V.Me.Lancer ? $"Below {Balance.Breaking} they leave your House." : p.Trait == Trait.Devoted ? "They will not betray you while any of it is left." : $"Below {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.")}\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.";
+    string About(Person p) => $"{p.Name}\nLoyalty {Hud.Points(p.Loyalty)} of 100. The ticks around the arch show it.\n{(p == V.Me.Lancer ? $"Below {Balance.Breaking} they leave your House." : p.Trait == Trait.Devoted ? "They will not betray you while any of it is left." : $"Below {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.")}\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them." + (p.Office == Office.Politico && p != V.Me.Lancer ? "\nThe less loyal they are, the less your Politico tells you." : "");
 
     void Empty(Container c, Office o)
     {
@@ -102,24 +102,24 @@ public sealed class CircleWindow : GameWindow
         c.Add(Kit.Label(Lost(o), 17, Ui.Warn, Ui.Medium, true).Centred()).Min(60, tight ? 62 : 44); c.Add(Line("bad", Price(o), Ui.Warn, new("c9cbcf")));
         if (V.Me.Lancer == null && V.Me.Circle.All(p => p.GuestOf >= 0)) { if (o == Enum.GetValues<Office>().First(x => V.Me.Circle.All(p => p.Office != x))) c.Add(Prose("Now and then somebody with great talent and no name kneels in your hall. Take the oath, and they can sit here at once.", 15, Ui.Dim, 3).Centred()); return; }
         // Whoever could take it stands right below, the lancer first.
-        c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); if (V.Me.Lancer is { } waits) Raise(acts, waits, o, $"Make {FirstName(waits)} {o}"); foreach (var p in V.Me.Circle.Where(p => p.GuestOf < 0).OrderBy(p => p.Office)) Appoint(acts, p, o, $"Make {FirstName(p)} {o}");
+        c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); if (o == Office.Politico) Ask(acts); if (V.Me.Lancer is { } waits) Raise(acts, waits, o, $"Make {FirstName(waits)} {o}"); foreach (var p in V.Me.Circle.Where(p => p.GuestOf < 0).OrderBy(p => p.Office)) Appoint(acts, p, o, $"Make {FirstName(p)} {o}");
     }
     /// <summary>What can be done with somebody: a list on hairlines at the foot of the place.</summary>
     static VBoxContainer Acts(Container c) { var acts = c.Add(Kit.Col(0)); acts.Add(Kit.Rule()); return acts; }
     string Price(Office o) => o switch
     {
         Office.Imperator => "Your legions fight as if somebody with a Command of 3 led them.",
-        Office.Politico => "Bribes against your people work better, yours work less, and informants report for a shorter time.",
+        Office.Politico => "You hear only what everybody knows. Bribes against your people work better, yours work less, and informants report for a shorter time.",
         _ => $"You would have to refuse every duel, and that costs {Odds.Refusal(V.Me.Id):0} standing each time.",
     };
-    static string Lost(Office o) => o switch { Office.Imperator => "Nobody commands your legions.", Office.Politico => "Nobody guards your secrets.", _ => "Nobody fights your duels." };
+    static string Lost(Office o) => o switch { Office.Imperator => "Nobody commands your legions.", Office.Politico => "Nobody warns you.", _ => "Nobody fights your duels." };
 
     void Someone(Container c, Person p)
     {
         Picture(c, p, p.Office); string[] fight = Game.Orders.Any(o => o.Kind == OrderKind.Duel && o.Choice == Balance.ToTheDeath) && p.Office == Office.Heir ? ["death"] : []; Speaks(c, Say(p, fight));
         bool content = p.Office == p.Wants; Nature(c, p); Loyalty(c, p, content ? "" : $"Wants to be {p.Wants}. ");
         if (p.GuestOf >= 0) { Away(c, p); return; }
-        c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); Reward(acts, p); foreach (var o in Enum.GetValues<Office>().Where(x => x != p.Office)) Appoint(acts, p, o);
+        c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); if (p.Office == Office.Politico) Ask(acts); Reward(acts, p); foreach (var o in Enum.GetValues<Office>().Where(x => x != p.Office)) Appoint(acts, p, o);
     }
     /// <summary>The line under the picture always takes the same room, so that everything below stands on one height in all places.</summary>
     void Speaks(Container c, string? line)
@@ -147,7 +147,7 @@ public sealed class CircleWindow : GameWindow
     /// <summary>Somebody who lives with another House as a pledge can do nothing here, and nothing can be done for them.</summary>
     void Away(Container c, Person p)
     {
-        var host = V.Rival(p.GuestOf)!; c.Add(Kit.Spring()).Grow(false, true); c.Add(Sheet(out var card, 14, Ui.Ink(host.Id), gap: 8)); var row = card.Add(Kit.Row(14)); if (!tight) row.Add(Kit.Badge(host.Id, 58)); var words = row.Add(Kit.Col(4)).Grow().Mid();
+        var host = V.Rival(p.GuestOf)!; c.Add(Kit.Spring()).Grow(false, true); if (p.Office == Office.Politico) Ask(c); c.Add(Sheet(out var card, 12, Ui.Ink(host.Id), gap: 8)); var row = card.Add(Kit.Row(14)); if (!tight) row.Add(Kit.Badge(host.Id, 58)); var words = row.Add(Kit.Col(2)).Grow().Mid();
         words.Add(Kit.Label($"A guest of {Game.HouseName(p.GuestOf)}", 17, Ui.Text, Ui.Semi, true)); words.Add(Kit.Label(host.Relation == Relation.Truce ? $"The truce holds until turn {host.TruceEnds}. After that they come home." : "The truce is over, and they are still there.", 15, host.Relation == Relation.War ? Ui.Bad : Ui.Dim, wrap: true));
         words.Add(Kit.Label(Lost(p.Office).TrimEnd('.') + " until then.", 15, Ui.Warn, wrap: true));
     }
@@ -183,6 +183,12 @@ public sealed class CircleWindow : GameWindow
     /// <summary>What a change of office does to the loyalty of both. A narrow row leaves the first word out, the tooltip says all of it.</summary>
     static string Moods(double gain, Person? old, double loss) => $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}");
 
+    /// <summary>The way to the council, which costs nothing. Without a Politico the steward answers.</summary>
+    void Ask(Container c)
+    {
+        if (!Advice.Speaks(Game)) return; int open = Game.Warnings(); bool alone = Counsel.Speaker(V) == null;
+        c.Add(new SlimRow("politico", alone ? $"Ask {Steward.Name}" : "Ask for counsel", open == 0 ? "" : Count(open, "warning", "warnings"), default, null, $"{(alone ? $"Ask {Steward.Name}\nYour steward tells you what everybody knows: " : "Ask for counsel\nYour Politico tells you ")}where your House stands, what threatens it, and what you could do now.\nIt costs nothing.\nKey: P", Game.AskCounsel, Game, room, false));
+    }
     void Reward(Container c, Person p)
     {
         var others = V.Me.Everyone.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}"); string envy = string.Join(", ", V.Me.Circle.Where(x => x != p && V.Me.Tie(x.Id, p.Id) != null).Select(x => $"{FirstName(x)} {Balance.WatchedReward(x):+0;−0}")); if (envy != "") envy = $"\nIt also comes between {FirstName(p)} and the others: {envy}.";
