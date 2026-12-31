@@ -19,7 +19,7 @@ public partial class CityHud : Control
         public float Reach => 26 + Math.Max(Ui.Head.GetStringSize(Tag, fontSize: 13).X, Math.Max(Works >= 0 ? 48 : 0, Ui.CondSemi.GetStringSize(Tally, fontSize: 16).X));
     }
     readonly CityStage stage; readonly List<Mark> marks = []; Mark? hot, open; PanelContainer card = null!, menu = null!; VBoxContainer title = null!; PanelContainer hint = null!; readonly List<Label> name = []; float most; Control? band, bar; Shade shade = null!; Label? sky; Vector2 mouse; readonly Dictionary<Mark, (Vector2 At, float Alpha)> spots = []; float shown, hinted, came;
-    readonly Dictionary<Mark, float> lifts = [];   // how much longer the pole of a marker is just now
+    readonly Dictionary<Mark, float> lifts = []; readonly List<Rect2> stood = [];   // how much longer the pole of a marker is just now, and the room that the signs in front of it take
     GameScreen? game; PlayerView v = null!; int region; CityPlan? plan;
     public CityHud(CityStage stage) { this.stage = stage; MouseFilter = MouseFilterEnum.Ignore; }
 
@@ -154,12 +154,14 @@ public partial class CityHud : Control
         if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 22); }
         // A house speaks only when the pointer rests on it.
         rest += dt; if (hot != null && single.Contains(hot) && rest > .4f && !card.Visible) card.Visible = true;
-        spots.Clear(); Rect2[] plates = [.. Plates()]; foreach (var m in marks)
+        spots.Clear(); stood.Clear(); Rect2[] plates = [.. Plates()]; foreach (var m in marks.OrderBy(m => cam.GlobalPosition.DistanceSquaredTo(m.At)))
         {
             if (m.Room != cam.At.Room) continue;
             if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(20).HasPoint(p)) continue;
             // Where a note or a card lies, the marker stands on a longer pole and looks over it.
             float over = 0; foreach (var c in plates) if (new Rect2(p.X - (Turned(m, p) ? m.Reach : 20), p.Y - 20, m.Reach + 20, 54).Intersects(c)) over = Math.Max(over, p.Y + 44 - c.Position.Y); if (over > 110) over = 0;
+            // Two places close to each other: the sign of the one further back looks over the one in front.
+            Rect2 Sign(float up) => new(p.X - (Turned(m, p) ? m.Reach + 10 : 18), p.Y - up - 18, m.Reach + 28, 36); float high = over; foreach (var s in stood) if (Sign(high).Intersects(s)) high = p.Y + 20 - s.Position.Y; if (high < 130) over = high; stood.Add(Sign(over));
             lifts[m] = over = lifts.TryGetValue(m, out float was) ? MapGeo.Damp(was, over, 9, dt) : over; spots[m] = (p - new Vector2(0, over), shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .9f));
         }
         if (open != null) { if (spots.TryGetValue(open, out var s)) { menu.Visible = true; menu.Size = menu.GetCombinedMinimumSize(); menu.Position = Beside(s.At, menu.Size, room, open.Reach + 34, Turned(open, s.At) ? open.Reach + 34 : 46); } else menu.Visible = false; }

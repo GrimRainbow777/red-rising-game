@@ -63,7 +63,7 @@ public partial class MapStage
 
     void Token(Layer l, Mark m, RegionView? v)
     {
-        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, .42f, m.Vis) * Loud(m.Region) * (1 - m.Hid), s = Size01(m); if (a < .01f) return;
+        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, sel || hot ? .16f : .42f, m.Vis) * Loud(m.Region) * (1 - m.Hid), s = Size01(m); if (a < .01f) return;   // at the edge of the globe marks fade, but whoever has chosen or found one wants to read it
         var c = OwnerColor(owner); var at = Still(m.At); Vector2 P(float x, float y) => at + new Vector2(x, y) * s; Rect2 R(float x, float y, float w, float h) => new(P(x, y), new Vector2(w, h) * s);
         // A mark that had to step aside keeps a fine line to its land.
         if (m.At.DistanceTo(m.Spot) > 24 && !m.Fixed) { l.Stamp("disc", m.Spot, 4.6f, Night.Alpha(.7f * a)); l.Stamp("disc", m.Spot, 3.2f, White.Alpha(a)); }
