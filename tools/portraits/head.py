@@ -158,7 +158,7 @@ E = "expression/units/caucasian/"
 def units(**k): return {E + n.replace("_", "-"): w for n, w in k.items()}
 MOODS = {
     # targets, folds that come with it, gaze (degrees: side, up), how the head moves (turn, chin, lean)
-    "loyal": (units(mouth_corner_puller=.40, eyebrows_left_up=.22, eyebrows_right_up=.22, eyebrows_left_inner_up=.10, eyebrows_right_inner_up=.10), dict(glabella=-.8, root=-.3, nose=-.1, mouth=-.3), (0, -2), (0, 1.5, 0)),
+    "loyal": (units(mouth_corner_puller=.40, eyebrows_left_up=.22, eyebrows_right_up=.22, eyebrows_left_inner_up=.10, eyebrows_right_inner_up=.10) | pair("mouth-angles", .09), dict(glabella=-.8, root=-.3, nose=-.1, mouth=-.3), (0, -2), (0, 1.5, 0)),
     "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.55, eyebrows_right_down=.30, eye_right_slit=.28, eye_left_slit=.05, mouth_compression=.32, mouth_depression=.09, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
     "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.50, mouth_depression=.26, neck_platysma=.15) | pair("mouth-angles", -.16), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }

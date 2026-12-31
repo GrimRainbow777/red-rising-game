@@ -65,8 +65,9 @@ def valet(objs, power):
 
 def ember(objs, hair):
     """The cold rim makes red hair pink and lilac. Hair gets a rim of its own: the redder, the warmer. hair: linear color."""
-    r, g, b = (float(x) ** (1 / 2.2) for x in hair); k = float(np.clip((min(r - g, r - b) / max(r, 1e-3) - .22) / .30, 0, 1)); old = bpy.data.objects["rim"]
-    own("rim", objs if k else [], old.data.size, old.data.energy * (1 - .35 * k), tuple((1 - k) * np.array(old.data.color) + k * np.array([1, .74, .50])), (.02, -.05, 1.6))
+    r, g, b = (float(x) ** (1 / 2.2) for x in hair); k = float(np.clip((min(r - g, r - b) / max(r, 1e-3) - .22) / .30, 0, 1)); old = bpy.data.objects["rim"]; cool = np.array(old.data.color)
+    if k: old.data.color = tuple((1 - .45 * k) * cool + .45 * k * np.array([1, .80, .66]))      # and the skin at the roots, which turned gray
+    own("rim", objs if k else [], old.data.size, old.data.energy * (1 - .35 * k), tuple((1 - k) * cool + k * np.array([1, .74, .50])), (.02, -.05, 1.6))
 
 def project(p):
     """Places in the world (n, 3) -> pixels of a full size picture."""

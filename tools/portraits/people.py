@@ -131,7 +131,7 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
     if color == "gold": p.scar = bool(r.random() < .8) if peerless is None else peerless
     def add(**kw):
         for a, v in kw.items(): setattr(p, a, v)
-    cut = lambda: [[(-20, 762), (-26, 747), (-31, 741)], [(12, 677), (16, 664), (15, 651)], [(46, 712), (52, 700), (50, 688)], [(-30, 640), (-22, 632), (-12, 629)], [(9, 706), (0, 709), (-10, 704)], [(30, 768), (38, 760), (43, 750)]][r.integers(6)]
+    cut = lambda: [[(-30, 760), (-34, 750), (-36, 741)], [(12, 677), (16, 664), (15, 651)], [(46, 712), (52, 700), (50, 688)], [(-30, 640), (-22, 632), (-12, 629)], [(9, 706), (0, 709), (-10, 704)], [(30, 768), (38, 760), (43, 750)]][r.integers(6)]
     if color == "red": add(weather=float(r.uniform(.6, 1.1)), flush=1., tired=.6, stubble=float(r.uniform(.3, .9)), dry=.04, lips=""); p.shape.update({"cheek-volume": -.5, "ear-wing": .4}); p.cuts = (cut(),) if r.random() < .5 else ()
     if color == "blue": add(ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, brow=0, lash=.55, pale=1., flush=.35, glow=.025, stubble=0.); p.shape.update({"eye-scale": .3, "head-scale-vert": -.12, "head-scale-depth": -.12, **({"chin-width": .15, "head-scale-horiz": .08} if male else {"cheek-bones": .35, "chin-width": -.15, "chin-bones": -.3, "head-invertedtriangular": .25, "nose-scale-vert": -.15})})
     if color == "obsidian":
@@ -140,7 +140,7 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
     if color == "gray": add(ink=legion, ink_color="#1c2126", ink_alpha=.82, stubble=float(r.uniform(.3, .8)), cuts=(cut(),) if r.random() < .6 else (), weather=.4, dry=.02)
     if color == "green": add(ink=circuits, ink_color="#1f8a4c", ink_glow="#46f08c", glow=.025, studs=tuple((float(r.uniform(58, 74)) * f, 14 + 9. * i, 1.6) for f in (1, -1) for i in range(3)))
     if color == "violet": add(ink=gild, ink_color="#5a2c90", ink_alpha=.8, stubble=0., glow=.03); p.shape.update({"nose-scale-vert": .2, "eye-corner1": .6, "ear-shape-pointed": .5, "neck-scale-vert": .1, "cheek-bones": .5})
-    if color == "pink": add(flawless=True, scar=False, stubble=0., flush=.9, glow=.025, lips="#c4606c", tired=0., brow=.7, brow_wide=.65); p.shape.update({"mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "eye-scale": .3, "cheek-bones": .35, "nose-scale-vert": -.15}); p.skin = light(p.skin, 1.07, .965)
+    if color == "pink": add(flawless=True, scar=False, stubble=0., flush=.9, glow=.025, lips="#c4606c", tired=0., brow=.7, brow_wide=.65); p.shape.update({"mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "eye-scale": .3, "cheek-bones": .35, "nose-scale-vert": -.15}); p.skin = light(p.skin, 1.07, .975)
     if color in ("pink", "violet", "blue", "green"): add(bright=1.35)                    # their eyes are what one sees first
     if color == "white": add(pale=1., flush=.3, lips="", tired=.3)
     if color == "copper": add(flush=.95)
