@@ -240,8 +240,9 @@ public partial class SidePanel : GamePanel
         if (mine)
         {
             // The player knows every reason, even while nobody can say how strong the Rising already is.
-            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels), V.BaseStands, V.Rumor);
-            tip += $"\nEach turn {Hud.Signed(why.Sum(x => x.By) * V.Pace)}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
+            var soon = Hud.Ahead(V, planned).Me; var calm = Hud.Copy(soon); calm.Mood(RedRising.Rules.Color.Red).Loyalty = Hud.Most(V, planned, RedRising.Rules.Color.Red); var why = Grows(soon); string least = Hud.Signed(Grows(calm).Sum(x => x.By) * V.Pace), most = Hud.Signed(why.Sum(x => x.By) * V.Pace);
+            List<(double By, string Why)> Grows(House h) => Balance.RisingGrowth(h, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels), V.BaseStands, V.Rumor);
+            tip += $"\nEach turn {(least == most ? most : $"{least} to {most}")}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
         }
         var bar = Bar(facts, "Rising", kind == Kind.Rebels ? r.Rising ?? 100 : r.Rising, tone, word, tone, $"The Rising\n{tip}{(kind == Kind.Rebels ? "" : $"\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.")}", 30, Balance.CrackdownFrom, Balance.UprisingFrom);
         var spy = new Order(OrderKind.Informants) { Region = region }; string? no = Game.Why(spy);
@@ -253,7 +254,7 @@ public partial class SidePanel : GamePanel
         }
     }
     /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top. The advice at the foot asks before this panel has seen the new turn, so only the orders of the game count, not the ones shown here.</summary>
-    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, Game.Orders).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
+    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Paying(V, Hud.Ahead(V, Game.Orders).Me), land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
     /// <summary>Extra strength of the defenders, as far as the player can know, the same as in Balance.Forecast.</summary>
     double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : Balance.KnownDefense(V, r);
     static Color Heat(double rising) => rising >= Balance.UprisingFrom ? Ui.Bad : rising >= Balance.CrackdownFrom ? Ui.Warn : Ui.Good;
