@@ -112,7 +112,7 @@ FACE = dict(                                                                    
     steward_copper=2, steward_pink=2,
     telemanus_f1=2, telemanus_f3=3, telemanus_f4=1, telemanus_f5=1, telemanus_m1=3, telemanus_m3=4, telemanus_m4=4, telemanus_m6=3,
     violet_1=1, violet_3=2, violet_4=4,
-    white_1=2, white_2=4, white_3=1, white_4=1,
+    white_1=2, white_2=4, white_3=5, white_4=1,
     yellow_1=5, yellow_3=2)
 def person(key, turn=None):
     """turn: number of a try (name~3), None for the face that was chosen."""
