@@ -48,6 +48,7 @@ def lights(key=52, fill=4.0, rim=34, warm=(1, .87, .73), cool=(.66, .78, 1), ski
 
 def catch(objs, power=22):
     """The window in the eyes: a small lamp that only the wet film of the eyes can see, so that every glance has its spark at the same spot."""
+    if not objs: return
     l = area("spark", (FACE[0] - .80, FACE[1] - 1.60, FACE[2] + .46), FACE, .75, power, (1, .95, .88), shape="SQUARE"); l.data.diffuse_factor = 0; c = bpy.data.collections.new("wet"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c; return l
 
 def own(name, objs, size, power, color, look):
@@ -108,7 +109,7 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
         q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]
     if h.person.ink: q = at([0, -.12, 1.66]); k.append((q[0], q[1], 95 * u, 150 * u, .5))
     k.append((np.mean([q[0] for q in k[:2]]), np.mean([q[1] for q in k[:2]]) - 5 * u, 125 * u, 165 * u, .45))      # the whole head a little crisper than the clothes
-    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.0 * u * big, .88 * w * mood) for q, big, w in eyes.sparks(h, head.bend)]
+    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.0 * u * big, .88 * w * mood) for q, big, w in eyes.sparks(h, head.bend) if not h.person.wear.get("helm")]
     f = paint.finish(a, k, strength, seed=h.person.seed, sparks=sp)
     if not keep: os.remove(e)
     if out: cv2.imwrite(f"{out}.webp", cv2.cvtColor(f, cv2.COLOR_RGBA2BGRA), [cv2.IMWRITE_WEBP_QUALITY, 88])

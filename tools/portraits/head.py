@@ -207,6 +207,8 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
         a, mask, rim = skin.scar(m, c, seed=s + i, **(dict(depth=1.0, width=.62) if i == 0 and p.scar else dict(depth=.7, width=.8))); d += a; k = mask[:, None] * .60; col = col * (1 - k) + tone * [1.14, .95, .92] * k; col *= 1 - rim[:, None] * [.08, .15, .14]; rough -= .10 * mask
     P = P + N * (d / 1000)[:, None]; N = finemesh.normals(P, F); h.P, h.N = P, N
     if dress is not None: gone = dress.gone if getattr(dress, "gone", None) is not None else __import__("dress").hidden(dress, P); h.gone = gone; F = F[~gone[F].all(1)]
+    helm = bool(p.wear.get("helm"))
+    if helm: F = F[(P[F, 2] < 1.478).any(1)]                              # nobody's face: under the closed helm is no head, or nose and forehead come through the iron
     o = base.mesh("skin", P, F); h.skin = o; h.objs = [o]; eyes.set_attr(o.data, "col", col); eyes.set_attr(o.data, "rough", rough); eyes.set_attr(o.data, "deep", deep); eyes.set_attr(o.data, "vrest", m.R)
     sheet = None
     if p.ink:
@@ -215,9 +217,12 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     # the eyes look at the painter whatever the head does, plus the glance of the mood
     yaw, chin = math.radians(p.pose[1] + move[0]), math.radians(p.pose[2] + move[1]); gx, gz = math.radians(gaze[0]) - yaw * .92, math.radians(gaze[1]) - chin * .9; look = np.array([math.sin(gx) * math.cos(gz), -math.cos(gx) * math.cos(gz), math.sin(gz)])
     h.look = {}
-    for t in "lr": e = look + np.array([-.012 if t == "l" else .012, 0, 0]); h.look[t] = e / np.linalg.norm(e); h.objs += eyes.eye(co, t, p, e / np.linalg.norm(e), s) + [eyes.tearline(co, t)] + (eyes.lashes(co, t, p, s) if p.lash > .05 else [])
-    for lo, la, size in p.studs: h.objs.append(stud(m, P, N, lo, la, size))
-    h.objs += eyes.brows(m, P, N, p, s); h.move = (p.pose[0], p.pose[1] + move[0], p.pose[2] + move[1], p.pose[3] + move[2]); return h
+    for t in "lr":
+        e = look + np.array([-.012 if t == "l" else .012, 0, 0]); h.look[t] = e / np.linalg.norm(e)
+        if not helm: h.objs += eyes.eye(co, t, p, h.look[t], s) + [eyes.tearline(co, t)] + (eyes.lashes(co, t, p, s) if p.lash > .05 else [])
+    for lo, la, size in () if helm else p.studs: h.objs.append(stud(m, P, N, lo, la, size))
+    if not helm: h.objs += eyes.brows(m, P, N, p, s)
+    h.move = (p.pose[0], p.pose[1] + move[0], p.pose[2] + move[1], p.pose[3] + move[2]); return h
 
 def stud(m, P, N, lo, la, size):
     """A plug of steel set into the bone: a ring and a dark lens."""
