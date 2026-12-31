@@ -7,6 +7,8 @@ public enum Quality { Low, Medium, High }
 public enum Ceremony { Always, First, Never }
 /// <summary>When the replay of a turn stops for a film. New: only for the first scene of its kind in a match, and for the few that nobody should miss.</summary>
 public enum Films { Always, New, Never }
+/// <summary>How the camera gets from one world to another: on its whole way, on a quick one, or at once.</summary>
+public enum Trips { Full, Quick, None }
 
 /// <summary>What the player has chosen for this computer. It lies in a small file next to the saves.</summary>
 public static class Settings
@@ -43,6 +45,21 @@ public static class Settings
     public static bool Flat { get => flat; set { if (value == flat) return; flat = value; Keep("map", "flat", value); } }
     /// <summary>Whether the map stays where the player has turned it while a turn is played back. Otherwise the camera goes to each province in the news.</summary>
     public static bool Steady { get => steady; set { steady = value; Keep("map", "steady", value); } }
+    static float notch = 1; static bool backwards, mirrored, rolls = true; static Trips trips = Trips.Full;
+    /// <summary>How far one notch of the wheel leads: 1 is normal.</summary>
+    public static float Wheel { get => notch; set { notch = Math.Clamp(value, .4f, 2.5f); Keep("mouse", "wheel", (int)MathF.Round(notch * 100)); } }
+    /// <summary>Whether the wheel works the other way round.</summary>
+    public static bool Backwards { get => backwards; set { backwards = value; Keep("mouse", "backwards", value); } }
+    /// <summary>Whether the view turns the other way round when the right button is held.</summary>
+    public static bool Mirrored { get => mirrored; set { mirrored = value; Keep("mouse", "mirrored", value); } }
+    /// <summary>Whether a globe or a map rolls on when it is let go in motion.</summary>
+    public static bool Rolls { get => rolls; set { rolls = value; Keep("mouse", "rolls", value); } }
+    /// <summary>How the camera flies from world to world.</summary>
+    public static Trips Flights { get => trips; set { trips = value; Keep("mouse", "flights", value); } }
+    static void Mouse(ConfigFile file)
+    {
+        if (int.TryParse(file.GetValue("mouse", "wheel", "").AsString(), out int w)) notch = Math.Clamp(w / 100f, .4f, 2.5f); backwards = file.GetValue("mouse", "backwards", "").AsString() == "true"; mirrored = file.GetValue("mouse", "mirrored", "").AsString() == "true"; rolls = file.GetValue("mouse", "rolls", "").AsString() != "false"; if (!Enum.TryParse(file.GetValue("mouse", "flights", "full").AsString(), true, out trips)) trips = Trips.Full;
+    }
     /// <summary>How loud something is, from 0 to 1: everything (Sfx.Master), the music, the effects, or the ambience.</summary>
     public static float Volume(string bus) => volumes.GetValueOrDefault(bus, 1); static readonly Dictionary<string, float> volumes = new() { [Sfx.Master] = .8f, [Sfx.Songs] = .75f, [Sfx.Effects] = .85f, [Sfx.World] = .8f };
     public static void Volume(string bus, float to, bool keep = true) { volumes[bus] = Math.Clamp(to, 0, 1); Loud(bus); if (keep) Keep("sound", bus.ToLowerInvariant(), (int)MathF.Round(volumes[bus] * 100)); }
@@ -53,7 +70,7 @@ public static class Settings
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; foreach (var bus in volumes.Keys.ToList()) { if (int.TryParse(file.GetValue("sound", bus.ToLowerInvariant(), "").AsString(), out int v)) volumes[bus] = Math.Clamp(v / 100f, 0, 1); Loud(bus); } if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; Mouse(file); foreach (var bus in volumes.Keys.ToList()) { if (int.TryParse(file.GetValue("sound", bus.ToLowerInvariant(), "").AsString(), out int v)) volumes[bus] = Math.Clamp(v / 100f, 0, 1); Loud(bus); } if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
     /// <summary>The test driver counts its waits in frames, so there a second always has 60 of them. 0 in the game: as many as the screen shows.</summary>
     public static int Frames4Test;
     static void Apply()
