@@ -80,9 +80,11 @@ void fragment() {
 	vec3 lit = ground * (white * direct * shade * SUNLIGHT + (air_fine * 1.3 + air_dust + 0.012) * day + vec3(0.030, 0.037, 0.058));
 	vec3 h = normalize(sun + look);
 	if (lived > 0.0) {
-		vec4 f = texture(fields, uv); float water = (1.0 - smoothstep(0.49, 0.515, f.g)) * lived;
+		float water = 0.0, lamps = 0.0;
+		// This picture has no smaller copies, because its distances must not be mixed. From far away one pixel holds many of its points, and a single one of them would punch islands as dark pinholes into the light on the sea. So it is the mean of sixteen.
+		vec2 dx = dFdx(uv) * 0.25, dy = dFdy(uv) * 0.25; for (int i = 0; i < 16; i++) { vec4 f = textureLod(fields, uv + dx * (float(i & 3) - 1.5) + dy * (float(i >> 2) - 1.5), 0.0); water += 1.0 - smoothstep(0.49, 0.515, f.g); lamps += f.a * f.a; } water *= lived / 16.0; lamps *= lived / 16.0;
 		lit += white * water * (pow(max(dot(up, h), 0.0), 90.0) * 0.55 + pow(max(dot(up, h), 0.0), 14.0) * 0.05) * SUNLIGHT;
-		lit += vec3(1.0, 0.62, 0.28) * f.a * f.a * lived * ((1.0 - smoothstep(-0.10, 0.16, facing)) * 5.0 + lamp_day);
+		lit += vec3(1.0, 0.62, 0.28) * lamps * ((1.0 - smoothstep(-0.10, 0.16, facing)) * 5.0 + lamp_day);
 	}
 	if (ice > 0.0) lit += white * ice * pow(max(dot(n, h), 0.0), 26.0) * direct * smoothstep(0.35, 0.7, luma(ground)) * 1.4;
 	float level = max(dot(up, look), 0.0);

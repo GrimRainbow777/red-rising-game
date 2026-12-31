@@ -26,7 +26,7 @@ def write_kit(table):
         for r in rows:
             if not r["name"].endswith(("_far", "_mid")):
                 out.append(f"| {r['name']} | {' x '.join(f'{v:g}' for v in r['size'])} | {r['tris']} | {far.get(r['name'], '')} | {', '.join(r['mats'])} | {'yes' if r['owner'] else ''} |\n")
-    open(os.path.join(OUT, "KIT.md"), "w").write("".join(out))
+    open(os.path.join(OUT, "KIT.md"), "w", encoding="utf-8", newline="\n").write("".join(out))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,14 @@ public partial class CityStage : Control
     SubViewport view = null!; TextureRect screen = null!; ColorRect clouds = null!; CityHud hud = null!; readonly ShaderMaterial mist = new(); CityScene? city; CityCamera? cam; Task? work; IEnumerator<string>? steps; PlayerView seen = null!;
     float cover, rush, clock, arrive = -1; bool leaving, raised; public static bool Fast4Test, Still4Test; public bool Ready4Test => arrive >= 1; public string State4Test => city?.Field == null ? "no city" : $"{city.Times4Test}{city.Field.Shown} models, {city.Field.Triangles} triangles of models, {city.Life.Shown} movers, {city.Life.Triangles} of theirs";
 
+    /// <summary>What the graphics card has to do for one picture of the city.</summary>
+    public async Task<string> Cost4Test()
+    {
+        var id = view.GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(id, true); var all = new List<double>(); for (int i = 0; i < 40; i++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (i > 9) all.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(id)); } RenderingServer.ViewportSetMeasureRenderTime(id, false);
+        int Of(RenderingServer.ViewportRenderInfoType t, RenderingServer.ViewportRenderInfo i) => RenderingServer.ViewportGetRenderInfo(id, t, i); const RenderingServer.ViewportRenderInfo tris = RenderingServer.ViewportRenderInfo.PrimitivesInFrame, calls = RenderingServer.ViewportRenderInfo.DrawCallsInFrame;
+        return $"{Of(RenderingServer.ViewportRenderInfoType.Visible, tris)} triangles in {Of(RenderingServer.ViewportRenderInfoType.Visible, calls)} calls, {Of(RenderingServer.ViewportRenderInfoType.Shadow, tris)} for shadows, middle {all.Order().ElementAt(all.Count / 2):0.00} ms on the card";
+    }
+
     public override void _Ready()
     {
         view = this.Add(new SubViewport { OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, HandleInputLocally = false }); screen = this.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture() }.Quiet()).Fill();
@@ -39,7 +47,7 @@ public partial class CityStage : Control
     {
         Close(); Region = region; seen = v; leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
-        var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; work = Behind.Run(() => made.Prepare(region, low));
+        var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; Warm(); warm?.Dive(true); work = Behind.Run(() => made.Prepare(region, low));
     }
     /// <summary>Behind something that covers the whole screen the city is not drawn, but it stays where it is.</summary>
     public void Cover(bool on) { covered = on; if (!open) return; Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
@@ -57,9 +65,9 @@ public partial class CityStage : Control
     /// <summary>Closes at once, for the end of a turn or of the screen.</summary>
     public void Close()
     {
-        if (Region < 0) return; Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; var old = city; city = null; cam = null; grip = Grip.None; hud.Set(null, seen, -1);
+        if (Region < 0) return; Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; warm?.Dive(false); var old = city; city = null; cam = null; grip = Grip.None; hud.Set(null, seen, -1);
         // The other thread may still be drawing up the plan. It is never left with half a city.
-        if (work is { IsCompleted: false }) Behind.After(work, () => old?.CallDeferred(GodotObject.MethodName.Free)); else old?.QueueFree(); work = null;
+        if (work is { IsCompleted: false }) Behind.After(work, () => old?.CallDeferred(GodotObject.MethodName.Free)); else if (old?.IsInsideTree() == false) old.Free(); else old?.QueueFree(); work = null;
     }
     public override void _ExitTree() { Settings.Changed -= Smooth; Close(); }
     /// <summary>Lets go of the kit when the game ends. It stays from one match to the next: whoever reads it again while the engine still puts the old one away gets models that are half gone.</summary>
@@ -67,8 +75,8 @@ public partial class CityStage : Control
 
     public override void _Process(double delta)
     {
-        float dt = Math.Min((float)delta, .1f); if (Region < 0) { if (early == null && (quiet += dt) > 4) early = Behind.Run(CityParts.Load); return; } if (!Still4Test) clock += dt; rush += dt * (leaving ? -.35f : .22f + .5f * cover);
-        if (work is { IsCompleted: true } && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
+        float dt = Math.Min((float)delta, .1f); if (Region < 0) { if (quiet <= 4 && (quiet += dt) > 4) { early ??= Behind.Run(CityParts.Load); if (!CityWarm.Simple) Warm(); } return; } if (!Still4Test) clock += dt; rush += dt * (leaving ? -.35f : .22f + .5f * cover);
+        if (work is { IsCompleted: true } && (!CityWarm.Simple || warm is not { Done: false }) && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
         if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying) Steer(dt); Through(dt); cam.Follow(dt, calm > 0 ? 2.4f : 7); } city!.Show(cam, dt, clock); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
@@ -77,6 +85,7 @@ public partial class CityStage : Control
     }
     /// <summary>The models of the kit are read while the player looks at the map, so that the first city does not take longer than the others.</summary>
     static Task? early; float quiet;
+    CityWarm? warm; void Warm() { Smooth(); warm ??= CityWarm.First(view, Settings.LowGraphics); }
     static (int Region, Task<CityPlan>? Work) drawn;
     /// <summary>The plan of a city for the films, drawn in the background. Null until it is ready.</summary>
     public static CityPlan? Drawn(int region)
