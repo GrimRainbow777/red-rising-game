@@ -92,7 +92,13 @@ public partial class SidePanel
         var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim, V.Links(region).Count() > 4 ? 30 : 32)).Grow().Row;
         bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24, other)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("lane", 16));
         End(row, r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", Men, Ui.Text, 18); End(row, word, Luck, odds is double z ? Tone(z) : Ui.Dim, number ? 23 : 16); if (open) RichTip.Etch(row);
-        line.Add(Visit(other));
+        line.Add(Visit(other)); if (open) See(line);
+    }
+    /// <summary>The order at the foot makes a long list shorter. The road that it is about must not go out of sight below it, because the order does not name it.</summary>
+    async void See(Control road)
+    {
+        for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (!IsInstanceValid(road) || !road.IsInsideTree() || !sill.Visible) return;
+        const int dark = 24; float top = road.GlobalPosition.Y - body.GlobalPosition.Y, at = scroll.ScrollVertical, to = Math.Min(top, Math.Max(at, top + road.Size.Y + dark - scroll.Size.Y)); if (Math.Abs(to - at) > 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
     /// <summary>A name for a narrow column. A long one is set in the condensed letters, so that nothing of it is cut off.</summary>
     static Label Fitted(string text, int size, float room)

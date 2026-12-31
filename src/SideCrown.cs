@@ -66,11 +66,11 @@ public partial class SidePanel
     {
         if (V.Over) return; int city = V.Me.TriumphAt; bool open = city >= 0 && Game.Orders.All(o => o.Kind != OrderKind.Triumph); var guard = Balance.GuardOf(V) is { Season: true, Heir: >= 0 } g && (g.Master == V.Seat || g.Heir == V.Seat) ? g : (Guard?)null; if (!open && guard == null) return;
         var col = Group("What people talk about");
-        if (open) Line("triumph", Ui.Warn, $"Your Triumph in {Place(city)}", V.Me.TriumphUntil == V.Turn ? "last turn" : $"until turn {V.Me.TriumphUntil}", city, $"A Triumph {Lore.Where(city)}\nYou took this capital in battle, and may ride through it as its victor. Click to go there.");
+        if (open) Line("triumph", Ui.Warn, $"Triumph {Lore.Where(city)}", V.Me.TriumphUntil == V.Turn ? "last turn" : $"until turn {V.Me.TriumphUntil}", city, $"A Triumph {Lore.Where(city)}\nYou took this capital in battle, and may ride through it as its victor. Click to go there.");
         if (guard is { } x) Line("praetorian", x.Master == V.Seat ? Ui.Bad : Ui.Good, x.Master == V.Seat ? "Praetorians may leave you" : "Praetorians look to you", $"{x.Chance * 100:0}%", Lore.Citadel, GuardText.Tip(V, x, Game));
         void Line(string icon, Color tone, string text, string word, int to, string tip)
         {
-            var row = col.Add(new RowButton(() => Game.Select(to, true), tip, height: 34)).Flush().Row; row.Add(Prospect.Print(to)); row.Add(Kit.Icon(icon, 20, tone)); row.Add(Kit.Label(text, 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
+            var row = col.Add(new RowButton(() => Game.Select(to, true), tip, height: 34)).Flush().Row; row.Add(Prospect.Print(to)); row.Add(Kit.Icon(icon, 20, tone)); row.Add(Fitted(text, 15, word.Length > 5 ? 156 : 200)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
         }
     }
 }
