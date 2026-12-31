@@ -136,7 +136,7 @@ def build(name):
     part = lambda q, kind, w: np.frombuffer(raw[q[0]:q[0] + q[1] * w * 4].tobytes(), kind).reshape(-1, w) if w > 1 else np.frombuffer(raw[q[0]:q[0] + q[1] * 4].tobytes(), kind)
     kit.light(night=night, awake=own.get("awake", .42), lamp=hx(l["Lamp"]), owner=hx(g["owner"]), cloth=own.get("cloth", "7d1d20"), charge="d8a83c", dirt=.8, wet=g["wet"], power=own.get("lamps", .42)); quiet(kit.wall()); plan = picture(where / "plan.png"); half = d["half"]
     # The camera, as the game held it.
-    cam = d["camera"]; eye = B(cam["from"]); way = B(cam["way"]).normalized(); up = B(cam["up"]).normalized(); c = bpy.data.cameras.new("c"); high = math.radians(cam["wide"]); c.sensor_width = 36; c.lens = 18 / (math.tan(high / 2) * 16 / 9); c.clip_start = .3; c.clip_end = 90000; o = bpy.data.objects.new("c", c); S.collection.objects.link(o); right = way.cross(up).normalized(); o.matrix_world = Matrix.Translation(eye) @ Matrix((right, up, -way)).transposed().to_4x4(); S.camera = o; tx, ty = math.tan(high / 2) * 16 / 9, math.tan(high / 2)
+    cam = d["camera"] | own.get("camera", {}); eye = B(cam["from"]); way = (B(cam["to"]) - eye if "to" in cam else B(cam["way"])).normalized(); up = B(cam["up"]).normalized() if "to" not in cam else way.cross(Vector((0, 0, 1))).cross(way).normalized(); c = bpy.data.cameras.new("c"); high = math.radians(cam["wide"]); c.sensor_width = 36; c.lens = 18 / (math.tan(high / 2) * 16 / 9); c.clip_start = .3; c.clip_end = 90000; o = bpy.data.objects.new("c", c); S.collection.objects.link(o); right = way.cross(up).normalized(); o.matrix_world = Matrix.Translation(eye) @ Matrix((right, up, -way)).transposed().to_4x4(); S.camera = o; tx, ty = math.tan(high / 2) * 16 / 9, math.tan(high / 2)
     def seen(p, r=0): v = p - eye; z = v.dot(way); k = r * 1.5 + 4; return z > -k and abs(v.dot(right)) < z * tx + k * 1.6 and abs(v.dot(up)) < z * ty + k * 1.6
     # What belongs to this city alone.
     looks = {}; models = {}
@@ -234,6 +234,15 @@ def needles(eye, way, right, night):
         d = (i * .754877) % 1; e = (i * .569840) % 1; high = d > .80; what = (tall if high else low)[int(e * (len(tall) if high else len(low)))]; size = (.42 + .5 * e) if high else (.38 + .42 * d); turn = up.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(a * 3, 4, "Z")
         o = bpy.data.objects.new(what, kit.model(what)); S.collection.objects.link(o); o.matrix_world = Matrix.Translation(p - up * 2) @ turn @ Matrix.Scale(size, 4); q = .62 + .36 * e; o.color = (q, q * .97, q * .93, .1 + .8 * d); kit.fires(o); count += 1
     print(count, "more on the moon")
+def forge(eye, way, right, night):
+    """The light of the furnaces lies on the lake: over each river of fire hangs glowing steam."""
+    for k, o in enumerate([o for o in S.objects if o.name.split(".")[0] == "furnace"]):
+        m = o.matrix_world; a, b = m @ Vector((-10, -52, 0)), m @ Vector((-10, -84, 0)); kit.point(a.x, a.y, 14, "ff5a1e", 3e4, 4); kit.point(b.x, b.y, 10, "ff5a1e", 2.6e5, 5); kit.smoke(b.x, b.y, .4, 50, 74, .045, "c08070", k + 2, (.3, 0), 1.3, ("ff4a14", .55), plume=.5)
+def lotus(eye, way, right, night):
+    """From so near one sees that the arch under the bridge ends before the tower of the opera: here it goes on to the wall."""
+    import events; operas = [o.matrix_world.translation for o in S.objects if o.name.split(".")[0] == "sky_opera"]
+    for o in [o for o in S.objects if o.name.split(".")[0] == "skyway"]:
+        m = o.matrix_world; e = min((-1, 1), key=lambda e: min((m @ Vector((e * 100, 0, 0)) - q).length for q in operas)); events.lathe_between(m @ Vector((e * 99, 0, -23.7)), m @ Vector((e * 134, 0, -38)), 1.6 * m.median_scale, __main__.steel, None, 8)
 def launch(eye, way, right, night):
     """The clouds under a ship that has just left its pad, lit by its own fire."""
     import random; d = random.Random(2); x, y = 296.6, 343.9

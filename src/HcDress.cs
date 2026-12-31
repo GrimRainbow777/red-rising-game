@@ -87,7 +87,7 @@ public partial class HcDress : Control
     static Vector2? Subject(string footage) => footage switch
     {
         "massacre" or "gallows" => null, "mutiny" => new(.53f, .49f), "pirate" => new(.50f, .30f), "bribe" => new(.41f, .27f), "boarding" => new(.45f, .48f), "relief" => new(.56f, .58f), "plague" => new(.35f, .60f), "guest" => new(.53f, .47f), "ice" => new(.54f, .42f), "strike_1" => new(.55f, .48f), "strike_2" => new(.47f, .39f),
-        "uprising_1" => new(.62f, .35f), "uprising_2" => new(.50f, .38f), "raid" => new(.72f, .47f), "rain_2" => new(.72f, .42f), "docks_1" => new(.84f, .47f), "refuge" => new(.53f, .65f), "mine_1" => new(.40f, .50f), "mine_2" => new(.53f, .65f), "base" => new(.51f, .46f), "duel_1" or "duel_2" => new(.54f, .33f), "kneel" => new(.46f, .52f), "ceremony" => new(.49f, .60f), _ => new(.5f, .42f),
+        "uprising_1" => new(.62f, .35f), "uprising_2" => new(.50f, .38f), "raid" => new(.72f, .47f), "battle_1" => new(.47f, .47f), "rain_2" => new(.72f, .42f), "docks_1" => new(.84f, .47f), "refuge" => new(.53f, .65f), "mine_1" => new(.565f, .485f), "mine_2" => new(.53f, .65f), "base" => new(.51f, .46f), "duel_1" or "duel_2" => new(.54f, .33f), "kneel" => new(.46f, .52f), "ceremony" => new(.49f, .60f), _ => new(.5f, .42f),
     };
 
     /// <summary>The score: a duel round by round, or, when nobody fought, the best blades of the season as everybody knows them.</summary>
