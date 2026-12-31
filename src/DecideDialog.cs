@@ -255,7 +255,8 @@ public static partial class DecideDialog
         public AnswerRow() { }
         public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press, string plan, bool mercy, float wide, int air)
         {
-            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan, mercy); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
+            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan, mercy); Disabled = no;
+            if (g.Ended(new(OrderKind.Answer) { Decision = d.Id, Choice = n }).Count is > 0 and var off) hint += off == 1 ? " Your order against them is taken back." : $" Your {off} orders against them are taken back."; Pressed += press; var lines = new List<string> { o.Label };
             foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {Hud.Points(m.Loyalty)} loyalty and {Hud.Points(m.Fear)} fear now."); }
             if (Events.IsDuel(d.Key) && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);

@@ -62,7 +62,7 @@ public partial class SidePanel
     public List<(int Id, double Odds)> Reach()
     {
         bool act = !V.Over && Checker.Left(V, Game.Orders).Command > 0;
-        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id))
+        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id) && Checker.Signing(V, Game.Orders, new(OrderKind.March) { Region = r.Id }) == null)
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>

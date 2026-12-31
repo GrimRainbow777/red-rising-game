@@ -124,8 +124,8 @@ public partial class MapStage
     void MarkTargets()
     {
         Array.Clear(targets); if (View == null || showcase || !View.IsMine(Selected)) { fresh = true; return; }
-        // Asking for a single legion, with nothing else ordered but wars, tells whether the way itself is open.
-        var wars = Orders.Where(o => o.Kind == OrderKind.DeclareWar).ToList(); foreach (int j in View.Links(Selected)) if (Checker.Problem(View, wars, new Order(OrderKind.March) { From = Selected, Region = j, Amount = 1 }) == null) targets[j] = View.IsMine(j) ? 1 : 2;
+        // Asking for a single legion, with nothing else ordered but war and peace, tells whether the way itself is open.
+        var wars = Orders.Where(o => o.Kind is OrderKind.DeclareWar or OrderKind.Answer or OrderKind.PressClaim).ToList(); foreach (int j in View.Links(Selected)) if (new Order(OrderKind.March) { From = Selected, Region = j, Amount = 1 } is var o && Checker.Problem(View, wars, o) == null && Checker.Signing(View, wars, o) == null) targets[j] = View.IsMine(j) ? 1 : 2;
         fresh = true;
     }
     void ShowOwners(ShaderMaterial skin, float dt)

@@ -176,8 +176,11 @@ public partial class GameScreen : Control
         // No other panel cares which province is chosen, and a click must not cost more than it has to.
         ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
-    public string? Why(Order o) => Checker.Problem(V, Orders, o);
-    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
+    public string? Why(Order o) => Checker.Problem(V, Orders, o) ?? Checker.Signing(V, Orders, o);
+    /// <summary>Gives an order. Whoever accepts a truce takes back what was planned against that House, because those legions would only turn around on the way.</summary>
+    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); Refresh(); }
+    /// <summary>The planned orders that this one brings to nothing.</summary>
+    public List<Order> Ended(Order o) { List<Order> all = [.. Orders, o]; return o.Kind == OrderKind.Answer ? Orders.FindAll(x => Checker.Signing(V, all, x) != null) : []; }
     public void Cancel(Order o)
     {
         // Taking one order back can make a later one impossible, so check the rest again.

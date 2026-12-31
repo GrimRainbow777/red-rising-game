@@ -98,6 +98,10 @@ public static partial class Checker
     /// <summary>Whether this turn's answers already make peace with a House. Then nothing else has to be offered to it.</summary>
     static bool Pledged(PlayerView v, IReadOnlyList<Order> queued, int house) => queued.Any(q => q is { Kind: OrderKind.Answer, Choice: 0 } && v.Me.Decisions.Any(d => d.Id == q.Decision && d.FromHouse == house && d.Key is "truce" or "guest"));
     const string Agreed = "You are about to sign a truce.";
+    /// <summary>Why an order against a House comes to nothing although the rules accept it: this turn's answer makes peace with that House before anybody marches or flies. A claim lets no truce begin, so then the order stands.</summary>
+    public static string? Signing(PlayerView v, IReadOnlyList<Order> queued, Order o) =>
+        (o.Kind switch { OrderKind.March or OrderKind.IronRain => o.Region >= 0 && o.Region < v.Regions.Count ? v.Regions[o.Region].Owner : -1, OrderKind.Fleet or OrderKind.Duel or OrderKind.OfferTruce => o.House, _ => -1 }) is >= 0 and var foe
+        && v.Rival(foe) is { Claiming: false } && !v.Me.Claiming && queued.All(q => q.Kind != OrderKind.PressClaim) && Pledged(v, queued, foe) ? Agreed : null;
     static string? Grudge(PlayerView v, RivalView r) => r.Remembers ? "You broke your word to House Raa. It does not forget." : v.Me.Id == HouseId.Raa && v.Me.Broken.Contains(r.Seat) ? "They broke their word to you, and House Raa does not forget." : null;
 
     /// <summary>The orders of the hidden city, the mines, the guests and the ice.</summary>
