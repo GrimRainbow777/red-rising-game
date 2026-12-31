@@ -46,7 +46,7 @@ public partial class HudTop : GamePanel
     /// <summary>One resource: icon, amount, the change that the next turn brings, and its name. Every one has its place, so nothing moves when a number grows.</summary>
     Tile Show(int place, string key, string icon, string caption, string number, double? change, Func<Control> ledger, bool alarm = false, Action? press = null)
     {
-        var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
+        var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.Explains(Game);
         var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "warning" : icon, 25, alarm ? Ui.Bad : Ui.Text)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
         var big = top.Add(Hud.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Hud.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Hud.Label(caption, 14, Ui.Dim, Ui.Cond));
         if (press != null) { if (!Hud.Tight) foot.Add(Hud.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
@@ -70,7 +70,7 @@ public partial class HudTop : GamePanel
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), change = next.Helium + bought + then.Helium, full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), change, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos"), (then.Helium, "from your answers")],
-            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
+            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : Trade);
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
@@ -87,6 +87,7 @@ public partial class HudTop : GamePanel
     }
 
     bool buying;
+    public void Trade() => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale);
     /// <summary>The market for helium-3.</summary>
     void Sale(VBoxContainer col)
     {
@@ -101,7 +102,7 @@ public partial class HudTop : GamePanel
         var left = Checker.Left(Game.V, Game.Orders); int most = Math.Clamp((int)(buying ? left.Credits / rate : left.Helium), 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
         var pick = col.Add(new Amount(amount, most)); RichButton go = null!; Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
         go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); pick.Changed += x => { amount = x; Show(); }; Show();
-        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} credits";
+        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} {(amount * rate == 1 ? "credit" : "credits")}";
     }
 
     // ------------------------------------------------------------ the match and its windows

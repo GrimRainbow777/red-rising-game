@@ -79,7 +79,7 @@ public static partial class Broadcast
         if (v.Over) yield break; string Name(HouseId id) => Lore.Of(id).Name;
         foreach (var r in v.Rivals.Where(r => r is { Alive: true, Claiming: true })) yield return $"House {Name(r.Id)} is {Turns(r.ClaimHold - Math.Max(0, r.ClaimTurns))} away from {Seat(v)}"; if (v.Me.Claiming) yield return $"House {Name(v.Me.Id)} is {Turns(v.ClaimHold - Math.Max(0, v.Me.ClaimTurns))} away from {Seat(v)}";
         var fame = v.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing)).Append((v.Me.Id, v.Me.Alive ? v.Me.Standing : -1)).Where(x => x.Item2 >= 0).OrderByDescending(x => x.Item2).Take(3); yield return "Standing in the Senate: " + string.Join(", ", fame.Select(x => $"{Name(x.Item1)} {(int)x.Item2}"));
-        var land = v.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Regions)).Append((v.Me.Id, v.Mine.Count())).MaxBy(x => x.Item2); yield return $"Most provinces: House {Name(land.Item1)} with {land.Item2}";
+        var land = v.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Regions)).Append((v.Me.Id, v.Mine.Count())).OrderByDescending(x => x.Item2).ToList(); if (land.Count < 2 || land[0].Item2 > land[1].Item2) yield return $"Most provinces: House {Name(land[0].Item1)} with {land[0].Item2}";
         if (v.DockRule != DockRule.Open) yield return v.DockRule == DockRule.Toll ? "Phobos: a toll is due before you land" : "Phobos: no landing without a permit"; if (v.RisingPublic && v.RebelRegions > 0) yield return v.RebelRegions == 1 ? "Closed for repairs: 1 province" : $"Closed for repairs: {v.RebelRegions} provinces";
         if (v.Turns - v.Turn is >= 0 and < 6 and var left) yield return $"The Senate decides in {Turns(left + 1)}";
         static string Seat(PlayerView v) => v.Prize;

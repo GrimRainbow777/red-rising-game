@@ -81,10 +81,12 @@ public partial class HcLive : Control
     }
     /// <summary>Words that a headline cannot end on.</summary>
     static readonly string[] Dangling = ["House", "the", "a", "an", "of", "on", "in", "at", "to", "from", "for", "and", "with", "by", "about", "over", "against", "his", "her", "their", "its"];
+    /// <summary>How a battle of the player ended. The channels speak of it in their own way, and the numbers alone do not say who won.</summary>
+    static string Outcome(PlayerView v, Happening h) { if (h.Kind is not (HappeningKind.Battle or HappeningKind.IronRain)) return ""; string at = Lore.Regions[h.Region].Name; return h.Attacker == v.Seat ? h.Success ? $"{at} is yours. " : $"{at} was not taken. " : h.Success ? $"{at} is lost. " : $"{at} holds. "; }
     /// <summary>What the Politico adds to a story: the numbers that nobody else gets, or else the plain fact without the varnish. When nothing else speaks, all of it.</summary>
-    static string Truth(Happening h, Story s, bool alone)
+    static string Truth(PlayerView v, Happening h, Story s, bool alone)
     {
-        string own = s.Facts.Replace(h.Text, "").Trim(), text = alone ? h.Text + (own == "" ? "" : " " + own) : own != "" ? own : h.Text; int most = alone ? 330 : 190; if (text.Length <= most) return text;
+        string own = s.Facts.Replace(h.Text, "").Trim(), text = alone ? h.Text + (own == "" ? "" : " " + own) : own != "" ? Outcome(v, h) + own : h.Text; int most = alone ? 330 : 190; if (text.Length <= most) return text;
         // Whole sentences only.
         int end = -1; for (int i = 0; (i = text.IndexOf(". ", i, StringComparison.Ordinal)) >= 0 && i < most; i++) end = i; return end > 0 ? text[..(end + 1)] : text;
     }
@@ -96,7 +98,7 @@ public partial class HcLive : Control
     /// <summary>How long somebody needs to take in this story, in seconds.</summary>
     public static float Reading(PlayerView v, Happening h)
     {
-        var s = Find(v, h); bool alone = h.Only >= 0 || Broadcast.SignalOf(v) == Signal.Black; string truth = alone || s.Yours ? Truth(h, s, alone) : ""; int n = truth.Length + (alone ? 0 : s.Headline.Length + Short(s.Lead).Length); return Math.Clamp(1.0f + n * .0135f, 1.7f, s.Yours || alone ? 4.4f : 2.7f) + (Steals(h) && Broadcast.SignalOf(v) == Signal.Stolen ? Breaking : 0);
+        var s = Find(v, h); bool alone = h.Only >= 0 || Broadcast.SignalOf(v) == Signal.Black; string truth = alone || s.Yours ? Truth(v, h, s, alone) : ""; int n = truth.Length + (alone ? 0 : s.Headline.Length + Short(s.Lead).Length); return Math.Clamp(1.0f + n * .0135f, 1.7f, s.Yours || alone ? 4.4f : 2.7f) + (Steals(h) && Broadcast.SignalOf(v) == Signal.Stolen ? Breaking : 0);
     }
 
     // ------------------------------------------------------------ the run
@@ -116,7 +118,7 @@ public partial class HcLive : Control
     void Speak()
     {
         if (now is not { } n) return; var (h, s) = n; bool alone = wanted == Form.Own; age = 0;
-        if (alone) { Quiet(); note.Say(v!, Truth(h, s, true), true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (s.Yours) note.Say(v!, Truth(h, s, false), false, "What your Politico knows", Math.Max(0, cut - .34f)); else note.Leave(); } Lay();
+        if (alone) { Quiet(); note.Say(v!, Truth(v!, h, s, true), true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (s.Yours) note.Say(v!, Truth(v!, h, s, false), false, "What your Politico knows", Math.Max(0, cut - .34f)); else note.Leave(); } Lay();
     }
     public override void _Process(double delta)
     {

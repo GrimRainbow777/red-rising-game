@@ -21,7 +21,7 @@ public static partial class HelpDialog
         var v = g.V; var me = Lore.Of(v.Me.Id); int home = v.Mine.First().Id; bool wide = v.Regions.Count > Lore.Citadel;
         Step[] steps =
         [
-            new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
+            new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead, and Agea, the capital, has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
                 () => Kit.Badge(v.Me.Id, 150), $"place_{home}", "place", Channel.Society, c =>
                 {
                     var r = c.Add(Tiles()); Tile(r, "good", "Your strength", me.Strength, Ui.Good); Tile(r, "bad", "Your burden", me.Problem, Ui.Warn); Tile(r, "land", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
@@ -29,9 +29,9 @@ public static partial class HelpDialog
             new("What you want", GameScreen.Upper(v.Prize), $"Meet these four conditions, then claim it in front of everyone and hold on for {v.ClaimHold} turns. If nobody has won by the end of turn {v.Turns}, the strongest House takes the prize.", () => Sign("claim"), $"place_{v.Throne}", "place", Channel.Society, c => Conditions(c, v)),
             new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Sign("command"), "legions_1", "legions", Channel.Society, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "land", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color in the pyramid", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "The map and the HC show what happened. The match saves itself.");
+                    var r = c.Add(Tiles()); Tile(r, "land", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color in the pyramid", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "The map and the news on the HC show what happened. The match saves itself.");
                 }),
-            new("Your people", "Fear and loyalty", "A Color works for you while it is loyal, afraid, or enough of both. Fear is quick and costs no credits, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), "mine_1", "mine", Channel.Society, c =>
+            new("Your people", "Fear and loyalty", "Everyone is born into a Color, and every Color has its work. It obeys while it is loyal, afraid, or enough of both. Fear is quick, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), "mine_1", "mine", Channel.Society, c =>
                 {
                     var r = c.Add(Tiles()); People(r, v, Caste.Red); People(r, v, Caste.Gold);
                 }),
@@ -261,7 +261,7 @@ public static partial class HelpDialog
         Fact(f, "screens_bend", "Bend this turn's story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
         Fact(f, "screens_black", "Black out the screens", $"Every screen in your lands goes dark. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you.", Rebel);
     }
-    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their lowColors to turn on their masters, which works best where they are miserable, and always offends your Golds.";
+    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask the Reds and Blues on board to turn on their masters, which works best where they are miserable, and always offends your Golds.";
     static void War(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "Every attack shows the chance to win before you order it. What it does not show is what the war will cost at home.");
@@ -281,7 +281,7 @@ public static partial class HelpDialog
         Fact(f, "guest", "Guests", $"One of your circle can live with a rival as a pledge. Such a truce holds for {Balance.GuestTruce(v.Turns, HouseId.Bellona)} turns, and breaking it costs far more. Your guest's office stands empty, and a guest may slip away.");
         if (v.Me.Id == HouseId.Raa || v.Rivals.Any(r => r.Id == HouseId.Raa)) Fact(f, "standing", "The manners of House Raa", $"The dragons of the Rim waste nothing. Triumphs and galas bring them no standing, and their legions cost {Percent(1 - Balance.Thrift(HouseId.Raa))} less pay. A guest is sacred to them. If they break their own word, it costs them {Balance.BreakShame(HouseId.Raa, false):0} standing instead of {Balance.BreakShame(HouseId.Bellona, false):0}. Whoever breaks a truce with them never gets another one.", Ui.Ink(HouseId.Raa));
         Fact(f, "warband", "Obsidians", $"Whoever holds the Southern Ice can raise up to {Balance.MostBands} war bands there. Each makes all troops of the House {Percent(Balance.BandStrength)} stronger, for as long as the clans believe that Golds are gods.");
-        if (!v.TruthTold) Fact(f, "truth", "The truth on the ice", $"Their own master can take off the helmet. The bands then follow by choice and fight better, but the Golds of that House lose {Balance.TruthOwnGold:0} loyalty. A stranger needs informants there{(v.IsMine(Lore.SouthernIce) ? "" : " and " + Money(v, new Order(OrderKind.Truth) { Region = Lore.SouthernIce }))}. If the clans believe it, they leave their master. They follow whoever told them if that House has at least {Balance.TruthTrust:0} Red loyalty, and otherwise they join the Rising.");
+        if (!v.TruthTold) Fact(f, "truth", "The truth on the ice", $"Their own master can take off the helmet and show them a human face. The bands then follow by choice and fight better, but the Golds of that House lose {Balance.TruthOwnGold:0} loyalty. A stranger needs informants there{(v.IsMine(Lore.SouthernIce) ? "" : " and " + Money(v, new Order(OrderKind.Truth) { Region = Lore.SouthernIce }))}. If the clans believe it, they leave their master. They follow whoever told them if that House has at least {Balance.TruthTrust:0} Red loyalty, and otherwise they join the Rising.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
     {

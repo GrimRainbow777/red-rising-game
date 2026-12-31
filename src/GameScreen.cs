@@ -135,7 +135,8 @@ public partial class GameScreen : Control
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
-        Replay(V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
+        // The last turn of a match that went on without the player is not theirs to watch.
+        Replay(V.Over && !V.Me.Alive ? [] : V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
     }
     /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
     public void Replay(IReadOnlyList<Happening> what, Action then)
@@ -156,6 +157,8 @@ public partial class GameScreen : Control
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
         var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
+        // Whoever has lost everything first sees how, and only then how it ended without them.
+        if (Match.Fall is { } fall) { CloseModal(); (V, Selected) = (fall, -1); Orders.Clear(); Map.View = V; ShowMap(); Replay(V.Happenings, () => Dialogs.Fallen(this, Seat, () => BeginTurn(Best(now, humans)))); return; }
         if (now.Over) { BeginTurn(Best(now, humans)); return; }
         // Someone who falls hears of it, and never gets to see the screen of the next player.
         var fallen = new Queue<int>(before.Except(humans)); Next();

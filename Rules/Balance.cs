@@ -500,7 +500,7 @@ public static partial class Checker
         int n = v.Mine.Count();
         if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
         if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";
-        if (v.Me.Mood(Color.Gold).Obedience != Obedience.Willing) return "Your Golds are not behind you.";
+        if (v.Me.Mood(Color.Gold).Obedience != Obedience.Willing) return "Your Golds are not willing.";
         return null;
     }
 }

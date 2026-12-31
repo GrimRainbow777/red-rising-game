@@ -31,12 +31,13 @@ public partial class HudCast : GamePanel
     /// <summary>The headline of the story, whole and at once: one line or two of about the same length, on the lower third of the little box.</summary>
     void Words(Control on)
     {
-        float h = high; on.DrawRect(new(0, Tall + Low - h, Wide, h), Ui.Onyx); on.DrawRect(new(1, Tall + Low - h, Wide - 2, 1), Ui.Line); for (int i = 0; i < lines.Count; i++) on.DrawString(Ui.CondSemi, new(0, Tall + Low - h + 15.5f + i * Line), lines[i], HorizontalAlignment.Center, Wide, size, Ui.Text);
+        // While the plate still grows, the second line waits. It would hang out of it.
+        float h = high; on.DrawRect(new(0, Tall + Low - h, Wide, h), Ui.Onyx); on.DrawRect(new(1, Tall + Low - h, Wide - 2, 1), Ui.Line); for (int i = 0; i < lines.Count && h > 18 + i * Line; i++) on.DrawString(Ui.CondSemi, new(0, Tall + Low - h + 15.5f + i * Line), lines[i], HorizontalAlignment.Center, Wide, size, Ui.Text);
     }
     const float Line = 14.5f; List<string> lines = []; int size = 14; float high = Low;
 
-    /// <summary>After a replay, for a moment: how many stories it has left out.</summary>
-    void News(Control on) { on.DrawRect(new(default, on.Size), Ui.Silver); string s = fresh == 1 ? "1 more story" : $"{fresh} more stories"; on.DrawString(Ui.Semi, new(0, 14.5f), s, HorizontalAlignment.Center, on.Size.X, 13, Ui.Onyx); }
+    /// <summary>After a replay, for a moment: how many stories it has left out. The plate hides the whole headline, because half of one says something else.</summary>
+    void News(Control on) { (on.Position, on.Size) = (new(1, Tall + Low - high + 1), new(Wide - 2, high - 2)); on.DrawRect(new(default, on.Size), Ui.Silver); string s = fresh == 1 ? "1 more story" : $"{fresh} more stories"; on.DrawString(Ui.Semi, new(0, on.Size.Y / 2 + 5), s, HorizontalAlignment.Center, on.Size.X, 13, Ui.Onyx); }
 
     // ------------------------------------------------------------ what is on
 
@@ -75,7 +76,7 @@ public partial class HudCast : GamePanel
     void Run(double delta)
     {
         if (!IsVisibleInTree() || program.Count == 0) return; float d = Math.Min((float)delta, .1f); clock += d; due += d; stay += d; if (fresh > 0 && proud < New && (proud += d) >= New) Say();
-        float goal = lines.Count > 1 ? Low + Line : Low; if (high != goal) { high = Mathf.MoveToward(high, goal, d * 90); words.QueueRedraw(); } if (turned < 1) { turned = Math.Min(1, turned + d / .7f); if (turned >= 1) { front = 1 - front; seen = program[at]; Say(); } } else if (stay > Stay && !over && program.Count > 1 && signal != Signal.Black) { stay = 0; at = (at + 1) % program.Count; Put(1 - front, program[at]); turned = 0; due = 9; }
+        float goal = lines.Count > 1 ? Low + Line : Low; if (high != goal) { high = Mathf.MoveToward(high, goal, d * 90); words.QueueRedraw(); news.QueueRedraw(); } if (turned < 1) { turned = Math.Min(1, turned + d / .7f); if (turned >= 1) { front = 1 - front; seen = program[at]; Say(); } } else if (stay > Stay && !over && program.Count > 1 && signal != Signal.Black) { stay = 0; at = (at + 1) % program.Count; Put(1 - front, program[at]); turned = 0; due = 9; }
         bool paint = due > Often; if (paint) { sides[front].Step(due > 1 ? 0 : due); if (turned < 1 || due > 1) sides[1 - front].Step(0); due = 0; } else if (turned >= 1) return;
         // Between two pictures there is static now and then, and more of it when somebody else has the signal.
         float x = turned < .5f ? 4 * turned * turned * turned : 1 - MathF.Pow(-2 * turned + 2, 3) / 2, spin = turned < 1 ? x : 0, half = 62, back = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half * 1.75f, gust = MathF.Max(0, MathF.Sin(clock * .83f) * MathF.Sin(clock * .31f)); bool stolen = signal == Signal.Stolen;
