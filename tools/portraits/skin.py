@@ -137,7 +137,7 @@ def paint(m, p, eyes, seed=0):
     for _ in range(0 if p.flawless else r.integers(0, 3)): cover(m.blob(r.uniform(10, 50) * r.choice([-1, 1]), r.uniform(635, 712), .9, both=False), tone * [.42, .30, .26], .85)
     glaze(vein(m, seed), (.84, .90, .98), .28 * (1 - .6 * p.weather) * (.5 + p.pale))
     l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.1) ** 2) * l, dark, .95); glaze(m.blob(28.5, 660.5, 2.6) , dark, .5); glaze(m.blob(0, 646, 9, rz=3.5), dark, .30 if male else .14); glaze(m.blob(0, 666.5, 13, rz=3) * l, dark, .30)
-    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l - .08 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry + .055 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
+    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l - .08 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18) + .10 * m.blob(32, 710, 15); rough = rough + p.dry + .055 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
     deep = np.clip(1 - .75 * l - .6 * np.exp(-((eyes - .5) / 2.5) ** 2) - .35 * ear, .15, 1); return np.clip(c, .002, .95), np.clip(rough, .2, .8), deep
 
 def vein(m, seed):
