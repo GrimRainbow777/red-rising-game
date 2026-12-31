@@ -30,15 +30,27 @@ public partial class MapStage : Control
     public float LowLeft { get; set; }
     /// <summary>The place of a note that lies over the map for a while, on the canvas. Marks and names step out from under it.</summary>
     public Rect2 Aside { get; set; }
-    /// <summary>The same for the bar of a question that waits. A note counts first, and stands above the bar.</summary>
+    /// <summary>The same for the bar of a question that waits. Both can lie over the map at the same time, side by side or the note above the bar.</summary>
     public Func<Rect2?>? Shelf { get; init; }
-    Rect2 aside, asideFull; float asideOn;
-    /// <summary>The note comes and goes, so the room it takes grows and shrinks from below, and the marks glide out of its way and back.</summary>
+    /// <summary>A note or a bar that lies over the map. It comes and goes, so the room it takes grows and shrinks from below, and the marks glide out of its way and back.</summary>
+    sealed class Lid
+    {
+        public Rect2 Now, Full; public float On;
+        /// <summary>True while the marks have to be placed anew.</summary>
+        public bool Step(Rect2 lies, float dt, bool dirty)
+        {
+            float to = lies.Size.X > 0 ? 1 : 0; if (to == 1 && Full != lies) (Full, dirty) = (lies, true); if (On == to && !dirty) return false;
+            On = Mathf.MoveToward(On, to, dt * 3.5f); float e = MapGeo.Ease(On); Now = e <= 0 ? default : new(Full.Position + new Vector2(0, Full.Size.Y * (1 - e)), new(Full.Size.X, Full.Size.Y * e)); return true;
+        }
+    }
+    readonly Lid[] lids = [new(), new()];
+    /// <summary>How much of a box a note or a bar covers.</summary>
+    float Under(Rect2 box) => box.Intersection(lids[0].Now).Area + box.Intersection(lids[1].Now).Area;
     void Dodge(float dt)
     {
-        var lies = Aside.Size.X > 0 ? Aside : Shelf?.Invoke() is { } bar ? bar.GrowSide(Side.Bottom, 90) : default;   // from below a bar at the foot of the picture every mark gets out upwards
-        float to = lies.Size.X > 0 ? 1 : 0; if (to == 1 && asideFull != lies) (asideFull, dirty) = (lies, true); if (asideOn == to && !dirty) return; if (asideOn != to) dirty = true;
-        asideOn = Mathf.MoveToward(asideOn, to, dt * 3.5f); float e = MapGeo.Ease(asideOn); aside = e <= 0 ? default : new(asideFull.Position + new Vector2(0, asideFull.Size.Y * (1 - e)), new(asideFull.Size.X, asideFull.Size.Y * e));
+        Rect2 note = Aside, bar = Shelf?.Invoke() is { } b ? b.GrowSide(Side.Bottom, 90) : default;   // from below a bar at the foot of the picture every mark gets out upwards
+        if (note.Size.X > 0 && bar.Size.X > 0 && note.Position.X < bar.End.X && note.End.X > bar.Position.X) (note, bar) = (note.Merge(bar), default);   // nothing fits between a note and the bar below it
+        bool first = lids[0].Step(note, dt, dirty), second = lids[1].Step(bar, dt, dirty); if (first || second) dirty = true;
     }
     /// <summary>Menu mode: a slowly turning planet and nothing else.</summary>
     public bool Showcase { get => showcase; set { showcase = value; MouseDefaultCursorShape = CursorShape.Arrow; hover = Hot.None; if (value && Current == null && !everShown) Callable.From(() => { if (showcase && Current == null && !everShown) ShowWorld(World.Mars, true); }).CallDeferred(); Refresh(); } }

@@ -29,7 +29,7 @@ public partial class MapStage
             for (int way = 0; way < 8; way++)
             {
                 var at = p.Screen + way switch { 0 => new Vector2(-wide / 2, up), 1 => new(-wide / 2, -up - high), 2 => new(side, -high / 2), 3 => new(-side - wide, -high / 2), 4 => new(side * .7f, -high - 3), 5 => new(side * .7f, 3), 6 => new(-side * .7f - wide, -high - 3), _ => new(-side * .7f - wide, 3) }; var box = new Rect2(at, wide, high);
-                float cost = way * (way > 3 ? 90 : 120) - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
+                float cost = way * (way > 3 ? 90 : 120) - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area + Under(box)) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
                 if (cost < least) { least = cost; best = way; spot = box; }
                 // Words over another planet hurt more than words that touch each other. Planets are round, so points are counted here.
                 float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 40; i++) if (c.DistanceTo(box.Position + new Vector2(i % 10 + .5f, i / 10 + .5f) * box.Size / new Vector2(10, 4)) < r) hit++; return hit * box.Area / 10; }
@@ -79,7 +79,7 @@ public partial class MapStage
         const int ways = 48; var back = here.AffineInverse(); Vector2? Seen(float r, int way) { float a = way * MathF.Tau / ways; var p = back * (new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * r); return p.Z > -.1f ? null : lens.Screen(p); }
         float Cost(int way)
         {
-            float sum = 0; Vector2 last = solar.SunAt; foreach (var (r, _) in steps) { if (Seen(r, way) is not { } p || !room.HasPoint(p)) { sum += r > 18 ? .25f : 1.5f; continue; } sum += 2 - Clearance(p, 24) - Clearance(p + new Vector2(16, -8), 14); if (p.DistanceTo(last) < 26) sum += .8f; last = p; foreach (var b in berths) if (b.Grow(8).HasPoint(p)) sum += 1; if (aside.HasPoint(p)) sum += 1; } return sum;
+            float sum = 0; Vector2 last = solar.SunAt; foreach (var (r, _) in steps) { if (Seen(r, way) is not { } p || !room.HasPoint(p)) { sum += r > 18 ? .25f : 1.5f; continue; } sum += 2 - Clearance(p, 24) - Clearance(p + new Vector2(16, -8), 14); if (p.DistanceTo(last) < 26) sum += .8f; last = p; foreach (var b in berths) if (b.Grow(8).HasPoint(p)) sum += 1; if (lids.Any(x => x.Now.HasPoint(p))) sum += 1; } return sum;
         }
         // Only a few places are tried in every frame. A new one fades in.
         bool anew = axis < 0; int best = axis; float least = anew ? 1e9f : Cost(axis) - 2; for (int i = anew ? 0 : (int)(Godot.Engine.GetProcessFrames() % 12); i < ways; i += anew ? 1 : 12) if (Cost(i) is var c && c < least) { least = c; best = i; }
