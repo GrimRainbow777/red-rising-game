@@ -354,7 +354,7 @@ class Horse:
             o = thick * (1.45 if kind == GOLD else 1)
             self.rows(np.stack([path + side * l + nor * o, path + side * h + nor * o], 1), np.stack([nor, nor], 1), color, kind, w=w)
             for e, d in ((l, -1), (h, 1)):
-                self.rows(np.stack([path + side * e + nor * o, path + side * e - nor * .004], 1), np.stack([side * d, side * d], 1), color, kind)
+                self.rows(np.stack([path + side * e + nor * o, path + side * e - nor * .004], 1), np.stack([side * d, side * d], 1), color, kind, w=w)
             t += share
 
     def stud(self, at, nor, r, color, kind=GOLD, high=.4, n=7):
