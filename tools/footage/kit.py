@@ -216,6 +216,7 @@ def model(name):
     v, n, uv, l, m, f, s, _fires[name] = _lamps(*map(np.concatenate, (V, N, U, L, M, F, S))); _made[name] = _mesh(name, v, uv, l, m, f, s, mats, n); return _made[name]
 def put(name, x, y, z=0, yaw=0, size=1, tint="d8d0c2", seed=None):
     """yaw 0 shows the front to the camera. size is one number or three (across, deep, high)."""
+    if name.startswith(("tree_", "cypress", "shrub")) and tint in ("d8d0c2", "ffffff"): tint = ("6b8041", "718b46", "5b723a", "647c3f", "7c9149")[int(x * 7.3 + y * 3.1) % 5]      # leaves are gray in the model, the green comes with the plant
     o = bpy.data.objects.new(name, model(name)); bpy.context.scene.collection.objects.link(o); a, b, c = (size,) * 3 if not isinstance(size, tuple) else size; o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((a, b, c, 1)); o.color = (*lin(tint), seed if seed is not None else (x * .137 + y * .311 + z * .071) % 1); fires(o); return o
 
 class Build:
