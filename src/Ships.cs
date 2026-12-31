@@ -21,6 +21,13 @@ public static class Ships
     static float Grain(ShipKind k) => k switch { ShipKind.Moonbreaker => 640, ShipKind.Dreadnought => 430, ShipKind.Destroyer => 230, ShipKind.Torchship => 130, ShipKind.Corvette => 95, ShipKind.Hauler => 90, ShipKind.Skyline => 520, _ => 34 };
     /// <summary>The width of all engines together, and how far behind the middle they end.</summary>
     internal static (float Wide, float Back) Jet(ShipKind k) => k switch { ShipKind.Moonbreaker => (.070f, .49f), ShipKind.Dreadnought => (.052f, .475f), ShipKind.Destroyer => (.056f, .47f), ShipKind.Corvette => (.070f, .45f), ShipKind.Torchship => (.066f, .47f), ShipKind.Hauler => (.085f, .46f), ShipKind.Ripwing => (.085f, .42f), ShipKind.Shuttle or ShipKind.Leechcraft => (.12f, .47f), ShipKind.Yacht or ShipKind.Racer => (.05f, .44f), _ => (.10f, .46f) };
+    /// <summary>Where the bells of the engines sit in the model, in lengths of the ship: aside, up, back from the middle, and their radius. All but those on the center line exist on both sides. They are the numbers of tools/make_ships.py.</summary>
+    internal static readonly Dictionary<ShipKind, (float X, float Up, float Back, float Wide)[]> Engines = new()
+    {
+        [ShipKind.Dreadnought] = [(.030f, .020f, .477f, .021f), (.030f, -.024f, .477f, .021f), (0, -.002f, .474f, .0125f), (.094f, -.008f, .453f, .0165f)], [ShipKind.Destroyer] = [(0, .002f, .358f, .024f), (.096f, -.006f, .482f, .0225f)], [ShipKind.Corvette] = [(.046f, .006f, .443f, .040f), (0, -.034f, .427f, .018f)],
+        [ShipKind.Moonbreaker] = [(.021f, .019f, .488f, .019f), (.021f, -.021f, .488f, .019f), (.061f, .019f, .488f, .019f), (.061f, -.021f, .488f, .019f), (.112f, 0, .492f, .020f)], [ShipKind.Torchship] = [(0, 0, .45f, .060f)], [ShipKind.Hauler] = [(.042f, .036f, .465f, .029f), (.042f, -.036f, .465f, .029f)], [ShipKind.Ripwing] = [(.044f, .004f, .438f, .040f)],
+        [ShipKind.Leechcraft] = [(.10f, .06f, .415f, .070f), (.10f, -.08f, .412f, .055f)], [ShipKind.Assault] = [(.055f, .030f, .464f, .044f), (.395f, -.110f, .385f, .034f)], [ShipKind.Shuttle] = [(.078f, .065f, .470f, .050f), (0, -.005f, .451f, .034f)], [ShipKind.Yacht] = [(.035f, .012f, .46f, .026f)], [ShipKind.Racer] = [(0, .004f, .403f, .038f)],
+    };
     static bool Large(ShipKind k) => k is ShipKind.Moonbreaker or ShipKind.Dreadnought or ShipKind.Destroyer or ShipKind.Corvette or ShipKind.Torchship or ShipKind.Hauler or ShipKind.Skyline;
 
     static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly ShipKind[] kinds = Enum.GetValues<ShipKind>(); static readonly Mesh?[] meshes = new Mesh?[kinds.Length * 3];
@@ -83,7 +90,7 @@ public static class Ships
 public partial class Fleet : Node3D
 {
     /// <summary>What a light looks like. The shader glow.gdshader draws them, and the order must be the same there.</summary>
-    public enum Glow { Star, Beam, Fire, Jet, Fountain, Blast, Smoke, Umbrella }
+    public enum Glow { Star, Beam, Fire, Jet, Fountain, Blast, Smoke, Umbrella, Swing, Ring }
 
     /// <summary>One list of instances that the graphics card draws at once.</summary>
     sealed class Crowd
@@ -141,10 +148,17 @@ public partial class Fleet : Node3D
     /// <param name="taken">The paint of a captor. It spreads over the hull from the stern as over goes from 0 to 1.</param>
     public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Paint paint, float power = .5f, float lit = 1, Paint? taken = null, float over = 0, float seed = .5f)
     {
-        int level = Ships.Level(k, length * Focal / Math.Max(Math.Abs(at.Z), 1e-4f)); var f = (ships[(int)k * 3 + level] ?? ships[(int)k * 3]!).Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at);
+        float pixels = length * Focal / Math.Max(Math.Abs(at.Z), 1e-4f); int level = Ships.Level(k, pixels); var f = (ships[(int)k * 3 + level] ?? ships[(int)k * 3]!).Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at);
         f[12] = f[13] = f[14] = f[15] = 1; f[16] = (int)paint + .49f * Math.Clamp(lit, 0, 1); f[17] = .15f + power * .85f; f[18] = (int)(taken ?? paint) + Math.Clamp(seed, .02f, .98f); f[19] = over;
-        if (power <= .02f) return; var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
-        Light(Glow.Jet, stern - z * (length * .02f), stern + z * (length * (.10f + .42f * power)), length * wide * 1.5f, new Color(.45f, .72f, 1) * (.5f + .6f * power), 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
+        if (power <= .02f) return; var fire = new Color(.45f, .72f, 1) * (.5f + .6f * power); float burn = length * (.10f + .42f * power);
+        // Near the camera each bell has its own fire. One for the whole ship hung as a bar of light in the dark between them.
+        if (pixels > 110 && Ships.Engines.TryGetValue(k, out var bells))
+        {
+            float most = bells.Max(b => b.Wide); foreach (var b in bells) for (int s = b.X > 0 ? -1 : 1; s < 2; s += 2) { var from = at + (x * (b.X * s) + y * b.Up + z * b.Back) * length; Light(Glow.Jet, from, from + z * (burn * MathF.Sqrt(b.Wide / most)), length * b.Wide * 1.45f, fire, 0, at.X * 7 + b.X * 90 * s + b.Up * 50); }
+            return;
+        }
+        var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
+        Light(Glow.Jet, stern - z * (length * .02f), stern + z * burn, length * wide * 1.5f, fire, 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
     }
     /// <param name="b">A light runs from a to b. For round ones both are the same point.</param>
     /// <param name="wide">Half its width.</param>

@@ -37,6 +37,8 @@ public static class Lore
         new(World.Saturn, "Saturn", "The quiet edge", "Cold moons under the rings, so far from Luna that its laws arrive late. Within living memory the Sovereign had one of them burned. Rhea still hangs there, black, and nobody has gone back.", "Too far to be bullied", "The loyalty of your Colors no longer fades with time."),
     ];
     public static WorldInfo Of(World w) => Worlds[(int)w];
+    /// <summary>The texts here name what something brings each turn in a match of 40 turns. A longer match runs slower, and a shorter one faster: see Balance.Pace. This puts in what it really brings.</summary>
+    public static string Paced(string text, double pace) => System.Text.RegularExpressions.Regex.Replace(text, @"\d+(?= extra (credits|influence))", n => FormattableString.Invariant($"{int.Parse(n.Value) * pace:0.#}"));
 
     // The order matters: every map size is the first part of this list, so a province keeps its number on every map.
     public static readonly RegionInfo[] Regions =

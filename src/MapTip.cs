@@ -22,11 +22,11 @@ public partial class MapTip : PanelContainer
         names.Add(Kit.Label(name, 20, Ui.Text, Ui.Title)); if (holder != "") names.Add(Kit.Label(holder, 16, tint, Ui.Semi)); names.Add(Kit.Label(kind, 15, Ui.Dim)); col.Add(Kit.Ticks(5, Ui.Onyx.Alpha(.55f))); return col;
     }
     const float Broad = 310;
-    /// <summary>A sentence that wraps. The height has to be known before the plate looks for a place, so the lines are counted here.</summary>
+    /// <summary>A sentence that wraps. The height has to be known before the plate looks for a place, so the lines are counted here, in the letters of the game: a tooltip that is not on the screen yet has no theme to ask.</summary>
     public static Label Tell(Control col, string text, Color? tint = null)
     {
-        var words = col.Add(Kit.Label(text, 15, tint)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.Grow(); int lines = 0; float used = 0, room = Broad - (col is HBoxContainer ? 26 : 0); var font = words.GetThemeFont("font"); int big = words.GetThemeFontSize("font_size");
-        foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w + " ", fontSize: big).X; if (lines == 0 || used + wide > room) { lines++; used = 0; } used += wide; }
+        var words = col.Add(Kit.Label(text, 15, tint, Ui.Body)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.Grow(); int lines = 0; float used = 0, room = Broad - (col is HBoxContainer ? 26 : 0); var font = Ui.Body; const int big = 15;
+        foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w, fontSize: big).X; if (lines == 0 || used + wide > room) { lines++; used = 0; } used += wide + font.GetStringSize(" ", fontSize: big).X; }
         words.CustomMinimumSize = new(room, lines * font.GetHeight(big) + 2); return words;
     }
     static void Line(Control col, string icon, string text, Color? tint = null) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 18, tint)).SizeFlagsVertical = SizeFlags.ShrinkBegin; Tell(r, text, tint); }
@@ -45,7 +45,7 @@ public partial class MapTip : PanelContainer
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
             if (now.Rising is { } rise && owner != Region.Rebels) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon("rising", 18, Ui.RebelRed)); r.Add(Kit.Label("Rising", 15)); r.Add(new Meter(rise, Ui.RebelRed.Darkened(.1f), 5, Balance.CrackdownFrom, Balance.UprisingFrom)).Grow(); r.Add(Kit.Label($"{Math.Floor(rise):0}%", 17, Ui.RebelRed, Ui.CondBold)); }
             if (region == v.Throne) Line(col, "citadel", $"Whoever holds it can claim {v.Prize}.");
-            else if (Balance.Perk(region, v.IsMine(region)) is { } perk) { if (perk.StartsWith(info.Kind, StringComparison.OrdinalIgnoreCase) && perk.IndexOf(". ", StringComparison.Ordinal) is > 0 and var dot) perk = perk[(dot + 2)..]; int end = perk.IndexOf(". ", StringComparison.Ordinal); Line(col, "world", end < 0 ? perk : perk[..(end + 1)]); }   // the first sentence often only says again what the place is
+            else if (Balance.Perk(v, region) is { } perk) { if (perk.StartsWith(info.Kind, StringComparison.OrdinalIgnoreCase) && perk.IndexOf(". ", StringComparison.Ordinal) is > 0 and var dot) perk = perk[(dot + 2)..]; int end = perk.IndexOf(". ", StringComparison.Ordinal); Line(col, "world", end < 0 ? perk : perk[..(end + 1)]); }   // the first sentence often only says again what the place is
             if (now.StrikeEnds >= v.Turn) Line(col, "red", $"On strike until turn {now.StrikeEnds + 1}", Ui.Bad);
         }
         RichTip.Etch(col); Place(room, at, 0, mark);
@@ -68,7 +68,7 @@ public partial class MapTip : PanelContainer
             {
                 var r = held.Add(Kit.Row(5)); r.Add(g.Key switch { Region.Minor => Kit.Icon("minor", 17), Region.Rebels => Kit.Icon("rising", 18, Ui.RebelRed), _ => Kit.Badge(g.Key == v.Seat ? v.Me.Id : v.Rival(g.Key)!.Id, 22) }); r.Add(Kit.Label($"{g.Count()}", 18, Ui.Text, Ui.CondBold)); r.Add(Kit.Label(g.Key switch { Region.Minor => g.Count() == 1 ? "minor House" : "minor Houses", Region.Rebels => "the Rising", _ => g.Key == v.Seat ? "yours" : Lore.Of(v.Rival(g.Key)!.Id).Name }, 15, Ui.Dim));
             }
-            col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, null, Ui.Semi)); Tell(col, mine == all ? info.BonusText : Hud.Whole(world)); if (Hud.Orbit(v, world) is { } fleets) Line(col, "ship", fleets);
+            col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, null, Ui.Semi)); Tell(col, mine == all ? Lore.Paced(info.BonusText, v.Pace) : Hud.Whole(world, v.Pace)); if (Hud.Orbit(v, world) is { } fleets) Line(col, "ship", fleets);
         }
         return col;
     }

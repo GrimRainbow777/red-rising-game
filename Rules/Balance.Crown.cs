@@ -84,6 +84,8 @@ public static partial class Balance
     /// <summary>The Silver loyalty that closed docks cost at once and then each turn, and the credits the master then gets for helium-3, because nobody else can sell any.</summary>
     public const double ClosedSilver = 8, ClosedDaily = 1, ClosedPrice = 1.5;
     /// <summary>What a toll changes in the income of a House. No bonus makes it more, because a toll is a toll. Each of its provinces on Mars that works pays, and the master takes from all of them.</summary>
+    /// <summary>The toll as each turn of this match pays it.</summary>
+    public static string TollText(double pace) => FormattableString.Invariant($"{TollPrice * pace:0.#} credit") + (TollPrice * pace == 1 ? "" : "s");
     static double Tolls(House h, int working) => TollPrice * (h.TollFrom - (h.PaysToll ? working : 0));
     /// <summary>Loyalty that a Color loses each turn because of black screens, or because of what the House does with the docks.</summary>
     public static double CrownMood(House h, DockRule docks, bool phobos, Color c, double pace) =>

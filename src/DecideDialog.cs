@@ -23,8 +23,8 @@ public static partial class DecideDialog
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
         if (d.Someone is { } stranger) story = story.Replace("{lancer}", stranger.Name).Replace("{talent}", Lore.Talent(stranger)) + (d.FromHouse >= 0 ? $" {g.HouseName(d.FromHouse)} has already sent them away." : "");
         if (d.Region >= 0) story = story.Replace("{place}", Lore.Where(d.Region));
-        if (d.Key == "truce") { int end = v.Turn + Balance.TruceTurns(v.Turns); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn {end}"); }
-        if (guest != null) { int end = v.Turn + Balance.GuestTruce(v.Turns, v.Me.Id); story = story.Replace("{guest}", $"{guest.Name}, their {guest.Office},").Replace("{until}", end > v.Turns ? "for the rest of the match" : $"until turn {end}"); }
+        if (d.Key == "truce") { int end = v.Turn + Balance.TruceTurns(v.Turns); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn\u00a0{end}"); }
+        if (guest != null) { int end = v.Turn + Balance.GuestTruce(v.Turns, v.Me.Id); story = story.Replace("{guest}", $"{guest.Name}, their {guest.Office},").Replace("{until}", end > v.Turns ? "for the rest of the match" : $"until turn\u00a0{end}"); }
 
         bool duel = rival != null && Events.IsDuel(d.Key); int all = v.Me.Decisions.Count, nth = v.Me.Decisions.Count(x => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == x.Id)) + 1; string count = all > 1 ? $"{nth} of {all}" : "";
         var col = g.Dialog(Wide); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0); Container body;
@@ -34,8 +34,8 @@ public static partial class DecideDialog
             var row = col.Add(Kit.Row(0)); row.Add(Stand(v, d, rival, restless, look)).Min(Picture, 560); var right = row.Add(Kit.Pad(Side, 26, Side, 16)).Grow().Add(Kit.Col(14)); body = right;
             Title(right, look.From, ev.Title, look.Tint, count, false); bool tale = story.Length > 330 || ev.Options.Length > 3; right.Add(Prose(story, tale ? 16 : story.Length < 140 ? 20 : 18, air: tale ? 4 : 7));
         }
-        if (d.Key is "truce" or "guest" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
-        if (rival != null && !duel) body.Add(Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless)); else if (d.Someone is { } who) body.Add(Stranger(v, who));
+        if (NoTruce(v, d)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
+        if (rival != null && !duel) body.Add(Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(v, restless)); else if (d.Someone is { } who) body.Add(Stranger(v, who));
         string plan = ""; bool mercy = false; bool crowd = ev.Options.Length > 3, paid = ev.Options.Any(o => o.Price != default); Container answers = duel ? Kit.Row(14) : Kit.Col(crowd ? 7 : 8); if (duel) Fight(); else body.Add(Kit.Spring()).Grow(false, true);
         body.Add(answers);
         void Choose(int i)
@@ -203,12 +203,12 @@ public static partial class DecideDialog
         {
             int n = of(p), now = v.Me.Holder(office) is { } h ? of(h) : 0; var x = row.Add(Kit.Row(10)).Grow(); x.Add(new Dial(icon, "", n, n > now, $"{name} {n}\nOut of 10.", 26)); var c = x.Add(Kit.Col(0)).Mid(); c.Add(Kit.Label(name, 16, n > now ? Ui.Text : Ui.Dim, Ui.Semi)); c.Add(Kit.Label($"Your {office} has {now}", 14, Ui.Dim));
         }
-        col.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true)); return box;
+        col.Add(Kit.Label($"{p.Trait}. {Lore.Paced(Lore.TraitText(p.Trait), v.Pace)}", 15, Ui.Dim, wrap: true)); return box;
     }
-    static Control Adviser(Person p)
+    static Control Adviser(PlayerView v, Person p)
     {
         var tone = Trust(p); var box = Facts(out var col); var row = col.Add(Kit.Row(12)); row.Add(Kit.Icon("loyalty", 24, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)); row.Add(Kit.Label(Hud.Points(p.Loyalty), 26, tone, Ui.CondBold)); row.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Grow();
-        col.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true)); return box;
+        col.Add(Kit.Label($"{p.Trait}. {Lore.Paced(Lore.TraitText(p.Trait), v.Pace)}", 15, Ui.Dim, wrap: true)); return box;
     }
 
     // ------------------------------------------------------------ what an answer does
@@ -238,11 +238,13 @@ public static partial class DecideDialog
     /// <summary>The words under an answer. For a duel they give this House's own odds and losses, the same as in the window of the rival Houses.</summary>
     static string Hint(PlayerView v, Decision d, EventOption o, int n, string plan, bool mercy)
     {
-        if (!Events.IsDuel(d.Key) || v.Rival(d.FromHouse) is not { } r) return o.Hint;
+        if (d.Key == "truce" && v.Rival(d.FromHouse)?.Relation != Relation.War) return "You are not at war any more, so nothing changes."; if (n == 0 && NoTruce(v, d)) return "Nothing changes while the claim stands."; if (!Events.IsDuel(d.Key) || v.Rival(d.FromHouse) is not { } r) return o.Hint;
         string refused = $"ou lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war."; if (n > 0) return "Y" + refused; if (v.Me.Holder(Office.Heir) == null) return "Nobody is there to fight, so it counts as a refusal. Y" + refused;
         return Chance(v, d, plan) != null ? o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") + (mercy ? $" With mercy you gain {Balance.MercyFame:0} standing more, and lose {Balance.MercyGold:0} Gold loyalty instead." : "") : o.Hint;
     }
 
+    /// <summary>During a claim the rules let no truce begin, so no answer may promise one.</summary>
+    static bool NoTruce(PlayerView v, Decision d) => d.Key is "truce" or "guest" && (v.Me.Claiming || v.Rival(d.FromHouse)?.Claiming == true);
     static int Terms(Decision d) => d.Key == "yield" ? Balance.ToAYield : Balance.ToTheDeath;
 
     /// <summary>One answer: its number key, its words, what it does as tags that stand in columns, and what it costs.</summary>
@@ -253,7 +255,8 @@ public static partial class DecideDialog
         public AnswerRow() { }
         public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press, string plan, bool mercy, float wide, int air)
         {
-            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan, mercy); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
+            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan, mercy); Disabled = no;
+            if (g.Ended(new(OrderKind.Answer) { Decision = d.Id, Choice = n }).Count is > 0 and var off) hint += off == 1 ? " Your order against them is taken back." : $" Your {off} orders against them are taken back."; Pressed += press; var lines = new List<string> { o.Label };
             foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {Hud.Points(m.Loyalty)} loyalty and {Hud.Points(m.Fear)} fear now."); }
             if (Events.IsDuel(d.Key) && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);

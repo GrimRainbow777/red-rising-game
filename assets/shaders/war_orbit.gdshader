@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://assets/shaders/paint.gdshaderinc"
 #include "res://assets/shaders/war_noise.gdshaderinc"
+#include "res://assets/shaders/tone.gdshaderinc"
 
 uniform mat3 look = mat3(1.0); uniform vec2 span = vec2(1.0, 0.6); uniform vec3 eye = vec3(0.0, 1.1, 0.0); uniform vec3 sun = vec3(0.0, 0.3, 1.0); uniform mat3 turn = mat3(1.0);
 uniform sampler2D albedo : source_color, repeat_enable, filter_linear_mipmap; uniform sampler2D veil : repeat_enable, filter_linear_mipmap; uniform sampler2D stars : source_color, repeat_enable, filter_linear_mipmap; uniform sampler2D giant : source_color, repeat_enable, filter_linear_mipmap;
@@ -20,7 +21,7 @@ void vertex() { v_at = VERTEX.xy; }
 vec2 place(vec3 q) { return vec2(atan(q.x, q.z) / TAU + 0.5, 0.5 - asin(clamp(q.y, -1.0, 1.0)) / PI); }
 
 vec3 heaven(vec3 d) {
-	vec3 col = pow(textureLod(stars, place(d.zxy), 1.0).rgb, vec3(1.6)) * 0.30;
+	vec3 col = pow(to_light(textureLod(stars, place(d.zxy), 1.0).rgb), vec3(1.6)) * 0.30;
 	for (int k = 0; k < (fine > 0 ? 2 : 1); k++) {
 		vec3 a = abs(d); vec2 p; if (a.x > a.y && a.x > a.z) p = d.yz / a.x + 3.0; else if (a.y > a.z) p = d.xz / a.y + 9.0; else p = d.xy / a.z + 15.0;
 		p *= k == 0 ? 70.0 : 150.0; vec2 i = floor(p); float h = hash21(i + float(k) * 71.0); if (h > 0.30) continue; vec2 at = vec2(hash21(i + 5.0), hash21(i + 9.0)) * 0.6 + 0.2;
@@ -34,7 +35,7 @@ void fragment() {
 	vec3 col = vec3(0.0);
 	if (hit) {
 		vec3 p = eye + d * t; vec3 q = turn * p; float foot = t * span.y / 450.0 / max(dot(p, -d), 0.12), day = dot(p, sun); vec2 uv = place(q);
-		vec3 base = textureLod(albedo, uv, max(log2(foot * 652.0), 0.0)).rgb; float grain = gas > 0.0 ? 0.5 : fbm3(p * 46.0, rounds) * 0.6 + fbm3(p * 260.0, rounds) * 0.4 * smoothstep(0.01, 0.002, foot) + 0.2 * smoothstep(0.002, 0.01, foot);
+		vec3 base = to_light(textureLod(albedo, uv, max(log2(foot * 652.0), 0.0)).rgb); float grain = gas > 0.0 ? 0.5 : fbm3(p * 46.0, rounds) * 0.6 + fbm3(p * 260.0, rounds) * 0.4 * smoothstep(0.01, 0.002, foot) + 0.2 * smoothstep(0.002, 0.01, foot);
 		base *= 0.55 + 0.9 * grain; float lit = smoothstep(-0.10, 0.9, day) * 1.55;
 		col = base * (vec3(1.0, 0.93, 0.84) * lit + vec3(0.030, 0.036, 0.055));
 		// Cities on the dark side, in nets and clusters.
@@ -49,7 +50,7 @@ void fragment() {
 		}
 	} else {
 		col = heaven(d); vec3 to = far_body.xyz; if (far_body.w > 0.0) {
-			float along = dot(to, d), gap = dot(to, to) - along * along, deep = far_body.w * far_body.w - gap; if (deep > 0.0 && along > 0.0) { vec3 n = normalize(d * (along - sqrt(deep)) - to); vec3 g = texture(giant, place(mat3(vec3(0.94, 0.30, 0.17), vec3(-0.30, 0.95, 0.0), vec3(-0.16, -0.05, 0.98)) * n)).rgb; float l = smoothstep(-0.08, 0.8, dot(n, sun)); col = g * l * (0.35 + 0.65 * sqrt(max(dot(n, -d), 0.0))) * 1.05 + vec3(0.006); }
+			float along = dot(to, d), gap = dot(to, to) - along * along, deep = far_body.w * far_body.w - gap; if (deep > 0.0 && along > 0.0) { vec3 n = normalize(d * (along - sqrt(deep)) - to); vec3 g = to_light(texture(giant, place(mat3(vec3(0.94, 0.30, 0.17), vec3(-0.30, 0.95, 0.0), vec3(-0.16, -0.05, 0.98)) * n)).rgb); float l = smoothstep(-0.08, 0.8, dot(n, sun)); col = g * l * (0.35 + 0.65 * sqrt(max(dot(n, -d), 0.0))) * 1.05 + vec3(0.006); }
 		}
 	}
 	// The air: light gathered on the way through a thin shell. Where the sun is low it turns to fire.

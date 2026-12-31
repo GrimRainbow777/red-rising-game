@@ -14,7 +14,8 @@ public partial class CitySky : Node3D
     public float Hour; public float Night { get; private set; }
     static readonly StringName NightName = "night", Gloom = "gloom", High = "sky_high", Horizon = "sky_low", Land = "land", SunAt = "sun_at", SunTint = "sun_tint", Power = "sun_power", LampTint = "lamp_tint", Clock = "clock", FillName = "fill", Dusk = "dusk", StarAmount = "star_amount", SightName = "sight", BronzeName = "bronze", Overcast = "overcast", Clouds = "cloud_amount", Beam = "beam_at", Moonlit = "moon";
 
-    static string Art(string body, bool low) => low && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
+    /// <summary>Low graphics take the small pictures. That of Luna is amber, as she shines from afar. In the sky of a city she would look like a desert.</summary>
+    static string Art(string body, bool low) => low && body != "luna" && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
     /// <summary>Reads the large pictures of a sky. May run on any thread, and spares the picture on the screen a pause. Whoever keeps the result keeps them in memory.</summary>
     public static Resource[] Read(CityLook l, bool low) => MapArt.Soft ? [] : [.. l.Bodies.Take(2).Select(b => Art(b.Art, low)).Concat(l.Bodies.Any(b => b.Art == "saturn") ? [MapArt.Path("saturn_rings.png")] : []).Append(MapArt.Path("stars.webp")).Select(p => GD.Load(p))];
 
@@ -36,7 +37,7 @@ public partial class CitySky : Node3D
         CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.40f, .34f, .29f) : new Color(.34f, .36f, .39f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
     }
     /// <summary>The sun and the air as every city has them. CityWarm uses them too.</summary>
-    public static DirectionalLight3D Lamp(bool low) => new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = .06f, ShadowNormalBias = 1.6f, ShadowBlur = 1.2f, DirectionalShadowFadeStart = .85f };
+    public static DirectionalLight3D Lamp(bool low) => new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = Pageant.Simple ? .60f : .06f, ShadowNormalBias = Pageant.Simple ? 4 : 1.6f, ShadowBlur = 1.2f, DirectionalShadowPancakeSize = Pageant.Simple ? 300 : 20, DirectionalShadowFadeStart = .85f };
     public static Godot.Environment Air(bool corners)
     {
         var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
