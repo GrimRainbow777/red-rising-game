@@ -63,11 +63,11 @@ public partial class SidePanel
     public void Tend(int id, bool army) => Open(id, army ? Tab.Army : Tab.People);
     void Open(int id, Tab tab) { tabs[KindOf(id)] = tab; if (region == id) { Suggest(); Rebuild(true); } Game.Select(id, true); }
     const string Bare = "No legions";
-    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first.</summary>
-    public List<(int Id, double Odds)> Reach()
+    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first. With peace it names those of Houses that nobody has declared war on yet.</summary>
+    public List<(int Id, double Odds)> Reach(bool peace = false)
     {
         bool act = !V.Over && Checker.Left(V, Game.Orders).Command > 0;
-        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id))
+        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) == Kind.Peace == peace && Game.Orders.All(o => o.Region != r.Id) && (!peace || Game.Why(new Order(OrderKind.DeclareWar) { House = r.Owner }) == null))
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
     /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy next door, or to its own people, when it is the seat of the player that is named. Null when none is in danger.</summary>

@@ -85,9 +85,11 @@ public partial class HudGoal : GamePanel
     }
     void Alarm(Container row, RivalView who)
     {
-        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); string text = $"Take {Lore.InText(v.Throne)} to stop it" + (Balance.GuardOf(v) is { Heir: >= 0 } g ? $". The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%" : ", or enough of their provinces.");
+        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); string text = $"To stop it, take {Lore.InText(v.Throne)}{(Balance.GuardOf(v) is { Heir: >= 0 } ? "" : " or " + Many(v, who))}" + (Balance.GuardOf(v) is { Heir: >= 0 } g ? $". The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%" : ".");
         Proclaim(row, who.Id, Ui.Of(who.Id), $"{Game.HouseName(who.Seat)} claims the seat", text, left, who.ClaimHold);
     }
+    /// <summary>How many provinces a claimant must lose before the claim falls.</summary>
+    public static string Many(PlayerView v, RivalView who) => Math.Max(1, who.Regions - v.ClaimRegions + 1) is 1 ? "1 of their provinces" : $"{who.Regions - v.ClaimRegions + 1} of their provinces";
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
     // ------------------------------------------------------------ every way to win and to lose
