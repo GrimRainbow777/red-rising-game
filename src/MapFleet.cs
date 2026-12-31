@@ -64,7 +64,7 @@ public partial class MapStage
         float k = MathF.Exp((float)zoom.X * .85f) * (surface ? 1 - .3f * MapGeo.Ease(Unrolled) : 1); int great = Flagship();   // smaller on the flat map, where all provinces are in sight
         foreach (var m in marks)
         {
-            var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops, m.Region == great); var paint = OwnerPaint(owner); float s = m.Vis * seen;
+            var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops, m.Region == great); var paint = OwnerPaint(owner); float s = m.Vis * seen * (m.Fixed ? 1 : Underneath(m.Region)); if (s < .02f) continue;
             if (m.Fixed)
             {
                 // Around a moon or station they patrol on a slanted orbit, and pass behind it.
@@ -87,6 +87,8 @@ public partial class MapStage
             }
         }
     }
+    /// <summary>While the replay hangs a sign over a province, its own ships make room for it: both have the same place above the mark. 0 while the sign is there.</summary>
+    float Underneath(int region) => act is { Film: false, What.Kind: HappeningKind.Uprising or HappeningKind.Claimed or HappeningKind.Base or >= HappeningKind.Triumph } && arrived && act.What.Region == region && act.What.Mood != Uprising.Raid ? 1 - MapGeo.Smooth(0, .25f, actTime) * MapGeo.Smooth(act.Length, act.Length - .3f, actTime) : 1;
     const float SatDepth = 2.3f;
 
     // ------------------------------------------------------------ traffic
