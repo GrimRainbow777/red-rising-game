@@ -28,7 +28,7 @@ public partial class MapStage
     /// <summary>Works out how much room the mark of a province needs.</summary>
     void Measure(Mark m, RegionInfo info, RegionView? v)
     {
-        bool seat = View != null && m.Region == View.Throne; m.Half = Math.Max(Width(Ui.Title, info.Name, NameSize) / 2 + 9, seat ? 62 : 35);
+        bool seat = View != null && m.Region == View.Throne; m.Half = Math.Max(Width(Ui.Title, info.Name, NameSize) / 2 + 9, Math.Max(seat ? 62 : 35, State(v, false).Wide / 2 + 3));
         float plans = PlanWide(m.Region); m.Side = Math.Max(seat ? 62 : 30, plans / 2); m.Top = 19 + (v?.Forts > 0 ? 12 : 0) + (plans > 0 ? 28 : 0); m.Low = OnStrike(v) || Restless(v) ? StateLine + 15 : TroopLine + 4;
     }
     /// <summary>The triangle with its wall, and the words below it: the two boxes that nothing else shall cover.</summary>
@@ -47,7 +47,7 @@ public partial class MapStage
         zones.Clear(); if (showcase) return; int count = View?.Regions.Count ?? 0;
         // The far ones first, so that the near ones cover them.
         marks.Sort((a, b) => Rank(a) - Rank(b) is var top && top != 0 ? top : a.Vis != b.Vis ? a.Vis.CompareTo(b.Vis) : a.Region.CompareTo(b.Region)); int Rank(Mark m) => m.Region == Selected ? 2 : m.Region == hover.Region ? 1 : 0;
-        foreach (var c in chips) { var what = new Hot(-1, c.To); Signpost(l, c.Box, toWorld[(int)c.To], hover == what, c.Mark.Vis * Loud(-1) * (1 - c.Mark.Hid)); zones.Add((c.Box.Grow(3), what)); }
+        if (posted > .01f) foreach (var c in chips) { var what = new Hot(-1, c.To); Signpost(l, c.Box, toWorld[(int)c.To], hover == what, c.Mark.Vis * posted * (1 - c.Mark.Hid)); zones.Add((c.Box.Grow(3), what)); }
         DrawHavens(l); foreach (var m in marks) Token(l, m, View != null && m.Region < count ? View.Regions[m.Region] : null);
         foreach (var n in notes) Note(l, n);
     }
@@ -91,11 +91,17 @@ public partial class MapStage
         People(l, v, R, P, s, hot || sel, a);
         if (a > .35f) { zones.Add((new Rect2(P(-34, -20), new Vector2(68, 52) * s), new(m.Region, null))); zones.Add((R(-Math.Max(half + 9, 34), NameLine - 15, Math.Max(half + 9, 34) * 2, m.Low - NameLine + 15), new(m.Region, null))); }
     }
+    const float Bar = 44;
+    /// <summary>How wide the line below the legions gets: its plate, its percent, and all of it. It can be much wider than the name, and the neighbors have to know.</summary>
+    (float Plate, float Tail, float Wide, string Percent) State(RegionView? v, bool close)
+    {
+        bool strike = OnStrike(v), rising = Restless(v) && (close || v!.Rising >= Balance.CrackdownFrom / 2); double rise = v?.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : "";
+        float w1 = strike ? Width(Ui.CondBold, "Strike", 15) + 12 : 0, w3 = p == "" ? 0 : Width(Ui.CondBold, p, 15) + (rise >= Balance.UprisingFrom ? 14 : 6); return (w1, w3, w1 + (strike && rising ? 7 : 0) + (rising ? Bar : 0) + w3, p);
+    }
     /// <summary>The line below the legions: a red plate for a strike, a thin red bar for the Rising.</summary>
     void People(Layer l, RegionView? v, Func<float, float, float, float, Rect2> R, Func<float, float, Vector2> P, float s, bool close, float a)
     {
-        bool strike = OnStrike(v), rising = Restless(v) && (close || v!.Rising >= Balance.CrackdownFrom / 2); if (!strike && !rising) return; double rise = v!.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : ""; bool hot = rise >= Balance.UprisingFrom;
-        const float bar = 44; float w1 = strike ? Width(Ui.CondBold, "Strike", 15) + 12 : 0, w2 = rising ? bar : 0, w3 = p == "" ? 0 : Width(Ui.CondBold, p, 15) + (hot ? 14 : 6), gap = strike && rising ? 7 : 0, x = -(w1 + gap + w2 + w3) / 2, y = StateLine;
+        var (w1, w3, wide, p) = State(v, close); if (wide == 0) return; bool strike = w1 > 0, rising = wide > w1; double rise = v!.Rising ?? 0; bool hot = rise >= Balance.UprisingFrom; const float bar = Bar; float gap = strike && rising ? 7 : 0, x = -wide / 2, y = StateLine;
         if (strike) { l.Box(R(x, y, w1, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x, y, w1, 16), Danger.Alpha(a)); l.Write(Ui.CondBold, P(x + 6, y + 13), "Strike", 15, Ui.Onyx.Alpha(a), s); x += w1 + gap; }
         if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); float full = bar * (float)Math.Clamp(rise / 100, .03, 1); l.Box(R(x, y + 6, bar, 4), Night.Alpha(.85f * a), 1.6f); l.Box(R(x, y + 6, bar, 4), White.Alpha(.2f * a)); l.Box(R(x, y + 6, full, 4), red.Alpha(a)); l.Box(R(x + full - .8f, y + 4, 1.6f, 8), Colors.White.Alpha(a)); x += bar;   // the white tick shows the end of the red to every eye
         if (p == "") return; if (hot) { l.Box(R(x + 3, y, w3 - 3, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x + 3, y, w3 - 3, 16), red.Darkened(.12f).Alpha(a)); }

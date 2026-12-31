@@ -33,7 +33,7 @@ public partial class MapStage
         if (fleet == null) { if (showcase) return; space.AddChild(fleet = new Fleet()); }
         bool there = face != null && face == built; float unit = there ? ballSize : 1;
         // Before a world, lengths and depths are counted in its radii.
-        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && !act.Film && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt); float moor = Playing && act?.What.Kind != HappeningKind.Fleet ? 0 : 1; if (moored != moor) { moored = Math.Abs(moored - moor) < .02f ? moor : MapGeo.Damp(moored, moor, 6, dt); dirty = true; }
+        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && !act.Film && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt); float moor = Playing && act?.What.Kind != HappeningKind.Fleet ? 0 : 1; Step(ref moored, moor); Step(ref posted, Playing ? 0 : 1); void Step(ref float a, float to) { if (a != to) { a = Math.Abs(a - to) < .02f ? to : MapGeo.Damp(a, to, 6, dt); dirty = true; } }
         if (!showcase && View != null && ink > 0)
         {
             if (there)
@@ -64,7 +64,7 @@ public partial class MapStage
         float k = MathF.Exp((float)zoom.X * .85f) * (surface ? 1 - .3f * MapGeo.Ease(Unrolled) : 1); int great = Flagship();   // smaller on the flat map, where all provinces are in sight
         foreach (var m in marks)
         {
-            var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops, m.Region == great); var paint = OwnerPaint(owner); float s = m.Vis * seen;
+            var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops, m.Region == great); var paint = OwnerPaint(owner); float s = m.Vis * seen * (m.Fixed ? 1 : Underneath(m.Region)); if (s < .02f) continue;
             if (m.Fixed)
             {
                 // Around a moon or station they patrol on a slanted orbit, and pass behind it.
@@ -77,7 +77,7 @@ public partial class MapStage
                 continue;
             }
             // Over a province they hold their place above its marker, a little closer to the player than the ground.
-            var info = Lore.Regions[m.Region]; turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out var ground, out _); float far = Deep(ground), deep = Math.Max(far - .10f, 1.2f), roof = m.Top + 13 + 10 * k;
+            var info = Lore.Regions[m.Region]; turn.Place(MapGeo.Rad(info.Lat), Meridian(info), 0, out var ground, out _); float far = Deep(ground), deep = Math.Max(far - .10f, 1.2f), roof = m.Top + 13 + 10 * k;
             for (int i = 0; i < ships.Length; i++)
             {
                 float sway = (float)(clock * .35) + m.Region * 2.1f + i * 1.7f; var at = m.At + new Vector2(-3, -roof) * Size01(m) + (echelon[i] + new Vector2(MathF.Sin(sway) * 1.6f, MathF.Cos(sway * .8f) * 1.1f)) * k; var ahead = new Vector3(.93f, .20f, .30f); if (m.Region % 2 == 1) ahead.X = -ahead.X;
@@ -87,6 +87,8 @@ public partial class MapStage
             }
         }
     }
+    /// <summary>While the replay hangs a sign over a province, its own ships make room for it: both have the same place above the mark. 0 while the sign is there.</summary>
+    float Underneath(int region) => act is { Film: false, What.Kind: HappeningKind.Uprising or HappeningKind.Claimed or HappeningKind.Base or >= HappeningKind.Triumph } && arrived && act.What.Region == region && act.What.Mood != Uprising.Raid ? 1 - MapGeo.Smooth(0, .25f, actTime) * MapGeo.Smooth(act.Length, act.Length - .3f, actTime) : 1;
     const float SatDepth = 2.3f;
 
     // ------------------------------------------------------------ traffic
@@ -127,7 +129,7 @@ public partial class MapStage
         var port = sats[0]; int k = 0;
         foreach (var m in marks)
         {
-            if (m.Fixed || m.Vis < .35f) continue; var r = Lore.Regions[m.Region]; bool near = r.Links.Contains(port.Region); turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); float d1 = Math.Max(Deep(ground) - .03f, 1.2f);
+            if (m.Fixed || m.Vis < .35f) continue; var r = Lore.Regions[m.Region]; bool near = r.Links.Contains(port.Region); turn.Place(MapGeo.Rad(r.Lat), Meridian(r), 0, out var ground, out _); float d1 = Math.Max(Deep(ground) - .03f, 1.2f);
             for (int i = 0; i < (near ? 2 : 1); i++, k++)
             {
                 float u = (float)((clock / (near ? 17 : 26) + i * .5 + Dice(m.Region, 5)) % 1); bool landing = i == 1 || m.Region % 2 == 0; float t = landing ? 1 - u : u; Vector2 a = m.Spot, b = port.At + (a - port.At).LimitLength(port.Unit * port.Extent * .85f), side = new Vector2(b.Y - a.Y, a.X - b.X) * .16f * (k % 2 == 0 ? 1 : -1);
