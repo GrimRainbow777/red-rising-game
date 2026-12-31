@@ -1,7 +1,7 @@
 """The places of the news, rendered with Blender: a whole city as the game built it, with real light. The game writes it down first (takes.txt: city dump, see src/FootageCity4Test.cs), and society.py runs this for every KEY that has a folder in RR_CITY.
 What a city is made of comes from kit.py, everybody in it from folk.py. Here are only the ground, the sky with its worlds, and the order of things."""
 import json, math, os, pathlib, re
-import bpy, numpy as np
+import __main__, bpy, numpy as np
 from mathutils import Matrix, Vector
 import kit, folk
 from kit import Skin, lin
@@ -29,9 +29,10 @@ def ground(q, plan, half):
     grass = (big[1] * .5 + mid[0] * .5).ramp(.75 - lush * .75, 1 - lush * .55) * (1 - steep) * lush; meadow = dim(green, fine[0] * .23 + mid[3] * .23 + .46); lg = s.luma(green); meadow = s.mix(big[3].ramp(.5, .9) * .35, meadow, s.vec(lg * 1.05, lg * .92, lg * .5)); land = s.mix(grass, land, meadow)
     strata = q.get("strata", 0); bands = tex(x * .0002, h * .0045 + mid[0] * .05)[1]; stone = dim(rock, mid[1] * (1 - .35 - .65 * strata) * .68 + bands * (.35 + .65 * strata) * .68 + .62)
     nx, ny, _ = s.split(s.v(s.n.new("ShaderNodeNewGeometry").outputs["Normal"])); side = (nx.abs() / (nx.abs() + ny.abs() + .0001)).ramp(.35, .65)
-    def upright(a, b, i): return tex((x + 311) * a, h * b)[i] * (1 - side) + tex(y * a, h * b)[i] * side
+    bent = (tex((x + y) * .0013 + .3, h * .0017)[1] - .5) * 150; high = h + (tex((x - y) * .0011 + .7, h * .0013)[0] - .5) * 110      # the picture repeats every hundred meters, which shows on a wall of two kilometers
+    def upright(a, b, i): return tex((x + bent + 311) * a, high * b)[i] * (1 - side) + tex((y + bent) * a, high * b)[i] * side
     stone = dim(stone, (upright(.0113, .0017, 1).ramp(.12, .78) * .48 + .68) * (upright(.0021, .0157, 0) * .36 + .82) * (upright(.037, .029, 0) * .28 + .86))
-    if q.get("moss"): stone = s.mix((tex((x - y) * .0016, h * .0011)[0] * .6 + bands * .25 + mid[3] * .2).ramp(.42, .62) * q["moss"], stone, dim(green, tex((x - y) * .045, h * .045)[0] * .33 + tex((x - y) * .008, h * .008)[1] * .22 + .30))
+    if q.get("moss"): stone = s.mix((tex((x - y) * .0016, h * .0011)[0] * .6 + bands * .25 + mid[3] * .2).ramp(.42, .62) * q["moss"], stone, dim(green, tex((x - y + bent) * .045, high * .045)[0] * .33 + tex((x - y + bent) * .008, high * .008)[1] * .22 + .30))
     if f := q.get("farms"):
         # A patchwork of fields with hedges between them, each row turned a little against the next.
         gy = y * -1.0; a, b = (x * .94 - gy * .34) / 210, (x * .34 + gy * .94) / 130; a = a + s.dice(s.vec(b.floor(), 3.0, 0)); kind = s.dice(s.vec(a.floor(), b.floor(), 7.0)); crop = s.mix(kind.ramp(.62, .70), dim(green, (kind * 7.3).fract() * .6 + .55), (.42, .36, .15)); crop = dim(crop, (a * 190).sin() * .14 + .86); hedge = ((a.fract() - .5).abs()).most((b.fract() - .5).abs()).ramp(.482, .492); crop = s.mix(hedge * .8, crop, dim(green, .32))
@@ -85,7 +86,7 @@ def fluid(l, tint, dry=()):
     s = Skin("fluid"); x, y, h = s.split(s.place()); storm = l["Swell"]
     if l["Fluid"] == "Lava": noise = picture(HOME / "cityview/noise.png"); n, _ = s.image(noise, s.vec(x * .004, y * .004, 0)); m, _ = s.image(noise, s.vec(x * .021, y * .021, 0)); a, b, _ = s.split(n, "Color"); c, d, _ = s.split(m, "Color"); crack = ((a + c * .3) - .62).abs().ramp(.10, 0) * b.ramp(.25, .6); s.bump(c + a * 3, .7, .6); s.set(Base_Color=s.mix(crack, "1a1311", "2a120a"), Roughness=.75, Emission_Color=s.mix(crack.pow(2), "c0300a", "ffb040"), Emission_Strength=crack * 3.2 + .02)
     elif l["Fluid"] == "Ice": c = s.noise(s.vec(x, y, 3), .05, 6, 1.2); floe = s.split(s.image(picture(HOME / "cityview/noise.png"), s.vec(x * .0034, y * .0034, 0))[0], "Color")[2].ramp(.20, .36); s.bump(floe * 1.5 + c * .4 * floe + s.noise(s.vec(x * .6, y, 2), .3, 5, .5) * .5 * (1 - floe), .4, .5); s.set(Base_Color=s.mix(floe, tuple(a * .35 for a in lin(tint)), s.mix(c.ramp(.35, .7), "b9cfdb", "eef5f9")), Roughness=floe * .5 + .07, Specular_IOR_Level=.5)
-    else: s.bump(s.noise(s.vec(x * .55, y, 0), .05, 5, .5) * (2.2 + 9 * storm) + s.noise(s.vec(x * .7, y, 2), .32, 5, .6) * .8 + s.noise(s.vec(x, y, 4), 1.7, 3) * .15, .5 + .1 * min(storm, 3), .7); shore = near_ground(s, 5 + 4 * storm); foam = (shore.ramp(.62, .92) * .55 + s.noise(s.vec(x, y, 1), .35, 6, 1.0) * .62 + storm * .02).ramp(.62, .74) * shore.ramp(.30, .55); s.set(Base_Color=s.mix(foam, s.mix(shore.ramp(.05, .8) * .55, tint_ := s.color(tint), s.mix(.35, s.times(tint_, (2.4, 2.6, 2.4)), "5f8f86")), "e4ecee"), Roughness=foam * .6 + .07, IOR=1.33, Specular_IOR_Level=.6)
+    else: away = s.v(s.n.new("ShaderNodeCameraData").outputs["View Distance"]); calm = lambda q: away.ramp(q * 3, q * .5); s.bump(s.noise(s.vec(x * .55, y, 0), .05, 3, .5) * (2.2 + 9 * storm) * (calm(900) * .8 + .2) + s.noise(s.vec(x * .7, y, 2), .32, 3, .6) * .8 * calm(160) + s.noise(s.vec(x, y, 4), 1.7, 3) * .15 * calm(40), .5 + .1 * min(storm, 3), .7); shore = near_ground(s, 1.5 + 2 * storm); foam = (shore.ramp(.35, .9) * .6 + s.noise(s.vec(x, y, 1), .35, 6, 1.0) * .62).ramp(.66, .80) * shore.ramp(.25, .5); s.set(Base_Color=s.mix(foam, s.mix(near_ground(s, 9).ramp(.05, .9) * .5, tint_ := s.color(tint), s.mix(.35, s.times(tint_, (2.4, 2.6, 2.4)), "5f8f86")), "e4ecee"), Roughness=foam * .6 + .07 + away.ramp(60, 1200) * .16, IOR=1.33, Specular_IOR_Level=.6)
     if dry:
         # Holes in the sea, where people have pushed the water aside.
         wet = x * 0 + 1
@@ -116,10 +117,10 @@ def world(b, sun, l, night, airless, own):
     # The ball lies as the game turns it: z looks at the city, y is up in the sky, leaned by the tilt.
     zz = -at; xx = Vector((0, 0, 1)).cross(at).normalized(); yy = at.cross(xx); xx, yy = -xx, yy; c, k = math.cos(b["tilt"]), math.sin(b["tilt"]); xr, yr = xx * c + yy * k, yy * c - xx * k; m = Matrix((xr, yr, zz)).transposed().to_4x4()
     n_, h_ = (y * .92 - z * .38, z * .92 + y * .38) if ringed else (y, z); u = x.op("ARCTAN2", h_) / math.tau + .5; v = 1 - n_.op("ARCCOSINE") / math.pi; art = HOME / f"worlds/{b['art']}_albedo.webp"; art = art if art.exists() else next(HOME.glob(f"**/{b['art']}_albedo.webp")); t, _ = s.image(picture(art, False), s.vec(u, v, 0), wrap="REPEAT"); hs = s.n.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = own.get("rich", 1.25); s.t.links.new(t.o, hs.inputs["Color"]); t = s.v(hs.outputs[0])
-    way = Vector((sun.dot(xr), sun.dot(yr), sun.dot(zz) + .85)).normalized(); day = (x * way.x + y * way.y + z * way.z).ramp(-.10, .45); limb = z.most(.02).pow(.45) * .75 + .25; rim = (1 - z).most(0).pow(4) * day * .5; veil = b["veil"] * (1 - night) + b["veil"] * .35 * night; e = s.mix(1.0, s.times(t, s.vec(*[day * limb * 1.25 + .012] * 3)), s.times(s.mix(.6, (.25, .4, .7), t), s.vec(rim, rim, rim)), "ADD")
+    way = Vector((sun.dot(xr), sun.dot(yr), sun.dot(zz) + .85)).normalized(); day = (x * way.x + y * way.y + z * way.z).ramp(-.10, .45); limb = z.most(.02).pow(.45) * .75 + .25; rim = (1 - z).most(0).pow(4) * day * .5; veil = own.get("veil", b["veil"] * (1 - night) + b["veil"] * .35 * night); e = s.mix(1.0, s.times(t, s.vec(*[day * limb * 1.25 + .012] * 3)), s.times(s.mix(.6, (.25, .4, .7), t), s.vec(rim, rim, rim)), "ADD")
     em = s.n.new("ShaderNodeEmission"); s.t.links.new(e.o, em.inputs[0]); em.inputs[1].default_value = own.get("worlds", .62) * (1 - veil * .5); out = s.n["Material Output"]
     if airless: s.t.links.new(em.outputs[0], out.inputs[0])
-    else: g = s.n.new("ShaderNodeBsdfTransparent"); g.inputs[0].default_value = (*[veil + (1 - veil) * .18] * 3, 1); a = s.n.new("ShaderNodeAddShader"); s.t.links.new(em.outputs[0], a.inputs[0]); s.t.links.new(g.outputs[0], a.inputs[1]); s.t.links.new(a.outputs[0], out.inputs[0])
+    else: g = s.n.new("ShaderNodeBsdfTransparent"); g.inputs[0].default_value = (*[veil + (1 - veil) * .06] * 3, 1); a = s.n.new("ShaderNodeAddShader"); s.t.links.new(em.outputs[0], a.inputs[0]); s.t.links.new(g.outputs[0], a.inputs[1]); s.t.links.new(a.outputs[0], out.inputs[0])
     bpy.ops.mesh.primitive_circle_add(vertices=256, radius=1, fill_type="NGON"); o = bpy.context.object      # flat, with a round look: a real ball of this size would be so near that it shows far less than half of itself
     o.name = "world_" + b["art"]; o.matrix_world = Matrix.Translation(at * far) @ m @ Matrix.Scale(r, 4); o.data.materials.append(quiet(s.m)); bpy.ops.object.shade_smooth(); shy(o)
     if ringed:
@@ -208,12 +209,12 @@ def siege(eye, way, right, night):
     for k in range(9): p = at(d.uniform(900, 1300), d.uniform(-420, 420), d.uniform(210, 430)); r = d.uniform(9, 16); kit.smoke(p.x, p.y, p.z, r * 2, r * 1.8, 1.6 / r, "3a3230", k + 3, (0, 0), 1.2, ("ff9040", .5) if k % 3 == 0 else None)
 def storm(eye, way, right, night):
     """Rain that the wind drives past the camera, and a bolt behind the city."""
-    import random; d = random.Random(7); s = Skin("raindrop"); s.n.remove(s.b); e = s.n.new("ShaderNodeEmission"); e.inputs[0].default_value = (.55, .66, .78, 1); e.inputs[1].default_value = .30; t = s.n.new("ShaderNodeBsdfTransparent"); m = s.n.new("ShaderNodeMixShader"); m.inputs[0].default_value = .34; s.t.links.new(t.outputs[0], m.inputs[1]); s.t.links.new(e.outputs[0], m.inputs[2]); s.t.links.new(m.outputs[0], s.n["Material Output"].inputs[0]); v, f = [], []; flat = Vector((way.x, way.y, 0)).normalized()
+    import random, events; d = random.Random(7); s = Skin("raindrop"); s.n.remove(s.b); e = s.n.new("ShaderNodeEmission"); e.inputs[0].default_value = (.55, .66, .78, 1); e.inputs[1].default_value = .30; t = s.n.new("ShaderNodeBsdfTransparent"); m = s.n.new("ShaderNodeMixShader"); m.inputs[0].default_value = .34; s.t.links.new(t.outputs[0], m.inputs[1]); s.t.links.new(e.outputs[0], m.inputs[2]); s.t.links.new(m.outputs[0], s.n["Material Output"].inputs[0]); v, f = [], []; flat = Vector((way.x, way.y, 0)).normalized()
     for k in range(5200): z = 3 + 90 * d.random() ** 1.5; p = eye + flat * z + right * d.uniform(-.75, .75) * z + Vector((0, 0, d.uniform(-.46, .46) * z)); u = (right * .42 + Vector((0, 0, -1)) + flat * d.uniform(-.05, .05)).normalized() * d.uniform(.5, 1.3); w = right * (.0016 + z * .00016); i = len(v); v += [p - w, p + w, p + u + w * .4, p + u - w * .4]; f.append((i, i + 1, i + 2, i + 3))
     me = bpy.data.meshes.new("rain"); me.from_pydata(v, [], f); me.materials.append(s.m); o = bpy.data.objects.new("air_rain", me); S.collection.objects.link(o); shy(o)
-    hot = __main__.plain("bolt", "dfe8ff", 1, 0, 60); top = ahead(eye, way, right, 4200, -900, 1500); p = top
+    hot = __main__.plain("bolt", "dfe8ff", 1, 0, 60); top = ahead(eye, way, right, 4200, -1100, 2900); p = top
     def run(p, to, r, steps):
-        for i in range(steps): q = p.lerp(to, 1 / (steps - i)) + (right * d.uniform(-1, 1) + Vector((0, 0, d.uniform(-.4, .4)))) * (to - p).length * .10 * (i < steps - 1); __main__.lathe_between(p, q, r, hot, r * .85, 6); p = q; r *= .95; (run(p, p + right * d.uniform(-260, 260) + Vector((0, 0, -d.uniform(160, 420))), r * .45, 5) if d.random() < .3 and steps > 8 else None)
+        for i in range(steps): q = p.lerp(to, 1 / (steps - i)) + (right * d.uniform(-1, 1) + Vector((0, 0, d.uniform(-.4, .4)))) * (to - p).length * .10 * (i < steps - 1); events.lathe_between(p, q, r, hot, r * .85, 6); p = q; r *= .95; (run(p, p + right * d.uniform(-260, 260) + Vector((0, 0, -d.uniform(160, 420))), r * .45, 5) if d.random() < .3 and steps > 8 else None)
     run(top, ahead(eye, way, right, 4200, -640, 0), 5.0, 14); kit.point(*ahead(eye, way, right, 4000, -760, 700), "b8c8ff", 9e8, 60)
 def launch(eye, way, right, night):
     """The clouds under a ship that has just left its pad, lit by its own fire."""
