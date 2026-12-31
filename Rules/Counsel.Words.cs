@@ -13,7 +13,7 @@ public static partial class Counsel
         public readonly int Mark = Hash(Text);
     }
     static int Hash(string s) { uint h = 2166136261; foreach (char c in s) h = (h ^ c) * 16777619; return (int)h; }
-    static readonly Dictionary<string, Line[]> script = new[] { Matters, Plain, Table, Beforehand }.SelectMany(Read).GroupBy(l => l.Section).ToDictionary(g => g.Key, g => g.ToArray());
+    static readonly Dictionary<string, Line[]> script = new[] { Matters, Plain, Table, Beforehand, Advice }.SelectMany(Read).GroupBy(l => l.Section).ToDictionary(g => g.Key, g => g.ToArray());
     static IEnumerable<Line> Read(string text)
     {
         string section = ""; string[] when = ["any"];
@@ -47,7 +47,7 @@ public static partial class Counsel
         string Say(string section, Dictionary<string, string> words, string now = "", string must = "", int nth = 0, int salt = 0) => (Voice == Voice.Full ? Pick(section, words, now, must, nth, salt) : null) ?? Pick("plain " + section, words, now, "", 0, salt) ?? "";
         string? Pick(string section, Dictionary<string, string> words, string now, string must, int nth, int salt)
         {
-            if (!script.TryGetValue(section, out var all)) return null; var tags = now.Split(' ').Concat(speaker).ToHashSet(); var needs = must == "" ? null : must.Split(' ');
+            if (!script.TryGetValue(section, out var all)) return null; if (words.GetValueOrDefault("Turn", "") is not "" and var turn) words["Until"] = int.Parse(turn) > v.Turns ? "the match ends" : "turn " + turn; var tags = now.Split(' ').Concat(speaker).ToHashSet(); var needs = must == "" ? null : must.Split(' ');
             var fit = all.Where(l => !l.Title && Fits(l, tags, words) && (needs == null || l.When.Any(needs.Contains))).Select(l => (Line: l, At: At(l, salt))).OrderBy(x => x.At).ToList();
             if (fit.Count == 0) return null; var line = fit[Math.Min(nth, fit.Count - 1)].Line; chosen = line.Mark; return Broadcast.Fill(line.Text, words).Replace(" 1 provinces", " 1 province");
         }
@@ -217,25 +217,25 @@ No more truce between {A} and {D} since turn {Turn}. Keep out of it.
 @any
 # {A} has made a truce
 @war
-{A} has a truce with {D} until turn {Turn}. The legions they kept against each other are free now, and we are at war with {A}.
+{A} has a truce with {D} until {Until}. The legions they kept against each other are free now, and we are at war with {A}.
 @both
-Both of our enemies, {A} and {D}, have a truce until turn {Turn}. Each of them can now send more against us.
+Both of our enemies, {A} and {D}, have a truce until {Until}. Each of them can now send more against us.
 @peace
 {A} and {D} have sworn not to fight each other before turn {Turn}. That gives them time to look around, and we are easy to see.
 @proud
-{A} and {D} have a truce until turn {Turn}. When two Houses agree, it is often about a third, and I would hate to be flattered.
+{A} and {D} have a truce until {Until}. When two Houses agree, it is often about a third, and I would hate to be flattered.
 @devoted
-{A} and {D} have a truce until turn {Turn}. Let me go through our garrisons with you tonight, my liege.
+{A} and {D} have a truce until {Until}. Let me go through our garrisons with you tonight, my liege.
 @ruthless
-{A} and {D} have a truce until turn {Turn}. If we must fight one of them, choose the weaker, and choose soon.
+{A} and {D} have a truce until {Until}. If we must fight one of them, choose the weaker, and choose soon.
 @war beloved
-{A} and {D} have a truce until turn {Turn}. We could make one of our own, and asking costs {Price} influence.
+{A} and {D} have a truce until {Until}. We could make one of our own, and asking costs {Price} influence.
 @patient
-{A} and {D} are bound until turn {Turn}. Let us use that time as well as they will.
+{A} and {D} are bound until {Until}. Let us use that time as well as they will.
 @sly
-{A} and {D} have a truce until turn {Turn}. Some truces are broken, but plan as if this one holds.
+{A} and {D} have a truce until {Until}. Some truces are broken, but plan as if this one holds.
 @raa
-Truce between {A} and {D} until turn {Turn}. Expect more of them here.
+Truce between {A} and {D} until {Until}. Expect more of them here.
 
 [truce ends]
 @any
@@ -570,13 +570,13 @@ With your orders {P} falls only with a chance of {C}. That is better than it was
 [strike]
 @any
 # Nobody works {at}
-Nobody works {at} until turn {Turn}. Relief or a crackdown ends the strike at once, and the province pays again.
+Nobody works {at} until {Until}. Relief or a crackdown ends the strike at once, and the province pays again.
 @ruthless
-{P} stands still until turn {Turn}, and pays us nothing. A crackdown ends it this turn.
+{P} stands still until {Until}, and pays us nothing. A crackdown ends it this turn.
 @beloved
-{P} stands still until turn {Turn}. Send relief, and they will go back to work before you ask them to.
+{P} stands still until {Until}. Send relief, and they will go back to work before you ask them to.
 @raa
-No work {at} until turn {Turn}. Send relief.
+No work {at} until {Until}. Send relief.
 
 [uprising]
 @held
@@ -767,11 +767,11 @@ The claim of {A} has collapsed, and it cost them standing. They still hold {N} p
 [our truce]
 @any
 # Our truce with {A} holds
-Our truce with {A} holds until turn {Turn}. Until then the legions on that border can go where we need them.
+Our truce with {A} holds until {Until}. Until then the legions on that border can go where we need them.
 @forever
 Our truce with {A} holds until the match ends. The legions on that border can go where we need them.
 @raa
-Truce with {A} until turn {Turn}. Use those legions elsewhere.
+Truce with {A} until {Until}. Use those legions elsewhere.
 
 [neighbor]
 @war
@@ -839,7 +839,7 @@ The fleet of {A} lies over {W}, {Sir}. We hold {Lands} there.
 The truce between {A} and {D} ended on turn {Turn}, {Sir}.
 [plain foes truce]
 @any
-{A} and {D} have a truce until turn {Turn}, {Sir}.
+{A} and {D} have a truce until {Until}, {Sir}.
 [plain truce ends]
 @any
 Our truce with {A} ends in {Left}, {Sir}, on turn {Turn}.
@@ -892,7 +892,7 @@ We hold {N} provinces, {Sir}, and the claim needs {Need}. {P} could fall with a 
 With your orders {P} falls with a chance of {C}, {Sir}.
 [plain strike]
 @any
-Nobody works {at} until turn {Turn}, {Sir}.
+Nobody works {at} until {Until}, {Sir}.
 [plain uprising]
 @held
 There was an uprising {at}, {Sir}. The garrison held, with {Guard} left.
@@ -956,7 +956,7 @@ This is the last turn, {Sir}. We could take {P} with a chance of {C}.
 The claim of {A} has collapsed, {Sir}.
 [plain our truce]
 @any
-Our truce with {A} holds until turn {Turn}, {Sir}.
+Our truce with {A} holds until {Until}, {Sir}.
 @forever
 Our truce with {A} holds until the match ends, {Sir}.
 [plain neighbor]
@@ -1013,7 +1013,7 @@ At home everything is quiet.
 @any
 {A} has {N} provinces and {S} standing.
 @truce
-{A} has {N} provinces. The truce with them holds until turn {Turn}.
+{A} has {N} provinces. The truce with them holds until {Until}.
 @war
 {A} has {N} provinces, and is at war with us.
 @feud
@@ -1031,7 +1031,7 @@ We share no border with {A}, {Sir}. This war would win nothing yet.
 There is no just cause, {Sir}. This costs {Price} influence and {Shame} standing.
 [plain before breaking]
 @any
-We swore a truce with {A} until turn {Turn}, {Sir}. Breaking it costs {Shame} standing.
+We swore a truce with {A} until {Until}, {Sir}. Breaking it costs {Shame} standing.
 [plain before truce]
 @human
 It costs {Price} influence to ask, {Sir}. Nobody can say what they will answer.
@@ -1040,9 +1040,9 @@ It costs {Price} influence to ask, {Sir}. Nobody can say what they will answer.
 @doubtful
 {A} will probably refuse, {Sir}. It costs {Price} influence to ask.
 @open
-{A} would probably agree, {Sir}, until turn {Turn}.
+{A} would probably agree, {Sir}, until {Until}.
 @eager
-{A} will agree, {Sir}, until turn {Turn}.
+{A} will agree, {Sir}, until {Until}.
 [plain before bribe]
 @any
 We would be found out with a chance of {C}, {Sir}.
@@ -1057,7 +1057,7 @@ Your {Colors} stand at {L} and gain {N}, {Sir}.
 There are {Left} left to use it, {Sir}. Your {Colors} gain {N}.
 [plain before guest]
 @any
-{Who} would live with {A} until turn {Turn}, {Sir}.
+{Who} would live with {A} until {Until}, {Sir}.
 @doubtful
 {A} will probably refuse, {Sir}.
 [plain before duel]
@@ -1071,7 +1071,7 @@ That leaves {Guard} in {P}, {Sir}. It could then fall with a chance of {C}.
 Your House has no Politico, {Sir}. I can tell you what everybody knows, and no more than that.
 [plain away]
 @any
-Your Politico lives with {A} until turn {Turn}, {Sir}. Until then you will have to make do with me.
+Your Politico lives with {A} until {Until}, {Sir}. Until then you will have to make do with me.
 """;
 
     // ------------------------------------------------------------ the council, and why a proposal is worth it
@@ -1141,7 +1141,7 @@ At home everything is quiet: every Color works, and your circle is with you. Let
 @any
 {A} has {N} provinces and wants to rise fast. Expect new laws, bribes, and an attack on whoever looks weakest.
 @truce
-{A} is bound to us until turn {Turn}. They break their word when a truce stops being useful, so keep that border full.
+{A} is bound to us until {Until}. They break their word when a truce stops being useful, so keep that border full.
 @war
 {A} is at war with us, with {N} provinces behind them. They will look for our emptiest garrison, so let us not have one.
 @feud
@@ -1150,7 +1150,7 @@ There is a blood feud between us and {A}, and they have {N} provinces. They will
 @any
 {A} has {N} provinces and likes to strike first. Give them a full garrison to look at, and they will look elsewhere.
 @truce
-{A} is bound to us until turn {Turn}. They may not wait for that day, so let us be ready before it.
+{A} is bound to us until {Until}. They may not wait for that day, so let us be ready before it.
 @war
 {A} is at war with us, with {N} provinces behind them. They attack early and often, so walls will serve us better than words.
 @feud
@@ -1159,7 +1159,7 @@ There is a blood feud between us and {A}. Expect challenges as well as legions, 
 @any
 {A} has {N} provinces and would rather buy than fight. Watch your inner circle more than your border.
 @truce
-{A} is bound to us until turn {Turn}. Peace pays them well, so they may be glad to keep it.
+{A} is bound to us until {Until}. Peace pays them well, so they may be glad to keep it.
 @war
 {A} is at war with us, with {N} provinces behind them. War costs them money every turn, and an offer of a truce may be welcome.
 @feud
@@ -1168,7 +1168,7 @@ There is a blood feud between us and {A}. They will pay others to hurt us first,
 @any
 {A} has {N} provinces and wins land with words. Court the minor Houses near them before they do.
 @truce
-{A} is bound to us until turn {Turn}. They care for their good name, and a truce is part of it.
+{A} is bound to us until {Until}. They care for their good name, and a truce is part of it.
 @war
 {A} is at war with us, with {N} provinces behind them. They fight when they must, but their envoys are never at rest.
 @feud
@@ -1177,7 +1177,7 @@ There is a blood feud between us and {A}. They will be polite about it, and that
 @any
 {A} has {N} provinces and guards them well. They keep their word, so a fair truce with them is worth asking for.
 @truce
-{A} is bound to us until turn {Turn}. They do not break their word, so use those legions elsewhere until then.
+{A} is bound to us until {Until}. They do not break their word, so use those legions elsewhere until then.
 @war
 {A} is at war with us, with {N} provinces behind them. Do not waste bribes on them, because they catch almost everybody who tries.
 @feud
@@ -1186,7 +1186,7 @@ There is a blood feud between us and {A}. They are slow to hate, and just as slo
 @any
 {A} has {N} provinces and all the time in the world. They build, and wait for others to tire, so do not get tired near them.
 @truce
-{A} is bound to us until turn {Turn}. They keep a truce, and never forget a broken one.
+{A} is bound to us until {Until}. They keep a truce, and never forget a broken one.
 @war
 {A} is at war with us, with {N} provinces behind them. Their walls are strong, so make them come to us.
 @feud
@@ -1317,13 +1317,13 @@ We have no just cause, so this costs {Price} influence and {Shame} standing. It 
 [before breaking]
 @any
 # This breaks our word
-We swore a truce with {A} until turn {Turn}. Breaking it costs {Shame} standing, and they will hardly sign with us again.
+We swore a truce with {A} until {Until}. Breaking it costs {Shame} standing, and they will hardly sign with us again.
 @devoted
-We swore a truce with {A} until turn {Turn}, my liege. Breaking it costs {Shame} standing, and I would have to look them in the eye.
+We swore a truce with {A} until {Until}, my liege. Breaking it costs {Shame} standing, and I would have to look them in the eye.
 @ruthless
 Breaking the truce with {A} costs {Shame} standing. If we do it, then on a turn when it wins us more than one province.
 @raa
-{A} has our word until turn {Turn}. Do not break it.
+{A} has our word until {Until}. Do not break it.
 
 [before truce]
 @any
@@ -1336,9 +1336,9 @@ I cannot tell you what they will say, because a person leads {A}. Asking costs {
 @doubtful
 {A} will probably refuse. It costs {Price} influence to ask, so wait until they need the peace more than we do.
 @open
-{A} would probably agree, and it would hold until turn {Turn}. It costs {Price} influence, and frees every legion on that border.
+{A} would probably agree, and it would hold until {Until}. It costs {Price} influence, and frees every legion on that border.
 @eager
-{A} needs this more than we do and will agree. It holds until turn {Turn}, so use those legions elsewhere until then.
+{A} needs this more than we do and will agree. It holds until {Until}, so use those legions elsewhere until then.
 
 [before bribe]
 @any
@@ -1372,14 +1372,14 @@ We have {Left} left to use it, so it is worth more today than on any later day. 
 # {Who} as a guest
 @me
 # You would send me
-You would send me, my liege, and then you hear nothing from me until turn {Turn}. {A} would listen to every word that I say.
+You would send me, my liege, and then you hear nothing from me until {Until}. {A} would listen to every word that I say.
 @doubtful
 # {A} may refuse
 {A} is not looking for peace with us. They may send {who} back at the gate, and all of us would hear about it.
 @imperator
-{who} leads our legions, and would sit at their table until turn {Turn}. Our legions fight without a commander for as long.
+{who} leads our legions, and would sit at their table until {Until}. Our legions fight without a commander for as long.
 @heir
-{who} would live with {A} until turn {Turn}, and we would have nobody to send into a duel for as long.
+{who} would live with {A} until {Until}, and we would have nobody to send into a duel for as long.
 
 [before duel]
 @any

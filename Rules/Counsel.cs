@@ -110,8 +110,8 @@ public static partial class Counsel
     public static Council Hold(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Hold();
     /// <summary>The first thing to do, for the line above the orders. The same as the first proposal of Hold.</summary>
     public static Proposal? First(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Proposals(1).FirstOrDefault();
-    /// <summary>What to answer in a decision: the option, and why. Null when the Politico has no view, or nothing that can be paid.</summary>
-    public static (int Option, string Text)? On(PlayerView v, Decision d) => null;
+    /// <summary>What to answer in a decision: the option, and why. Null when the Politico has no view, or nothing that can be paid. The option is -1 when they only have something to say, because it is about them or because it makes no difference.</summary>
+    public static (int Option, string Text)? On(PlayerView v, Decision d) => new Desk(v, new(), []).On(d);
     /// <summary>A word before an order that is about to be given, such as a war, a truce, a bribe, a reform or the claim. Null when there is nothing to add.</summary>
     public static Aside? Before(PlayerView v, CounselMemory memory, Order o, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Before(o);
 
