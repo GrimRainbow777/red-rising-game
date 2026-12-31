@@ -75,7 +75,7 @@ public sealed class RivalsWindow : GameWindow
     void Page(Container c, RivalView r, float wide)
     {
         // Whatever this House needs has to stand on one page, so the arches take the height that is left.
-        (string Icon, string Text, Color Tone)[] manners = [("", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("good", Theirs(Lore.Of(r.Id).Strength), Ui.Good), ("bad", Theirs(Lore.Of(r.Id).Problem), Ui.Bad)];
+        (string Icon, string Text, Color Tone)[] manners = [("", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("good", Theirs(Lore.Paced(Lore.Of(r.Id).Strength, V.Pace)), Ui.Good), ("bad", Theirs(Lore.Of(r.Id).Problem), Ui.Bad)];
         float told = narrow ? 38 : Math.Max(38, manners.Max(m => Ui.Body.GetMultilineStringSize(m.Text, width: (wide - 40) / 3 - (m.Icon == "" ? 4 : 28), fontSize: 15).Y));
         var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - told - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 66 : 42);
         face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; high += (int)Math.Clamp(rest - face * 1.2f - (narrow ? 64 : 0), 0, narrow ? 60 : 44); Banner(c, r); if (r.Claiming) Claim(c, r);
@@ -131,20 +131,20 @@ public sealed class RivalsWindow : GameWindow
         if (r.Prizes > 0) row.Add(Chip("prize", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip), 14));
         if (r.Lancer is { } waiting) row.Add(Chip("lancer", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}.", 14));
         if (r.Screens != "") row.Add(Chip(GameScreen.Screens(r.Screens), r.Screens == Balance.Black ? "Screens are black" : "Owns the channels", Ui.Dim, r.Screens == Balance.Black ? "Black screens\nThe Rising grows more slowly in their lands, and all their Colors are angry." : "Bought channels\nTheir standing rises a little each turn, and they can bend a story more safely.", 14));
-        if (V.DockRule != DockRule.Open && V.Regions[Lore.Phobos].Owner == r.Seat) row.Add(Chip(GameScreen.Docks(V.DockRule), V.DockRule == DockRule.Toll ? "Takes a toll at Phobos" : "Closed the docks", V.DockRule == DockRule.Toll ? Ui.Dim : Ui.Bad, V.DockRule == DockRule.Toll ? $"The toll\nEvery province on Mars that is not theirs pays {Balance.TollPrice:0} credit a turn." : "Closed docks\nNo other House can use Phobos. All of them have a just cause for war.", 14));
-        foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).InText}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText), 14));
-        if (r.Reforms.Count > 2) row.Add(Chip("reform", Count(r.Reforms.Count, "reform", "reforms"), Ui.Dim, "Their reforms\n" + string.Join("\n", r.Reforms.Select(k => $"{Lore.Reform(k).Name}. {Lore.Reform(k).Text}")), 14)); else foreach (var k in r.Reforms) row.Add(Chip("law_" + k, Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
-        return row;
+        if (V.DockRule != DockRule.Open && V.Regions[Lore.Phobos].Owner == r.Seat) row.Add(Chip(GameScreen.Docks(V.DockRule), V.DockRule == DockRule.Toll ? "Takes a toll at Phobos" : "Closed the docks", V.DockRule == DockRule.Toll ? Ui.Dim : Ui.Bad, V.DockRule == DockRule.Toll ? $"The toll\nEvery province on Mars that is not theirs pays {Balance.TollText(V.Pace)} a turn." : "Closed docks\nNo other House can use Phobos. All of them have a just cause for war.", 14));
+        foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).InText}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Paced(Lore.Of(w).BonusText, V.Pace)), 14));
+        if (r.Reforms.Count > 2) row.Add(Chip("reform", Count(r.Reforms.Count, "reform", "reforms"), Ui.Dim, "Their reforms\n" + string.Join("\n", r.Reforms.Select(k => $"{Lore.Reform(k).Name}. {Law(k)}")), 14)); else foreach (var k in r.Reforms) row.Add(Chip("law_" + k, Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Law(k), 14));
+        return row; string Law(string k) => Theirs(Lore.Paced(Lore.Reform(k).Text, V.Pace));
     }
     // The lore speaks to whoever plays the House.
-    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("you send", "they send").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
+    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace(" you earn", " they earn").Replace("Yours ", "Theirs ").Replace("you send", "they send").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
 
     // ------------------------------------------------------------ their people
 
     void Someone(Container c, RivalView r, Person p)
     {
         bool restless = p.Wants != p.Office && r.Id != HouseId.Telemanus;   // in House Telemanus loyalty does not wear away
-        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait).Replace("betray you", "betray them")}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(14)).Quiet();
+        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.Paced(Lore.TraitText(p.Trait), V.Pace).Replace("betray you", "betray them")}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(14)).Quiet();
         top.Add(Portrait.Of(p, r.Id, face, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(2)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 17, Ui.Text, Ui.Title).Within(narrow ? 110 : 112, 13)).Quiet();
         t.Add(Kit.Label(p.Office.ToString(), 15, Ui.Text)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet(); t.Add(Kit.Gap(4));
         var skills = t.Add(new GridContainer { Columns = 3 }).Quiet(); skills.AddThemeConstantOverride("h_separation", 6); skills.AddThemeConstantOverride("v_separation", 0);

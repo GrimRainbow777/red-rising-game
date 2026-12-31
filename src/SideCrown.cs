@@ -35,7 +35,7 @@ public partial class SidePanel
     {
         if (region != Lore.Phobos || V.Over || V.IsMine(region)) return; var me = V.Me;
         if (me.DocksShut) note("dock_closed", "The docks are closed to your ships.", $"Closed docks\nYour provinces on Mars earn {Fewer} fewer credits, and helium-3 is worse to sell and to buy, until " + (V.DockRule == DockRule.Closed ? "their master opens them again or loses Phobos. It gives you a just cause for war." : "you hold Phobos or make peace with whoever does."), Ui.Bad);
-        else if (me.PaysToll) note("dock_toll", "You pay a toll here.", $"The toll\nEach of your provinces on Mars pays {Balance.TollPrice:0} credit a turn to {Game.HouseName(Here.Owner)}, for as long as they hold Phobos and want it.", Ui.Warn);
+        else if (me.PaysToll) note("dock_toll", "You pay a toll here.", $"The toll\nEach of your provinces on Mars pays {Balance.TollText(V.Pace)} a turn to {Game.HouseName(Here.Owner)}, for as long as they hold Phobos and want it.", Ui.Warn);
     }
     static string Fewer => $"{(1 - Balance.DocksShare) * 100:0}%";
     /// <summary>The master of Phobos decides here who may use the docks.</summary>
@@ -48,12 +48,12 @@ public partial class SidePanel
         var box = top.Add(Kit.Col(5)); var line = box.Add(Kit.Row(0)); var title = Kit.Row(8); title.Add(Kit.Label("Docks", 15, Ui.Dim, Ui.Cond)); if (planned == null) title.Add(OrderRow.Bill(new(1), Game, true)); line.Add(Rich(title, "The docks\nYou hold Phobos, so you decide who may use them. A new rule costs one command.")).Min(First);
         line.Add(Kit.Choice([
             (DockRule.Open, "Open", $"Open docks\nEverybody who is not at war with you may trade."),
-            (DockRule.Toll, "Toll", $"A toll\nEach province on Mars that belongs to somebody else pays you {Balance.TollPrice:0} credit a turn. Now that would be {paying}.\nYour Silvers pass it on to their customers, and lose {daily(Balance.TollSilver)} loyalty each turn."),
+            (DockRule.Toll, "Toll", $"A toll\nEach province on Mars that belongs to somebody else pays you {Balance.TollText(V.Pace)} a turn. Now that would be {daily(paying * Balance.TollPrice)}.\nYour Silvers pass it on to their customers, and lose {daily(Balance.TollSilver)} loyalty each turn."),
             (DockRule.Closed, "Closed", $"Closed docks\nEvery other House earns {Fewer} fewer credits on Mars, and trades helium-3 at half its worth. You are the only one who can still deliver, and you sell yours for {Balance.ClosedPrice:0.#} credits.\nYour Silvers lose {Balance.ClosedSilver:0} loyalty at once and {daily(Balance.ClosedDaily)} more each turn, and every other House gains a just cause for war."),
         ], rule, Rule, planned == null && Checker.Left(V, Game.Orders).Command < 1 ? "No commands left this turn." : null)).Grow();
         var below = box.Add(Kit.Row(8)); below.Add(Kit.Label(rule switch
         {
-            DockRule.Toll => $"{WindowParts.Count(paying, "province pays", "provinces pay")} you {Balance.TollPrice:0} credit each. Silvers −{daily(Balance.TollSilver)} a turn.",
+            DockRule.Toll => $"{WindowParts.Count(paying, "province pays", "provinces pay")} you {Balance.TollText(V.Pace)} each. Silvers −{daily(Balance.TollSilver)} a turn.",
             DockRule.Closed => $"Rivals earn {Fewer} less on Mars. Silvers −{(planned == null ? "" : $"{Balance.ClosedSilver:0}, then −")}{daily(Balance.ClosedDaily)} a turn. " + (others.Count == 0 ? "" : $"{(others.Count == 1 ? Game.HouseName(others[0].Seat) + " has" : "All of them have")} a just cause."),
             _ => "Free trade for all who are not at war with you.",
         }, 14, rule == DockRule.Closed ? Ui.Warn : Ui.Dim, wrap: true)); if (planned != null) below.Add(Kit.Label("from next turn", 15, Ui.Accent, Ui.CondSemi)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
@@ -90,7 +90,7 @@ public static class GuardText
     {
         double patience = Balance.GuardPatience(v.Scepter == g.Master), fame = Fame(v, g.Master); bool mine = g.Master == v.Seat; string they = mine ? "you" : "they", have = mine ? "You have" : "They have";
         string rule = $"During a claim and on the last {Balance.GuardTurns(v.Turns)} turns, they leave a master with less than {patience:0} standing for a House with {Balance.GuardLead:0} more, and at least {Balance.GuardLeast:0}.";
-        return g.Heir < 0 ? $"{rule} {have} {fame:0}, so they stay." : $"{have} {fame:0} standing, and {Whom(v, g.Heir, s)} {(g.Heir == v.Seat ? "have" : "has")} {Fame(v, g.Heir):0}. " + (g.Season ? $"The gates of the Citadel may open to {Whom(v, g.Heir, s)} before dawn." : rule)
+        return g.Heir < 0 ? $"{rule} {have} {Hud.Points(fame)}, so they stay." : $"{have} {Hud.Points(fame)} standing, and {Whom(v, g.Heir, s)} {(g.Heir == v.Seat ? "have" : "has")} {Hud.Points(Fame(v, g.Heir))}. " + (g.Season ? $"The gates of the Citadel may open to {Whom(v, g.Heir, s)} before dawn." : rule)
             + (mine ? $" From {patience:0} standing they stay with you." : g.Heir == v.Seat ? " More standing makes it likelier." : "");
     }
     public static string Tip(PlayerView v, Guard g, GameScreen s) => $"The Praetorian Guard\n{Text(v, g, s)}\nThe Guard serves the office and not the House. Whoever wins it gets the Citadel, half of its garrison and the Dawn Scepter.";

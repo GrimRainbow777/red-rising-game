@@ -112,7 +112,7 @@ public static class Hud
     /// <summary>A label of the frame.</summary>
     public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false) => Kit.Label(text, Fine(size), color, font, wrap);
     /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
-    public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
+    public static string Whole(World w, double pace) => Lore.Paced(Lore.Of(w).BonusText, pace) is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
     public static (string Word, Color Tone) State(Obedience o) => o switch { Obedience.Willing => ("Willing", Ui.Good), Obedience.Slowing => ("Slowing", Ui.Warn), Obedience.Striking => ("Striking", Ui.Bad), _ => ("Defiant", Ui.RebelRed.Lightened(.2f)) };
     public static readonly Color Rebel = Ui.RebelRed.Lightened(.25f);

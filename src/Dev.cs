@@ -435,7 +435,12 @@ public partial class Dev : Node
                 for (int i = 0; i < 8 && G!.Busy; i++) { var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if (all.Any(b => b.Text is "Ready" or "Continue")) break; await Do(all.Any(b => b.GetType().Name == "AnswerRow") ? ["answer", "1"] : ["key", "Escape"]); await Frames(4); }
                 await Do(["where"]); break;
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
-            case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
+            case "follow":
+            {
+                // While somebody else has the file open it cannot be read. The next frame tries again.
+                static string[] Lines(string file) { try { return System.IO.File.Exists(file) ? System.IO.File.ReadAllLines(file) : []; } catch (System.IO.IOException) { return []; } }
+                for (int done = 0; ; await Frames(1)) foreach (var line in Lines(a[1]).Skip(done)) { done++; await Run(line); }
+            }
             case "wait": await Frames(int.Parse(a[1])); break;
             case "pick": GD.Print(G!.Map.PickTest()); break;
             // watch: waits until the replay is over, and says how long the program of the turn is and what asks for an answer

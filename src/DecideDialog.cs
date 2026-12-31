@@ -35,7 +35,7 @@ public static partial class DecideDialog
             Title(right, look.From, ev.Title, look.Tint, count, false); bool tale = story.Length > 330 || ev.Options.Length > 3; right.Add(Prose(story, tale ? 16 : story.Length < 140 ? 20 : 18, air: tale ? 4 : 7));
         }
         if (d.Key is "truce" or "guest" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
-        if (rival != null && !duel) body.Add(Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless)); else if (d.Someone is { } who) body.Add(Stranger(v, who));
+        if (rival != null && !duel) body.Add(Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(v, restless)); else if (d.Someone is { } who) body.Add(Stranger(v, who));
         string plan = ""; bool mercy = false; bool crowd = ev.Options.Length > 3, paid = ev.Options.Any(o => o.Price != default); Container answers = duel ? Kit.Row(14) : Kit.Col(crowd ? 7 : 8); if (duel) Fight(); else body.Add(Kit.Spring()).Grow(false, true);
         body.Add(answers);
         void Choose(int i)
@@ -203,12 +203,12 @@ public static partial class DecideDialog
         {
             int n = of(p), now = v.Me.Holder(office) is { } h ? of(h) : 0; var x = row.Add(Kit.Row(10)).Grow(); x.Add(new Dial(icon, "", n, n > now, $"{name} {n}\nOut of 10.", 26)); var c = x.Add(Kit.Col(0)).Mid(); c.Add(Kit.Label(name, 16, n > now ? Ui.Text : Ui.Dim, Ui.Semi)); c.Add(Kit.Label($"Your {office} has {now}", 14, Ui.Dim));
         }
-        col.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true)); return box;
+        col.Add(Kit.Label($"{p.Trait}. {Lore.Paced(Lore.TraitText(p.Trait), v.Pace)}", 15, Ui.Dim, wrap: true)); return box;
     }
-    static Control Adviser(Person p)
+    static Control Adviser(PlayerView v, Person p)
     {
         var tone = Trust(p); var box = Facts(out var col); var row = col.Add(Kit.Row(12)); row.Add(Kit.Icon("loyalty", 24, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)); row.Add(Kit.Label(Hud.Points(p.Loyalty), 26, tone, Ui.CondBold)); row.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Grow();
-        col.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true)); return box;
+        col.Add(Kit.Label($"{p.Trait}. {Lore.Paced(Lore.TraitText(p.Trait), v.Pace)}", 15, Ui.Dim, wrap: true)); return box;
     }
 
     // ------------------------------------------------------------ what an answer does

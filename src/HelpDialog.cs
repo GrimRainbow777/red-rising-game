@@ -24,7 +24,7 @@ public static partial class HelpDialog
             new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
                 () => Kit.Badge(v.Me.Id, 150), $"place_{home}", "place", Channel.Society, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "good", "Your strength", me.Strength, Ui.Good); Tile(r, "bad", "Your burden", me.Problem, Ui.Warn); Tile(r, "land", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
+                    var r = c.Add(Tiles()); Tile(r, "good", "Your strength", Lore.Paced(me.Strength, v.Pace), Ui.Good); Tile(r, "bad", "Your burden", me.Problem, Ui.Warn); Tile(r, "land", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
                 }),
             new("What you want", GameScreen.Upper(v.Prize), $"Meet these four conditions, then claim it in front of everyone and hold on for {v.ClaimHold} turns. If nobody has won by the end of turn {v.Turns}, the strongest House takes the prize.", () => Sign("claim"), $"place_{v.Throne}", "place", Channel.Society, c => Conditions(c, v)),
             new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Sign("command"), "legions_1", "legions", Channel.Society, c =>
@@ -306,7 +306,7 @@ public static partial class HelpDialog
         foreach (var w in worlds)
         {
             var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add<Control>(w is World.Belt or World.Saturn ? new WorldIcon(w, w == World.Belt ? 62 : 36).Min(68, 68) : new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
-            var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(info.BonusText, Ui.Text));
+            var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(Lore.Paced(info.BonusText, v.Pace), Ui.Text));
             var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).InText).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
         }
         if (worlds.Count == 1)
@@ -314,19 +314,19 @@ public static partial class HelpDialog
             // One world has room for all its provinces: what they are, who holds them, and where their roads lead.
             Part(c, "Its provinces", "land"); var land = Facts(c); string Holder(int region) => v.Regions[region].Owner is var owner && owner == v.Seat ? "you" : owner switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => g.HouseName(owner) };
             foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, r.Owner == Region.Minor ? Ui.Holder(r.Id) : info.Satellite ? "station" : "land", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
-            Part(c, "The road to Luna", "dock"); Docks(Facts(c)); return;
+            Part(c, "The road to Luna", "dock"); Docks(v, Facts(c)); return;
         }
         Part(c, "Fleet lanes", "lane"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "lane", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.FlightShare(v.Me, Lore.Regions[hop.Id].World, Lore.Regions[hop.l].World):0.##} helium-3, and striking Blues do not fly.");
         Fact(f, "ship", "Your fleet", $"It lies over one world, and an Iron Rain falls only there. Sending it one lane further costs {Money(v, new Order(OrderKind.Fleet))}. If an enemy fleet is already there, the two fight. The page about war tells you how.");
         Fact(f, "praetorian", "The home fleet", "Until somebody takes the Citadel, the Sovereign's own ships guard Luna. No other fleet can lie there.");
-        Docks(f);
+        Docks(v, f);
         if (worlds.Contains(World.Belt)) Fact(f, "station", "The stations of the Belt", Balance.Perk(Lore.Hildas)!);
     }
-    static void Docks(Container f)
+    static void Docks(PlayerView v, Container f)
     {
         Fact(f, "dock", "The docks of Phobos", Balance.Perk(Lore.Phobos)!);
-        Fact(f, "dock_toll", "Open, toll or closed", $"The master of Phobos decides with one command. A toll brings {Balance.TollPrice:0} credit a turn for each province on Mars that belongs to somebody else. While the docks are closed, only the master can deliver, and sells helium-3 for {Balance.ClosedPrice:0.#} credits. That hands every other House a just cause for war. Silvers dislike a toll, and closed docks even more.");
+        Fact(f, "dock_toll", "Open, toll or closed", $"The master of Phobos decides with one command. A toll brings {Balance.TollText(v.Pace)} a turn for each province on Mars that belongs to somebody else. While the docks are closed, only the master can deliver, and sells helium-3 for {Balance.ClosedPrice:0.#} credits. That hands every other House a just cause for war. Silvers dislike a toll, and closed docks even more.");
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {

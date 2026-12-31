@@ -200,20 +200,24 @@ public static partial class Balance
     public static double MineHelium(int region) => Lore.Regions[region].World == World.Mars ? 4 : 1.5;
     public static double MineCredits(int region) => Lore.Regions[region].World == World.Mars ? 0 : 2;
     /// <summary>The same in words: "4 helium-3", or "1.5 helium-3 and 2 credits".</summary>
-    public static string MineText(int region) => FormattableString.Invariant($"{MineHelium(region):0.#} helium-3") + (MineCredits(region) is > 0 and var c ? $" and {c:0.#} credits" : "");
+    public static string MineText(int region, double pace) => FormattableString.Invariant($"{MineHelium(region) * pace:0.#} helium-3") + (MineCredits(region) * pace is > 0 and var c ? FormattableString.Invariant($" and {c:0.#} credits") : "");
     /// <summary>Credits that Io, the breadbasket, earns for each province of its owner at Jupiter and Saturn. Credits by which legions raised on Callisto are cheaper.</summary>
     public const double IoHarvest = 2, CallistoDiscount = 2;
     public static bool Rim(int region) => Lore.Regions[region].World is World.Jupiter or World.Saturn;
     /// <summary>What remains of the credits of a province on Mars while the docks of Phobos are closed.</summary>
     public const double DocksShare = .75;
+    /// <summary>The same for a province of this match, whoever holds it now.</summary>
+    public static string? Perk(PlayerView v, int region) => region == Lore.Citadel && v.Regions[region].Owner is >= 0 and var master && master != v.Seat
+        ? $"The Praetorians serve whoever holds the Citadel. While somebody claims the seat, and on the last {GuardTurns(v.Turns)} turns of the match, they may open the gates to a House with far more standing."
+        : region == Lore.Citadel && v.Regions[region].Owner == Region.Rebels ? null : Perk(region, v.IsMine(region), v.Pace, v.Scepter == v.Seat);
     /// <summary>What makes a province special, in one sentence, or null. Mine is true for the House that holds it.</summary>
-    public static string? Perk(int region, bool mine = false) => region switch
+    public static string? Perk(int region, bool mine = false, double pace = 1, bool scepter = false) => region switch
     {
         Lore.Phobos => $"Trade port of Mars. While rebels or an enemy of yours hold it, your provinces on Mars earn {(1 - DocksShare) * 100:0}% fewer credits, and helium-3 sells for half. Whoever holds it can also take a toll from everybody else, or close the docks to all of them.",
         _ when region == Lore.SouthernIce => $"Home of the Obsidians. Whoever holds it can raise war bands here, for as long as the clans believe that Golds are gods.",
-        Lore.Citadel when mine => $"The Praetorians serve you while your standing is at least {GuardPatience(false):0}. Below that they may open the gates to a House with far more, above all while somebody claims the seat.",
+        Lore.Citadel when mine => $"The Praetorians serve you while your standing is at least {GuardPatience(scepter):0}. Below that they may open the gates to a House with far more, above all while somebody claims the seat.",
         Lore.Citadel => $"With {SenateStanding:0} standing you can court the Praetorians. That way the Senate also hands over the Dawn Scepter, and your claim is won sooner.",
-        Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credits for each province they hold at Jupiter and Saturn.",
+        Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest * pace:0.#} credits a turn for each province they hold at Jupiter and Saturn.",
         Lore.Callisto => $"Training grounds. Legions raised here cost {CallistoDiscount:0} fewer credits each.",
         Lore.Hildas or Lore.Ceres => $"Resting place on the road to the Rim. Whoever holds a station of the Belt burns half as much helium-3 on every flight there or away from there, and takes a toll from all others: {LegionToll:0} credit for each legion and {FleetToll:0} for a fleet. Enemies are turned away and burn twice as much.",
         _ => null,
