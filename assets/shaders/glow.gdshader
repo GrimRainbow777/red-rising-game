@@ -53,11 +53,14 @@ void fragment() {
 	} else if (kind < 7.0) {
 		// Smoke: a dark cloud.
 		float puff = noise(p * 2.6 + seed * 7.0) * 0.6 + noise(p * 6.0 + seed - t * 1.5) * 0.4; cover = smoothstep(0.25, 0.75, puff * 1.3 - r * 0.9 + 0.35) * v_tint.a * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.4, t) * smoothstep(1.0, 0.8, r); light = v_tint.rgb * cover;
-	} else {
+	} else if (kind < 8.0) {
 		// Umbrella: the plume of a volcano on a moon without air. It rises from a and falls back in a wide arch.
 		float x = p.x * 0.5 + 0.5, y = p.y, arch = 0.80 - 0.62 * y * y, rain = 0.6 + 0.6 * noise(vec2(atan(y, x) * 9.0 + seed, length(vec2(x, y)) * 7.0 - TIME * 0.9));
 		float shell = bell((x - arch) / 0.10) * smoothstep(1.0, 0.75, abs(y)), veil = smoothstep(arch + 0.04, arch - 0.35, x) * 0.28 * smoothstep(0.95, 0.4, abs(y)), stem = bell(y / (0.035 + 0.10 * x)) * smoothstep(arch, 0.0, x) * 1.3;
 		light = v_tint.rgb * (shell * 0.9 + veil + stem) * rain;
+	} else {
+		// Swing: a blade that the eye still sees where it was a moment ago. The tip is at a, and it has no hard line in it, so that many of them side by side become one sheet of light.
+		light = v_tint.rgb * bell(p.y * 2.1) * smoothstep(1.0, 0.7, abs(p.y)) * pow(0.5 - 0.5 * p.x, 1.2);
 	}
 	// Light on light adds up to less in Forward+.
 	ALBEDO = paint(light * (OUTPUT_IS_SRGB ? 1.0 : 1.15), OUTPUT_IS_SRGB); ALPHA = cover;

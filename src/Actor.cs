@@ -30,7 +30,7 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
         Fist = Stands with { ArmR = V(.30f, .10f, 1.95f, 1.15f), Spine = V(0, 0, 0, .06f) },
         Speaks = Stands with { ArmL = V(-.10f, .30f, .9f, .8f), ArmR = V(.55f, .16f, 1.15f, .25f), Spine = V(.04f, .06f, 0, -.04f) },
         Drives = Stands with { LegL = V(.12f, .16f), LegR = V(-.12f, .10f), ArmL = V(.72f, .08f, .62f, .22f), ArmR = V(.72f, .08f, .62f, .22f), Spine = V(.02f, 0, 0, -.04f) },
-        Falls = new(V(.75f, 1.25f, .3f), V(.10f, .75f, .4f), V(-.45f, .85f, .5f, 0), V(.30f, 1.05f, .4f, 0), V(-.28f, .25f, .2f, -.35f), .12f, new(.6f, .8f)),
+        Falls = new(V(.75f, 1.25f, .3f), V(.10f, .75f, .4f), V(-.45f, .85f, .5f, 0), V(.30f, 1.05f, .4f, 0), V(-.28f, .25f, .2f, -.35f), .12f, new(1.2f, -.6f)),
         Lies = new(V(.10f, .30f, .5f), V(-.05f, .12f, .5f), V(.05f, 1.15f, .35f, .2f), V(.15f, .75f, .25f, 0), V(0, .12f, .5f, .05f), 0, new(.2f, .4f));
 
     /// <summary>One step after another. Phase counts them, two to a round.</summary>
@@ -62,8 +62,10 @@ public partial class Actor : Node3D
             var o = At(new(0, 1.735f * tall, .005f)); var up = (At(new(0, 2.735f * tall, .005f)) - o).Normalized(); var ahead = (At(new(0, 1.735f * tall, 1.005f)) - o).Normalized(); return Transform * new Transform3D(new Basis(up.Cross(ahead), up, ahead) * new Basis(Vector3.Right, -.20f), o);
         }
     }
-    /// <summary>Where the blade begins, and its tip, which lies ahead of the straight line because the blade is curved, see Razor.</summary>
-    public (Vector3 Hilt, Vector3 Tip) Edge => (Transform * hand.Position, Transform * (hand.Transform * new Vector3(0, 1.18f, .10f)));
+    /// <summary>A point on the blade, from the hand at 0 to the tip at 1. The blade is curved, see Razor.</summary>
+    public Vector3 Blade(float u) => Transform * (hand.Transform * new Vector3(0, 1.18f * u, .10f * u * u));
+    /// <summary>Turns the razor in the hand until it points this way, and how goes from 0 to 1. The next posture forgets it.</summary>
+    public void Aim(Vector3 way, float how) => hand.Basis = new Basis(Quaternion.Identity.Slerp(new Quaternion(hand.Basis.Y, (Transform.Basis.Inverse() * way).Normalized()), how)) * hand.Basis;
 
     /// <param name="own">Tells two people with the same figure apart: hair, and what they wear.</param>
     public Actor(string figure, Color paint, float own = .5f, bool armed = false)
@@ -99,7 +101,7 @@ public partial class Actor : Node3D
     public void Light(IEnumerable<StringName> shared) { var of = CityParts.Look("figure"); foreach (var k in shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) skin.SetShaderParameter(k, v); }
 
     /// <summary>The same posture with both hands at these places of the scene and the elbows below them. What is too far away gets a straight arm.</summary>
-    public Posture Reach(Posture p, Vector3 left, Vector3 right) => p with { ArmL = Arm(p, 1, left), ArmR = Arm(p, -1, right) };
+    public Posture Reach(Posture p, Vector3? left, Vector3 right) => p with { ArmL = left is { } l ? Arm(p, 1, l) : p.ArmL, ArmR = Arm(p, -1, right) };
     Vector4 Arm(Posture p, int e, Vector3 at)
     {
         at = Transform.AffineInverse() * at + new Vector3(0, p.Drop * tall, 0); at = Y(X(at, new(0, .93f * tall, 0), -p.Spine.X), default, -p.Spine.Y) - new Vector3(e * shoulder, 1.44f, 0) * tall; const float upper = .28f, lower = .30f, off = .035f;
@@ -108,6 +110,8 @@ public partial class Actor : Node3D
     }
 
     // ------------------------------------------------------------ the same bends as in the shader
+    /// <summary>Where the ankle of the left leg is with 1, and that of the right one with -1, in the space of the scene.</summary>
+    public Vector3 Ankle(int side) { var leg = side > 0 ? pose.LegL : pose.LegR; return Transform * (X(X(new(side * .10f * tall, .11f * tall, 0), new(0, .49f * tall, 0), leg.Y), new(0, .93f * tall, 0), -leg.X) - new Vector3(0, pose.Drop * tall, 0)); }
     Vector3 Hand(int side) => Bent(side, new(side * (shoulder + .035f) * tall, .86f * tall, .01f));
     Vector3 Bent(int e, Vector3 v)
     {
