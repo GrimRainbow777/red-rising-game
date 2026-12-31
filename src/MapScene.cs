@@ -141,7 +141,7 @@ public partial class MapStage
         if (spreading >= 0)
         {
             // The new color runs outwards from the middle of the province, a little further than its border to reach the bands of its neighbors.
-            spread += dt / .75f; var at = Lore.Regions[spreading]; var u = Projection.Unit(MapGeo.Rad(at.Lat), MapGeo.Rad(at.Lon)); front = new(u.X, u.Y, u.Z, (1 - MathF.Pow(1 - Math.Min(spread, 1), 1.6f)) * spreadTo); skin.SetShaderParameter(Param.FrontAt, spreading); if (spread >= 1) { spreading = -1; turnover = 1; front.W = -1; }
+            spread += dt / .75f; var at = Lore.Regions[spreading]; var u = Projection.Unit(MapGeo.Rad(at.Lat), Meridian(at)); front = new(u.X, u.Y, u.Z, (1 - MathF.Pow(1 - Math.Min(spread, 1), 1.6f)) * spreadTo); skin.SetShaderParameter(Param.FrontAt, spreading); if (spread >= 1) { spreading = -1; turnover = 1; front.W = -1; }
         }
         else turnover = Math.Min(1, turnover + dt / .5f);
         skin.SetShaderParameter(Param.Turnover, turnover); skin.SetShaderParameter(Param.Front, front);
@@ -149,7 +149,7 @@ public partial class MapStage
     /// <summary>How far the land of a province reaches from its middle, in radians.</summary>
     float ReachOf(int region)
     {
-        if (ids == null) return 1; var r = Lore.Regions[region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); float least = 1; int tall = ids.Length / idsWide, step = Math.Max(1, idsWide / 256);
+        if (ids == null) return 1; var r = Lore.Regions[region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), Meridian(r)); float least = 1; int tall = ids.Length / idsWide, step = Math.Max(1, idsWide / 256);
         for (int y = step / 2; y < tall; y += step) for (int x = step / 2; x < idsWide; x += step) if (ids[y * idsWide + x] == region) least = Math.Min(least, u.Dot(Projection.Unit(Math.PI * (.5 - (double)y / tall), Math.Tau * ((double)x / idsWide - .5))));
         return MathF.Acos(Math.Clamp(least, -1, 1));
     }
@@ -227,7 +227,7 @@ public partial class MapStage
             if (sel != null)
             {
                 // The grid stands on its point, like the marks, and its dots are always about seven pixels apart.
-                double la = MapGeo.Rad(sel.Lat), lo = MapGeo.Rad(sel.Lon); Vector3 east = new((float)Math.Cos(lo), 0, (float)-Math.Sin(lo)), north = new((float)(-Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(la) * Math.Cos(lo))), a = (east + north).Normalized();
+                double la = MapGeo.Rad(sel.Lat), lo = Meridian(sel); Vector3 east = new((float)Math.Cos(lo), 0, (float)-Math.Sin(lo)), north = new((float)(-Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(la) * Math.Cos(lo))), a = (east + north).Normalized();
                 body.Skin.SetShaderParameter(Param.GridA, new Vector4(a.X, a.Y, a.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 7))))); body.Skin.SetShaderParameter(Param.GridB, (north - east).Normalized());
             }
         }

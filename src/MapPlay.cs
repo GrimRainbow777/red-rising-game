@@ -30,7 +30,7 @@ public partial class MapStage
     }
     const float Budget = 17;   // seconds for what happens on the map, with the words that go with it
     const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
-    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
+    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; HcLive live = null!; int told; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
     readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, int Seed);
@@ -57,7 +57,7 @@ public partial class MapStage
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; } foreach (var a in chosen) a.Reels?.Reels[0].Ready();
-        after = then; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
+        after = then; heard = false; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
         hover = Hot.None; grip = Grip.None; dragging = false; if (panX.X != 0 || panY.X != 0) { panning = true; panX.To = panY.To = 0; } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
     }
@@ -169,9 +169,15 @@ public partial class MapStage
     {
         if (!Playing) return; bool film = act is { Film: true } && actTime < Lead + act.Reels!.Length - .01f;   // in a film, and on the way to it, a click ends only the film, so that the player still sees on the map what came of it
         void Next() { if (film) NextReel(); else Skip(); }
-        if (e is InputEventMouseButton { Pressed: true } b) { GetViewport().SetInputAsHandled(); if (b.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight)) Next(); }
+        if (e is InputEventMouseButton { Pressed: true } b)
+        {
+            // The second half of a double click on End turn comes when the replay is already there, and does not mean it.
+            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight) return; bool late = b.DoubleClick && !heard; heard = true; if (!late) Next();
+        }
         else if (e is InputEventKey { Pressed: true } k)
         {
+            // A key that is held down repeats itself. It skips one thing and not everything after it, or whoever ends the turn with Enter would never see the replay.
+            if (k.Echo) { GetViewport().SetInputAsHandled(); return; }
             // Other keys skip too, but then still do what they always do. In a film they only end the film, or a window would open while the replay goes on behind it.
             if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
         }
@@ -191,9 +197,9 @@ public partial class MapStage
     {
         x = Vector2.Right; y = Vector2.Down; size = 100; at = default; var r = Lore.Regions[region]; if (face != r.World || built != r.World) return false;
         if (r.Satellite) { if (sats.Find(s => s.Region == region) is not { } s) return false; at = s.At; size = s.Unit * s.Extent * 1.7f; return true; }
-        if (!Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out at, out float vis) || vis < .05f) return false; size = Math.Clamp(DiscSize * .55f, 90, 300);
+        if (!Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out at, out float vis) || vis < .05f) return false; size = Math.Clamp(DiscSize * .55f, 90, 300);
         // On a globe a ring on the ground looks like an ellipse near the edge.
-        turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out _, out var up); var lean = new Vector2(up.X, -up.Y); if (lean.Length() < .05f) return true; y = lean.Normalized(); x = new(-y.Y, y.X); y *= Math.Max(up.Z, .35f); return true;
+        turn.Place(MapGeo.Rad(r.Lat), Meridian(r), 0, out _, out var up); var lean = new Vector2(up.X, -up.Y); if (lean.Length() < .05f) return true; y = lean.Normalized(); x = new(-y.Y, y.X); y *= Math.Max(up.Z, .35f); return true;
     }
     Color SideColor(int side) => side == Region.Rebels ? Ui.RebelRed : side == Region.Minor ? Ui.Neutral : OwnerColor(side);
 
@@ -259,7 +265,7 @@ public partial class MapStage
     /// <summary>Gives every ship of an Iron Rain its landing place somewhere in the province.</summary>
     void Arm(Happening h)
     {
-        var rng = new Random(h.Region * 31 + h.Turn); float N() => (float)rng.NextDouble(); var r = Lore.Regions[h.Region]; double la = MapGeo.Rad(r.Lat), lo = MapGeo.Rad(r.Lon), wide = r.Satellite ? 0 : Math.Min(ReachOf(h.Region), .75f);
+        var rng = new Random(h.Region * 31 + h.Turn); float N() => (float)rng.NextDouble(); var r = Lore.Regions[h.Region]; double la = MapGeo.Rad(r.Lat), lo = Meridian(r), wide = r.Satellite ? 0 : Math.Min(ReachOf(h.Region), .75f);
         for (int i = 0; i < 260; i++)
         {
             double a = la, b = lo; var spot = Vector2.FromAngle(N() * MathF.Tau) * MathF.Sqrt(N());
@@ -284,7 +290,7 @@ public partial class MapStage
     {
         float to = 0; if (act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived)
         {
-            var r = Lore.Regions[act.What.Region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); blaze.X = u.X; blaze.Y = u.Y; blaze.Z = u.Z; to = MapGeo.Smooth(.8f, 2.0f, actTime) * MapGeo.Smooth(act.Length, act.Length - .35f, actTime) * (r.Satellite ? 0 : 1); to *= .85f + .15f * MathF.Sin(actTime * 47) * MathF.Sin(actTime * 31);
+            var r = Lore.Regions[act.What.Region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), Meridian(r)); blaze.X = u.X; blaze.Y = u.Y; blaze.Z = u.Z; to = MapGeo.Smooth(.8f, 2.0f, actTime) * MapGeo.Smooth(act.Length, act.Length - .35f, actTime) * (r.Satellite ? 0 : 1); to *= .85f + .15f * MathF.Sin(actTime * 47) * MathF.Sin(actTime * 31);
             foreach (var d in drops) if (d.At <= actTime && d.At > actTime - dt) shake = Math.Min(1, shake + .07f * d.Size);
         }
         blaze.W = MapGeo.Damp(blaze.W, to, 14, dt);

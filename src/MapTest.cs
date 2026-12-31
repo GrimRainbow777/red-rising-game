@@ -19,9 +19,9 @@ public partial class MapStage
             if (Unrolled < 1) turn = new Projection { Bend = turn.Bend, Lon = lo, Lat = la, Tall = turn.Tall };
             foreach (var r in Lore.Regions.Where(r => r.World == w && !r.Satellite))
             {
-                Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var at, out var vis); if (vis < .05f) continue;
+                Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out var at, out var vis); if (vis < .05f) continue;
                 if (!PointAt(at, out var a, out var b)) { bad++; wrong += r.Name + " missed; "; continue; }
-                worst = Math.Max(worst, Math.Max(Math.Abs(a - MapGeo.Rad(r.Lat)), Math.Abs(Projection.Wrap(b - MapGeo.Rad(r.Lon))))); if (Ground(a, b) == r.Id) good++; else { bad++; wrong += $"{r.Name} gave {Ground(a, b)}; "; }
+                worst = Math.Max(worst, Math.Max(Math.Abs(a - MapGeo.Rad(r.Lat)), Math.Abs(Projection.Wrap(b - Meridian(r))))); if (Ground(a, b) == r.Id) good++; else { bad++; wrong += $"{r.Name} gave {Ground(a, b)}; "; }
             }
         }
         turn = keep; PlaceMarks(); int hits = 0, all = 0;

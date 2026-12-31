@@ -11,7 +11,7 @@ namespace RedRising;
 public partial class MapStage
 {
     const int Praetorians = -9;   // stands for the neutral home fleet, which belongs to no seat
-    readonly List<int> havens = []; float moored = 1;   // falls to 0 during a replay, when everything else has to step back
+    readonly List<int> havens = []; float moored = 1, posted = 1;   // the fleets, and the signposts to other worlds: they fall to 0 during a replay, when everything else has to step back and no button can be pressed
 
     /// <summary>Whose fleets lie over a world: the Praetorians, the player, the rivals.</summary>
     List<int> FleetsOver(World w)
@@ -62,11 +62,11 @@ public partial class MapStage
     {
         if (built is not { } w || Unrolled > .1f || zoom.X > .5) return; float a = moored * MapGeo.Smooth(.4f, .1f, (float)zoom.X); if (a < .02f) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); Sign(l, over[i], at + new Vector2(0, 40) * k, (over.Count > 2 ? 13 : 11) * k, a); }
     }
-    readonly List<Rect2> moorings = [];
+    readonly List<Rect2> moorings = []; int column;   // from here on they are fleets that stand one below the other along the edge of the globe
     /// <summary>Notes where the moons and the signs of the fleets stand, so that no mark and no button hides one.</summary>
     void MoorBoxes()
     {
-        moorings.Clear(); if (built is not { } w || showcase) return; if (aside.Size.X > 0) moorings.Add(aside); foreach (var s in sats) { float r = s.Unit * s.Extent * (s.Works != null ? 1.05f : 1.24f) * .95f; moorings.Add(new Rect2(s.At - new Vector2(r, r), new Vector2(r, r) * 2)); } if (Unrolled > .1f || zoom.X > .3) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 54) * k)); }
+        moorings.Clear(); column = 99; if (built is not { } w || showcase) return; if (aside.Size.X > 0) moorings.Add(aside); foreach (var s in sats) { float r = s.Unit * s.Extent * (s.Works != null ? 1.05f : 1.24f) * .95f; moorings.Add(new Rect2(s.At - new Vector2(r, r), new Vector2(r, r) * 2)); } if (Unrolled > .1f || zoom.X > .3) return; var over = FleetsOver(w); if (surface && over.Count > 2) column = moorings.Count; for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 54) * k)); }
     }
     /// <summary>The sign of a fleet leads to a province of the same House below, because the orders against a fleet are given there. -1 without a sign at that point or a province.</summary>
     int FleetAt(Vector2 at)
@@ -86,20 +86,21 @@ public partial class MapStage
         if (society) { l.Stamp("disc", at, r * 1.45f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.28f, c.Alpha(a)); l.Stamp("disc", at, r * 1.12f, Night.Alpha(a)); l.Tri(at + new Vector2(0, r * .12f), -r * .78f, c.Alpha(a)); return; }
         float tri = r * 2.1f - 2; l.Tri(at, tri, Night.Alpha(.92f * a), 2.6f); l.Tri(at, tri, White.Alpha(a), 1.1f); l.Tri(at, tri, c.Alpha(a)); Charge(l, HouseOf(who), at, tri, a);
     }
-    /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up, 6 and 7 for further down, 8 and 9 for level with it.</summary>
+    /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up, 6 and 7 for further down, 8 and 9 for level with it, 10 to 15 for beside its name with the row of provinces, from the planet downwards, from there upwards and from the name downwards, 16 to 19 for above and below that name.</summary>
     readonly Dictionary<World, int> corner = []; readonly List<Rect2> berths = [];
-    static Vector2 Berth(MapSolar.Planet p, int n, int way) => way > 7 ? p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 2.2f : 1.05f) + 84), (n % 2 * 2 - 1) * ((n + 1) / 2) * 31) : p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 1.9f : .80f) + 28 + n % 2 * 8), (way is 2 or 3 or 6 or 7 ? 1 : -1) * (p.Px * .62f + (way > 3 ? 40 : 12) + n * 31));
+    Vector2 Berth(MapSolar.Planet p, int n, int way) => way > 15 ? new Vector2(NameOf(p).GetCenter().X + 16 - (way & 1) * 32, way < 18 ? NameOf(p).Position.Y - 20 - n * 31 : NameOf(p).End.Y + 20 + n * 31) : way > 9 ? p.Screen + new Vector2(((way & 1) * 2 - 1) * Math.Max(p.Px * (p.World == World.Saturn ? 2.2f : 1.05f) + 84, Math.Max(NameOf(p).End.X - p.Screen.X, p.Screen.X - NameOf(p).Position.X) + 48), way > 13 ? p.Px * .62f + 26 + n * 31 : (way < 12 ? 1 : -1) * (n * 31 - p.Px * .3f)) : way > 7 ? p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 2.2f : 1.05f) + 84), (n % 2 * 2 - 1) * ((n + 1) / 2) * 31) : p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 1.9f : .80f) + 28 + n % 2 * 8), (way is 2 or 3 or 6 or 7 ? 1 : -1) * (p.Px * .62f + (way > 3 ? 40 : 12) + n * 31));
+    Rect2 NameOf(MapSolar.Planet p) { foreach (var x in names) if (x.Planet == p) return x.Box; return new Rect2(p.Screen, Vector2.Zero); }
     /// <summary>The room of one fleet there, with its badge.</summary>
-    static Rect2 BerthBox(MapSolar.Planet p, int n, int way) => new(Berth(p, n, way) + new Vector2((way & 1) * 32 - 70, -17), new(108, 32));
+    Rect2 BerthBox(MapSolar.Planet p, int n, int way) => new(Berth(p, n, way) + new Vector2((way & 1) * 32 - 70, -17), new(108, 32));
     /// <summary>The corner where a fleet hides the least of the names, the other planets and the Sun. It changes only for a much better one.</summary>
     int Corner(MapSolar.Planet p, int fleets)
     {
         int last = corner.GetValueOrDefault(p.World!.Value, -1), best = 0; float least = 1e9f;
-        for (int way = 0; way < 10; way++)
+        for (int way = 0; way < 20; way++)
         {
-            float cost = (way > 7 ? 90 : way * 60) - (way == last && ink > 0 ? 100 : 0); for (int n = 0; n < fleets; n++)
+            float cost = (way > 9 ? way * 15 : way > 7 ? 90 : way * 60) - (way == last && ink > 0 ? 100 : 0); for (int n = 0; n < fleets; n++)
             {
-                var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 2; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f) * 6;
+                var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 8; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f) * 6;
                 foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 24; i++) if (c.DistanceTo(box.Position + new Vector2(i % 8 + .5f, i / 8 + .5f) * box.Size / new Vector2(8, 3)) < r) hit++; return hit * box.Area / 12; }
             }
             if (cost < least) (least, best) = (cost, way);
@@ -117,9 +118,9 @@ public partial class MapStage
     void Moor(Layer l, MapSolar.Planet p, int fleets, int way)
     {
         Rect2 all = default; for (int i = 0; i < fleets; i++) { var box = BerthBox(p, i, way); all = i == 0 ? box : all.Merge(box); }
-        var to = p.Screen.Clamp(all.Position, all.End); var d = to - p.Screen; float from = p.Px * (p.World == World.Saturn ? 1.6f : 1.04f) + 4; if (d.Length() < from + 8) return; d = d.Normalized(); l.Bar(p.Screen + d * from, to, 2.6f, Night.Alpha(.5f)); l.Bar(p.Screen + d * from, to, 1, White.Alpha(.6f)); l.Stamp("disc", p.Screen + d * from, 2.2f, White.Alpha(.9f));
-        for (int i = 1; i < fleets; i++) if (way < 8) l.Bar(Badge(p, i - 1, way), Badge(p, i, way), 1, White.Alpha(.6f));   // those that lie together hang on one line
+        var to = p.Screen.Clamp(all.Position, all.End); var d = to - p.Screen; float from = p.Px * (p.World == World.Saturn ? 1.6f : 1.04f) + 4; if (d.Length() < from + 8) return; if (way < 16) { d = d.Normalized(); l.Bar(p.Screen + d * from, to, 2.6f, Night.Alpha(.5f)); l.Bar(p.Screen + d * from, to, 1, White.Alpha(.6f)); l.Stamp("disc", p.Screen + d * from, 2.2f, White.Alpha(.9f)); }   // over its own name nobody has to ask whose fleets they are
+        for (int i = 1; i < fleets; i++) if (way is < 8 or > 9) l.Bar(Badge(p, i - 1, way), Badge(p, i, way), 1, White.Alpha(.6f));   // those that lie together hang on one line
     }
-    static Vector2 Badge(MapSolar.Planet p, int n, int way) => Berth(p, n, way) + new Vector2((way & 1) * 92 - 46, 3);
+    Vector2 Badge(MapSolar.Planet p, int n, int way) => Berth(p, n, way) + new Vector2((way & 1) * 92 - 46, 3);
     void DrawFarHavens(Layer l) { foreach (var p in solar.Planets) if (p.World is { } w && Open(w)) { var over = FleetsOver(w); int way = corner.GetValueOrDefault(w); if (over.Count > 0 && !over.All(Moving)) Moor(l, p, over.Count, way); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Sign(l, over[i], Badge(p, i, way), 7.5f, 1); } }
 }
