@@ -117,7 +117,7 @@ HOUSES = {
     "raa": dict(skins=[1, 2, 3, 3], hair=["#9c8456", "#b49c6c", "#7c6844"], build=(.65, .2, .65, .75, .5), shape={"cheek-volume": -.5, "cheek-bones": .35, "eye-height2": -.35, "eye-corner1": .3}, weather=.35),
 }
 
-def light(h, k): return "#%02x%02x%02x" % tuple(min(int(int(h[i:i + 2], 16) * k), 250) for i in (1, 3, 5))
+def light(h, k): c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]; k = min(k, 250 / max(c)); return "#%02x%02x%02x" % tuple(int(x * k) for x in c)      # all three stop together: a red that hits the ceiling alone turns skin into wax
 def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, tone=None):
     """Somebody of a Color, always the same for the same number. Handsome or full of character, never two alike."""
     r = np.random.default_rng((sum(map(ord, color + house)) * 1009 + seed * 37) % 2 ** 31); sk, hair, iris, b = COLORS[color]; h = HOUSES.get(house, {}); male = bool(r.random() < .5) if male is None else male; pick = lambda l: l[r.integers(len(l))]; k = pick(h.get("skins", sk)); k = k if tone is None else tone; b = h.get("build", b)

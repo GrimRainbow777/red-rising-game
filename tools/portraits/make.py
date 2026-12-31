@@ -1,6 +1,6 @@
 """Complete people: head, hair, clothes, picture.
 
-    python make.py OUT_DIR name[:moods] ...  [scale=1] [samples=24] [bare]      names as in people.get, moods "lho" or nothing for all three
+    python make.py OUT_DIR name[:moods] ...  [scale=1] [samples=24] [bare]      names as in people.get (also name~3, another face), moods "ldh" or nothing for all three
 
 Hair and clothes are made once for the calm face and stay for all moods, only the face is built again.
 
@@ -48,7 +48,7 @@ def shade(p, neutral, objs):
     P = head.fine_map(3).fine(neutral); r = np.concatenate(r); T = cKDTree(r[:: max(1, len(r) // 60000)]); near = head.fine_map(3).fine(np.isfinite(T.query(neutral[:base.BODY], distance_upper_bound=.045)[0]).astype(float)) > 0; q = np.full(len(P), 12.); d = T.query(P[near], k=6, distance_upper_bound=.012)[0]; q[near] = np.where(np.isfinite(d), d, .012).mean(1) * 1000; k = .55 * np.exp(-(q / 3.6) ** 2)
     return k, head.lin(people.TONE.get(p.wear.get("tone"), p.hair)) * .42
 
-CACHE = os.environ.get("RR_WARDROBE", "/tmp/v6_heads/wardrobe")
+CACHE = os.environ.get("RR_WARDROBE", "/tmp/v6_heads/wardrobe")     # 45 MB for everybody: the clothes of a try (name~3) are not kept
 class Kept:
     """What head.build() has to know about a dress that comes out of the wardrobe."""
     def __init__(s, body, gone): s.fit = types.SimpleNamespace(b=types.SimpleNamespace(v=body)); s.gone = gone
@@ -64,7 +64,7 @@ def take(f):
 
 def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=24, bare=False, zoom=None, keep=False):
     """All pictures of one person: mood -> 8 bit RGBA."""
-    t = time.time(); studio.scene(); studio.lights(tone=float(head.lin(p.skin) @ [.3, .59, .11]), yaw=p.pose[1]); neutral = base.shape(head.face(p)); d, extra, cloth = None, [], []; f = None if bare else token(p, neutral); old = f is not None and os.path.exists(f + ".npz")
+    t = time.time(); studio.scene(); studio.lights(tone=float(head.lin(p.skin) @ [.3, .59, .11]), yaw=p.pose[1]); neutral = base.shape(head.face(p)); d, extra, cloth = None, [], []; f = None if bare or "~" in p.name else token(p, neutral); old = f is not None and os.path.exists(f + ".npz")
     if old: extra, cloth, d, under = take(f); print(f"  from the wardrobe {time.time() - t:.0f}s", flush=True)
     elif not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
     if p.wear.get("helm"): import helm; extra += helm.build(p.seed)

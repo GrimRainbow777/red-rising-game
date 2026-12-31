@@ -130,10 +130,16 @@ E = "expression/units/caucasian/"
 def units(**k): return {E + n.replace("_", "-"): w for n, w in k.items()}
 MOODS = {
     # targets, folds that come with it, gaze (degrees: side, up), how the head moves (turn, chin, lean)
-    "loyal": (units(mouth_corner_puller=.20, eye_left_slit=.05, eye_right_slit=.05, eyebrows_left_inner_up=.03, eyebrows_right_inner_up=.03), dict(glabella=-.45, nose=-.1, mouth=-.2), (0, -2), (0, 1.5, 0)),
-    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.30, eye_left_slit=.05, mouth_compression=.32, mouth_depression=.09, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
+    "loyal": (units(mouth_corner_puller=.40, eyebrows_left_up=.22, eyebrows_right_up=.22, eyebrows_left_inner_up=.10, eyebrows_right_inner_up=.10), dict(glabella=-.8, root=-.3, nose=-.1, mouth=-.3), (0, -2), (0, 1.5, 0)),
+    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.55, eyebrows_right_down=.30, eye_right_slit=.28, eye_left_slit=.05, mouth_compression=.32, mouth_depression=.09, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
     "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.48, mouth_depression=.18, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }
+
+# What the mood does to the drawing of the brows: (how far they go towards the soft ones, mm for each of the five points of eyes.BROW from the nose outwards)
+SOFT = (745.6, 748.2, 749.9, 749.2, 744.6)
+MIEN = {"loyal": (.45, (.9, .8, .5, .2, 0)), "doubtful": (.15, (0, 0, 0, 0, 0)), "hostile": (0, (-1.3, -.8, 0, .5, .4))}
+def mien(p, mood):
+    t, d = MIEN[mood]; return dataclasses.replace(p, brow_form=tuple(a * (1 - t) + b * t + c for a, b, c in zip(p.brow_form, SOFT, d)), brow_up=p.brow_up * (1 - t)) if p.brow_form else p
 
 # ------------------------------------------------------------ building
 
@@ -151,14 +157,14 @@ def fine_map(level=3):
 
 def build(p, mood="loyal", level=3, dress=None, under=None):
     """under: (weight, color) of the skin below the hair. dress: what dress.tailor() gave for the calm body; the arms go down and the skin under the cloth goes away."""
-    T, more, gaze, move = MOODS[mood]; h = Head(); h.person, h.mood = p, mood; bare = face(p); h.neutral = base.shape(bare); co = base.shape(merge(bare, T))
+    T, more, gaze, move = MOODS[mood]; h = Head(); p = mien(p, mood); h.person, h.mood = p, mood; bare = face(p); h.neutral = base.shape(bare); co = base.shape(merge(bare, T))
     # The common size is measured on the calm face, so that a mood never makes the whole head grow.
     h.co = co; h.marks = base.marks(h.neutral); m = fine_map(level); h.map = m; P = m.fine(co); F = m.fine.F
     if dress is not None: P = P + m.fine(np.asarray(dress.fit.b.v)[:base.BODY] - h.neutral[:base.BODY])
     N = finemesh.normals(P, F); s = p.seed * 101
     old = np.clip((p.years * .4 + p.age * .6 - 26) / 41, 0, 1.15); base_folds = dict(brow=.10 + .9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.48 + .25 * old, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
-    if not p.male: base_folds = {k: v * (.52 + .55 * min(old, .7)) for k, v in base_folds.items()}
-    names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) * (1 if p.male else .75) for k in skin.FOLDS}
+    if not p.male: base_folds = {k: v * (.45 + .45 * min(old, .7)) for k, v in base_folds.items()}
+    names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) * (1 if p.male else .7) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) * (1 if p.male else .6) for k in skin.FOLDS}
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
     d = skin.folds(m, names, s) + skin.texture(m, p.years, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
     if under is not None: col = col * (1 - under[0][:, None]) + under[1] * under[0][:, None]
