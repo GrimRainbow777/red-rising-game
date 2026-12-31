@@ -154,7 +154,8 @@ public static partial class Broadcast
         public int Weight(Matter m)
         {
             var t = Turned(m.Tale); int w = Find(t).Weight; bool fight = t.Tag is "battle" or "ironrain" or "joined" or "uprising";
-            if (fight && m.Main.Region == v.Throne) w += 14; if (fight && t.On == Region.Minor) w -= 12; if (t.By == v.Seat || t.On == v.Seat) w += 10; if (t.Tag == "joined" && m.Main.Region == Lore.Citadel) w += 30; if (t.Tag == "opening" && v.Turn > 1) w = 26; /* It was the news of the first evening. */ return Math.Clamp(w, 1, 100);
+            // Whoever gets the city with the empty chair opens the evening, also when a minor House or the Guard gave it away.
+            if (fight && m.Main.Region == v.Throne) w = t.Tag != "uprising" && t.Won ? Math.Max(w + 14, 84) : w + 14; else if (fight && t.On == Region.Minor) w -= 12; if (t.By == v.Seat || t.On == v.Seat) w += 10; if (t.Tag == "opening" && v.Turn > 1) w = 26; /* It was the news of the first evening. */ return Math.Clamp(w, 1, 100);
         }
 
         /// <summary>The story, and the line that it was made from. Used are the headlines of the last turns, and said are the lines behind them, also with other names in them.</summary>

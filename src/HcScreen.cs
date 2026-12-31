@@ -48,7 +48,13 @@ public partial class HcScreen : Control
         day = turn; facts = facts.At(turn); program = Hc.Program(V, turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; var pictures = program.Select(s => Footage.Of(s)).ToList(); Footage.Trim([.. pictures, .. pictures.Select(Footage.Small), .. pictures.Select(Footage.Near)]); foreach (var p in pictures.Take(9)) { Footage.Take(p); Footage.Take(Footage.Near(p)); } foreach (var s in program) HcPresenter.Presenter(s.Speaker, 700);
         foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
     }
-    void Show(Story s) { if (reports != null) Reports(); now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = facts.Signal == Signal.Black ? "The screens are black. Nobody else reads what stands here." : Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
+    void Show(Story s) { if (reports != null) Reports(); now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = Motto(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
+    /// <summary>What a channel says about itself, or, if somebody has laid hands on the screens in that turn, who it was.</summary>
+    string Motto(Channel c) => facts.Signal switch
+    {
+        Signal.Black => "The screens are black. Nobody else reads what stands here.", Signal.Stolen => "The Rising has stolen the signal. It breaks into the news whenever it likes.", Signal.Bought when c != Channel.Net => "You have bought this channel. It says what you like to hear.",
+        _ => V.Me.News.Any(n => n.Turn == day && n.Tale is { Tag: "screens", Detail: Balance.Bend, Won: true } t && t.By == V.Seat) && c != Channel.Net ? "You have bent the story of this turn. The people see a better day than you had." : Broadcast.Ident(c),
+    };
     /// <summary>The player has chosen something, so the box waits for them from now on.</summary>
     void Pick(Story s) { Run(false); if (s != now) Show(s); }
     void Pick(Channel c) { Run(false); if (c != now.Channel) Show(program.First(s => s.Channel == c)); }

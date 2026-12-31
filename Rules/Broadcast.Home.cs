@@ -27,7 +27,7 @@ Fresh paint {at} | The walls have been done with great care, and from the inside
 Who is courting {P}? | A strange airCar in the yard, and a wine that {Me} did not send. {P} has another admirer, my dears, and it is a serious one.
 {P} has other friends too | They came in the evening, with flowers. {Me} may want to look at its calendar, and then at its purse.
 Gifts for House and garden {at} | The family that holds {P} has a new fountain. Nobody will tell us who paid for it. It was not {Me}.
-Two suitors, one {P} | It is like in the opera. One sings below the window, and the other has already come up the stairs. {Me} is the one below the window.
+Two suitors for {P} | It is like in the opera. One sings below the window, and the other has already come up the stairs. {Me} is the one below the window.
 A stranger at the table {at} | Good manners, good shoes and no name. {Me} was mentioned once during supper, we hear, and there was a short silence.
 
 [appoint] Society ceremony pell 30 | {who} takes office
