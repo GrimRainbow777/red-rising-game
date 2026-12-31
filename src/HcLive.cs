@@ -85,7 +85,7 @@ public partial class HcLive : Control
     /// <summary>Words that a headline cannot end on.</summary>
     static readonly string[] Dangling = ["House", "the", "a", "an", "of", "on", "in", "at", "to", "from", "for", "and", "with", "by", "about", "over", "against", "his", "her", "their", "its"];
     /// <summary>How a battle of the player ended. The channels speak of it in their own way, and the numbers alone do not say who won.</summary>
-    static string Outcome(PlayerView v, Happening h) { if (h.Kind is not (HappeningKind.Battle or HappeningKind.IronRain)) return ""; string at = Lore.Regions[h.Region].Name; return h.Attacker == v.Seat ? h.Success ? $"{at} is yours. " : $"{at} was not taken. " : h.Success ? $"{at} is lost. " : $"{at} holds. "; }
+    static string Outcome(PlayerView v, Happening h) { if (h.Kind is not (HappeningKind.Battle or HappeningKind.IronRain)) return ""; string at = GameScreen.Upper(Lore.InText(h.Region)); bool many = Broadcast.Many(at); return h.Attacker == v.Seat ? h.Success ? $"{at} {(many ? "are" : "is")} yours. " : $"{at} {(many ? "were" : "was")} not taken. " : h.Success ? $"{at} {(many ? "are" : "is")} lost. " : $"{at} {(many ? "hold" : "holds")}. "; }
     /// <summary>What the Politico adds to a story: the numbers that nobody else gets, or else the plain fact without the varnish. When nothing else speaks, all of it.</summary>
     static string Truth(PlayerView v, Happening h, Story s, bool alone)
     {
@@ -93,8 +93,8 @@ public partial class HcLive : Control
         // Whole sentences only.
         int end = -1; for (int i = 0; (i = text.IndexOf(". ", i, StringComparison.Ordinal)) >= 0 && i < most; i++) end = i; return end > 0 ? text[..(end + 1)] : text;
     }
-    /// <summary>The whole note beside a story: what the Politico knows about it, and below that what it means. A bare fact that the HC has already told is left out then.</summary>
-    static string Note(PlayerView v, Happening h, Story s, bool alone, Remark? word) => (alone || s.Yours && (word == null || s.Facts.Replace(h.Text, "").Trim() != "") ? Truth(v, h, s, alone) : "") is var text && word == null ? text : text == "" || word.Text.Contains(text.TrimEnd('.')) ? Adviser.Words(word.Text) : $"{text}\n{Adviser.Words(word.Text)}";
+    /// <summary>The whole note beside a story. What it means for the player goes before the numbers, because there is no time to read both, and the numbers also stand in the panel with the provinces. When nothing else speaks, there is time for all of it.</summary>
+    static string Note(PlayerView v, Happening h, Story s, bool alone, Remark? word) => (word == null ? alone || s.Yours : alone) ? Truth(v, h, s, alone) + (word == null ? "" : "\n" + Adviser.Words(word.Text)) : word == null ? "" : Adviser.Words(word.Text);
     /// <summary>Only the first sentence of what is said goes on the air here. The great HC has time for all of it.</summary>
     static string Short(string lead) { int i = lead.IndexOf(". ", StringComparison.Ordinal); return i > 40 ? lead[..(i + 1)] : i > 0 && lead.IndexOf(". ", i + 2, StringComparison.Ordinal) is > 0 and var j ? lead[..(j + 1)] : lead; }
     static bool Steals(Happening h) => h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels;

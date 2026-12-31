@@ -224,8 +224,7 @@ public static partial class Broadcast
     /// <summary>Small words that may stand between a name and its verb: "the clans still hold".</summary>
     static readonly string[] between = [" still", " now", " never", " always", " only", " also"];
     /// <summary>Some names are more than one: the clans of the ice, the Venusian Shipyards. The verb after such a name has to follow.</summary>
-    /// <summary>Names that stand for more than one, such as the Flaminius Docks.</summary>
-    internal static bool Many(string name) => name.StartsWith("the clans") || name.EndsWith("Docks") || name.EndsWith("yards") || name.EndsWith("Americas");
+    public static bool Many(string name) => name.StartsWith("the clans") || name.EndsWith("Docks") || name.EndsWith("yards") || name.EndsWith("Americas");
     static string Agree(string name, string rest)
     {
         if (!Many(name)) return rest;

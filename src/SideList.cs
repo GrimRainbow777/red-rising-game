@@ -86,18 +86,19 @@ public partial class SidePanel
         (int Id, double Helium)? Need(int r) { var send = V.Links(r).Where(x => V.IsMine(x) && Free(x) > 0).OrderByDescending(Free).Take(hands).Select(x => new Order(OrderKind.March) { From = x, Region = r, Amount = Free(x) }).ToList(); return Chance(new(OrderKind.March) { Region = r, Amount = send.Sum(o => o.Amount) }, Help(r)) >= .6 ? (r, send.Sum(o => Balance.PriceOf(V.Me, o).Helium)) : null; }
         return V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id)).Select(r => Need(r.Id)).Where(x => x is { } n && n.Helium > fuel && n.Helium <= soon).OrderBy(x => x!.Value.Helium).FirstOrDefault();
     }
-    /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy who can reach it, or to its own people, when it is the seat of the player that is named. Null when none is in danger. Odds is the chance that it falls if they come with everything, and Sky tells whether they need an Iron Rain for that.</summary>
-    public (int Id, int Foe, double Odds, bool Sky)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int, double, bool)?)(x.Id, x.Care!.Value.Foe, x.Care!.Value.Odds, x.Care!.Value.Sky)).FirstOrDefault();
+    /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy who can reach it, or to its own people, when it is the seat of the player that is named. Null when none is in danger. Odds is the chance that it falls if they come with everything, Sky tells whether they need an Iron Rain for that, and Many whether it takes all enemies next door together.</summary>
+    public (int Id, int Foe, double Odds, bool Sky, bool Many)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int, double, bool, bool)?)(x.Id, x.Care!.Value.Foe, x.Care!.Value.Odds, x.Care!.Value.Sky, x.Care!.Value.Many)).FirstOrDefault();
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
-    (double Rank, string Words, Color Tone, int Foe, double Odds, bool Sky)? Care(RegionView r)
+    (double Rank, string Words, Color Tone, int Foe, double Odds, bool Sky, bool Many)? Care(RegionView r)
     {
-        if (V.Over) return null; var (all, troops, _, _) = Peril.To(Game, r.Id); var open = all.Where(d => d.Open).ToList(); var foe = open.MaxBy(d => d.Chance); var sky = open.MaxBy(d => d.RainChance); bool dear = r.Id == V.Throne || V.Me.Claiming && ClaimPlan.Spare(V) <= 0;
-        if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat, 0, false);
-        if (foe is { Chance: >= .5 }) return (1 - foe.Chance, $"{troops} against {foe.Near}", Ui.Bad, foe.Foe.Seat, foe.Chance, false);
+        if (V.Over) return null; var (all, troops, land, _) = Peril.To(Game, r.Id); var open = all.Where(d => d.Open).ToList(); var foe = open.MaxBy(d => d.Chance); var sky = open.MaxBy(d => d.RainChance); bool dear = r.Id == V.Throne || V.Me.Claiming && ClaimPlan.Spare(V) <= 0;
+        if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat, 0, false, false);
+        if (foe is { Chance: >= .5 }) return (1 - foe.Chance, $"{troops} against {foe.Near}", Ui.Bad, foe.Foe.Seat, foe.Chance, false, false);
+        if (foe != null && land >= .5) return (1 - land, $"{troops} against {open.Sum(d => d.Near)}", Ui.Bad, foe.Foe.Seat, land, false, true);
         // A Rain can fall almost anywhere, so the list names it only where a loss would hurt most, or where the Politico warns of it.
-        if ((dear || Game.Politico.Open.Any(a => a.Matter == Matter.Fleet && a.Region == r.Id)) && sky is { RainChance: >= .5 }) return (.95, $"Iron Rain: {WindowParts.Percent(sky.RainChance)}", Ui.Warn, sky.Foe.Seat, sky.RainChance, true);
-        if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat, 0, false);
-        if (troops < 1) return (2, Bare, Ui.Warn, V.Seat, 0, false);
-        return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat, 0, false) : null;
+        if ((dear || Game.Politico.Open.Any(a => a.Matter == Matter.Fleet && a.Region == r.Id)) && sky is { RainChance: >= .5 }) return (.95, $"Iron Rain: {WindowParts.Percent(sky.RainChance)}", Ui.Warn, sky.Foe.Seat, sky.RainChance, true, false);
+        if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat, 0, false, false);
+        if (troops < 1) return (2, Bare, Ui.Warn, V.Seat, 0, false, false);
+        return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat, 0, false, false) : null;
     }
 }

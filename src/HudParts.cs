@@ -186,7 +186,7 @@ public static class Hud
             Way(now.Loyalty, next.Loyalty); Way(now.Fear, next.Fear, false); Cell(moods, next.Obedience == high.Obedience ? word : $"{word} or {State(high.Obedience).Word.ToLower()}", next.Obedience == Obedience.Willing ? Ui.Dim : tone, 88, 15);
         }
         col.Add(Kit.Rule(Ui.Line)); if (left.Credits + by.Credits < 0) col.Add(Kit.Label($"You cannot pay everyone. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty.", 15, Ui.Bad, wrap: true)).Min(372);
-        if (g.Get<SidePanel>().Threat() is { } risk && risk.Foe != v.Seat) col.Add(Kit.Label($"{GameScreen.Upper(Lore.InText(risk.Id))} could fall to {g.HouseName(risk.Foe)}{(risk.Sky ? " in an Iron Rain" : "")}: {risk.Odds * 100:0}% if they come with everything.", 15, Ui.Warn, wrap: true)).Min(372);
+        if (g.Get<SidePanel>().Threat() is { } risk && risk.Foe != v.Seat) col.Add(Kit.Label($"{GameScreen.Upper(Lore.InText(risk.Id))} could fall to {(risk.Many ? "your enemies" : g.HouseName(risk.Foe))}{(risk.Sky ? " in an Iron Rain" : "")}: {risk.Odds * 100:0}% if they come with everything.", 15, Ui.Warn, wrap: true)).Min(372);
         col.Add(Kit.Label("This counts your orders so far. Battles, answers to later questions, and what your rivals do can still change it.", 14, Ui.Dim, wrap: true)).Min(372); return col;
     }
     /// <summary>What moves the mood of a Color at the end of every turn.</summary>

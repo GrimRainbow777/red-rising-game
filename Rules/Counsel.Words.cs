@@ -137,7 +137,7 @@ In {Left} this match belongs to {A}. Nothing else we do this turn matters as muc
 # A fleet over {W}
 @war
 # An Iron Rain could take {P}
-The fleet of {A} lies over {W}, where we hold {Lands}. An Iron Rain could take {P}: {C}.
+The fleet of {A} lies over {W}, where we hold {Lands}. An Iron Rain on {P} would succeed with a chance of {C}.
 An Iron Rain of {A} could take {P} this turn, with a chance of {C}. Their fleet is already over {W}.
 @coming
 # A fleet is close to {W}
@@ -160,6 +160,7 @@ The fleet of {A} lies over {W}, where we hold {Lands}. We are at peace, and a go
 The fleet of {A} is over {W}, and {P} could fall: {C}. Beat that fleet, and the danger is gone for a while.
 @war
 {A} is strong enough for an Iron Rain on {P}, and it would succeed with a chance of {C}. What counts then are the legions that stand there.
+@war safe
 {P} is safe from the ground, but not from the sky. An Iron Rain of {A} could take {it} with a chance of {C}.
 @war proud
 If {A} dares an Iron Rain, {P} is where it will fall, with a chance of {C}. I would like to disappoint them.
@@ -1299,6 +1300,8 @@ You hold {N} provinces and {S} standing. The match ends on turn {End}, and that 
 [plain council danger]
 @claim
 {A} has claimed {Seat} and wins in {Left}.
+@several
+{Wars} together could take {P} with a chance of {C}.
 @land
 {A} could take {P} with a chance of {C}.
 @sky
@@ -1460,6 +1463,9 @@ The match ends on turn {End}, and that leaves {Left}. We have {N} provinces and 
 [council danger]
 @claim
 {A} wins in {Left}. Everything else on this page comes after that.
+@several
+The weakest place we have is {P}. {Wars} stand at its borders, and together they could take {it} with a chance of {C}.
+Look at {P} first. No enemy is strong enough for {it} alone, but {Wars} together have a chance of {C} this turn.
 @land
 The weakest place we have is {P}: {A} could take {it} with a chance of {C}.
 @sky

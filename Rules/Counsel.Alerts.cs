@@ -180,7 +180,7 @@ public static partial class Counsel
         (string? Now, int Region, double Chance) Storm(RivalView r, Dictionary<string, string> words)
         {
             var worst = v.Mine.Select(m => (m.Id, D: Look(m.Id).All.Find(d => d.Foe.Seat == r.Seat && d.Rain != null))).Where(x => x.D != null && x.D.RainChance >= .5 && x.D.RainChance > x.D.Chance + .15).OrderByDescending(x => x.D!.RainChance * Worth(x.Id)).FirstOrDefault(); if (worst.D is not { } d) return (null, -1, 0);
-            (words["P"], words["C"], words["Host"]) = (Lore.InText(worst.Id), Percent(d.RainChance), Legions(d.Rain!.Legions)); return (d.Rain.Known ? "war" : "war unseen", worst.Id, d.RainChance);
+            (words["P"], words["C"], words["Host"]) = (Lore.InText(worst.Id), Percent(d.RainChance), Legions(d.Rain!.Legions)); return ((d.Rain.Known ? "war" : "war unseen") + (Look(worst.Id).Land < .1 ? " safe" : ""), worst.Id, d.RainChance);
         }
 
         // ---------------------------------------------------------------- at home
