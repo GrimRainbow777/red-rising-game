@@ -102,7 +102,7 @@ def calm(T, soft=True, big=False, bred=False):
 
 # Six tries that chance alone deals look like brothers: 58 small wishes mostly cancel each other out. So the tries are sent into six corners as far apart as it goes, in the five directions
 # in which a face changes most to the eye. Every single feature only moves a little for it, all of them towards the same corner.
-FAR = 6.0, 5.4                                          # how far from the middle, in mm over the whole face: people of the crowd, and Golds, Pinks
+FAR = 9.0, 8.5                                          # how far from the middle, in mm over the whole face: people of the crowd, and Golds, Pinks
 _views = {}
 def views(male):
     """What a weight of 1 of a feature does to the face in the five main directions, in mm: function (name of the feature) -> 5 numbers."""
