@@ -359,7 +359,9 @@ def finish(H, rng, S, P, R, i, tone, r=.00011, low=None, share=.03, far=.012, fu
     """Last steps of combed and loose hair: disorder, off the skin, thickness, color."""
     P, m = stray(rng, P, share, far, fuzz); d = (H.sdf(P)[0] < -.006) & (H.neutral(P)[..., 2] < 1.485); d[:, :4] = False
     if d.any(): keep = np.where(d.any(1), np.maximum(d.argmax(1), 3) / (P.shape[1] - 1), 1.); P = cut(P, keep)   # hair that slips under a collar ends there (behind the ears it does not: it stood there in frayed tufts)
-    P = hold(H, P, .0010 if low is None else low); w = width(len(P), P.shape[1], r, tip, rng) * mix(.55, 1, ease(.1, .9, R["d"]))[:, None]; w = np.where(m[:, None], w * .7, w); S.add(P, w, tint(rng, tone, P, i, **k)); return P
+    P = hold(H, P, .0010 if low is None else low); s = np.linalg.norm(np.diff(P, axis=1), axis=2); d = s > np.maximum(.006, 4 * np.median(s, axis=1))[:, None]
+    if d.any(): P = cut(P, np.where(d.any(1), np.maximum(d.argmax(1), 2) / (P.shape[1] - 1), 1.))      # a curl that grew into the ear was pushed out on the far side in one leap: it ends before the ear, or straight wisps stand there
+    w = width(len(P), P.shape[1], r, tip, rng) * mix(.55, 1, ease(.1, .9, R["d"]))[:, None]; w = np.where(m[:, None], w * .7, w); S.add(P, w, tint(rng, tone, P, i, **k)); return P
 
 
 def twice(rng, R, P, i, c, n, first, second, shape=None, key=None, tight=1., fan=0.):
