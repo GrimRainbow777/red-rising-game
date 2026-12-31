@@ -108,9 +108,9 @@ public partial class Course : Control
     public override void _Draw()
     {
         int seats = Past[0].Held.Length, top = Math.Max(4, Past.Max(p => p.Held.Max())), step = top <= 6 ? 2 : top <= 15 ? 5 : 10; top = (top + step - 1) / step * step; float deep = Size.Y - Low; float Y(double n) => 6 + (deep - 6) * (1 - (float)n / top);
-        for (int n = 0; n <= top; n += step) { DrawLine(new(Left, Y(n)), new(Size.X - Right, Y(n)), Ui.Faint, 1); DrawString(Ui.Cond, new(0, Y(n) + 5), $"{n}", HorizontalAlignment.Right, Left - 8, 14, Ui.Dim); }
+        for (int n = 0; n <= top; n += step) { DrawLine(new(Left, Y(n)), new(Size.X - Right, Y(n)), Ui.Faint, Ui.Hair); DrawString(Ui.Cond, new(0, Y(n) + 5), $"{n}", HorizontalAlignment.Right, Left - 8, 14, Ui.Dim); }
         DrawString(Ui.Cond, new(Left, Size.Y - 3), $"Turn {Past[0].Turn}", HorizontalAlignment.Left, -1, 14, Ui.Dim); DrawString(Ui.Cond, new(Size.X - Right - 100, Size.Y - 3), $"Turn {Past[^1].Turn}", HorizontalAlignment.Right, 100, 14, Ui.Dim);
-        if (at >= 0) DrawLine(new(X(at), 6), new(X(at), deep), new(Ui.Dim, .5f), 1);
+        if (at >= 0) DrawLine(new(X(at), 6), new(X(at), deep), new(Ui.Dim, .5f), Ui.Hair);
         // The winner's line lies on top.
         var order = Enumerable.Range(0, seats).OrderBy(s => s == game!.V.Winner || game.V.Winner < 0 && s == seats - 1).ToList(); var ends = new List<(int Seat, float Y)>();
         foreach (int s in order)

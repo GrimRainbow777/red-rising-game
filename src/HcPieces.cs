@@ -139,7 +139,7 @@ public partial class HcTicker : Control
     float Plate => tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: FontSize).X + FontSize * 2;
     void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.Size = new(strip.Round * 2 + Strip.Widest, Size.Y); strip.QueueRedraw(); }
     public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
-    public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, 1), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
+    public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, Ui.Hair), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
 
     sealed partial class Strip : Control
     {

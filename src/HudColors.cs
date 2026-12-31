@@ -88,7 +88,9 @@ public partial class HudColors : GamePanel
         // Loyalty first, and what fear adds on top of it: the same sum that decides how a Color behaves.
         var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(2)); hold.MouseDefaultCursorShape = CursorShape.Help;
         var sum = stack.Add(Kit.Row(4)); void Part(bool fear, string name, double n) { sum.Add(new Swatch(Ui.Of(c), fear)).Mid(); sum.Add(Hud.Label(name, 15, Ui.Dim, Ui.CondSemi)); sum.Add(Hud.Label(Hud.Points(n), 17, Ui.Text, Ui.CondBold)); }
-        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Hud.Label(Hud.Points(m.Hold), 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); sum.Add(Hud.Label(m.Obedience != Obedience.Willing ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi)); stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
+        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Hud.Label(Hud.Points(m.Hold), 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); var words = sum.Add(Hud.Label(m.Obedience != Obedience.Willing ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi));
+        // The row never makes the panel wider: first everything moves a little closer, and then the last words go, because the color of the number says the same.
+        if (sum.GetCombinedMinimumSize().X > Inner) sum.AddThemeConstantOverride("separation", 3); if (sum.GetCombinedMinimumSize().X > Inner) words.Visible = false; stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
         void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Hud.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
         if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
@@ -155,8 +157,8 @@ public partial class HudColors : GamePanel
         {
             const float top = 3; float high = Size.Y - 6; float X0(double p) => MathF.Round(Size.X * (float)Math.Clamp(p, 0, 100) / 100); void Bar(double from, double to, Color c) { float a = X0(from), b = X0(to); if (b > a) DrawRect(new Rect2(a, top, b - a, high), c); }
             Bar(0, 100, new(1, 1, 1, .11f)); double low = Math.Min(now.Loyalty, soon.Loyalty); Bar(0, low, hue); if (soon.Loyalty > now.Loyalty + .5) Bar(low, soon.Loyalty, new(hue, .45f)); else if (soon.Loyalty < now.Loyalty - .5) Bar(low, now.Loyalty, new(hue, .3f));
-            double most = Math.Max(now.Loyalty, soon.Loyalty), sure = Math.Min(now.Hold, soon.Hold), far = Math.Max(now.Hold, soon.Hold); for (float x = X0(most) + 2; x < X0(far); x += 3) DrawRect(new Rect2(x, top, 1, high), new(hue, x < X0(sure) ? .95f : .45f));
-            if (marks) foreach (int at in new[] { Mood.Striking, Mood.Slowing }) DrawRect(new Rect2(X0(at), 0, 1, Size.Y), new(1, 1, 1, .45f)); DrawRect(new Rect2(X0(Mood.Willing), 0, Hud.Tight ? 1.6f : 1, Size.Y), Ui.Text);
+            double most = Math.Max(now.Loyalty, soon.Loyalty), sure = Math.Min(now.Hold, soon.Hold), far = Math.Max(now.Hold, soon.Hold); for (float x = X0(most) + 2; x < X0(far); x += 3) DrawRect(new Rect2(x, top, Ui.Hair, high), new(hue, x < X0(sure) ? .95f : .45f));
+            if (marks) foreach (int at in new[] { Mood.Striking, Mood.Slowing }) DrawRect(new Rect2(X0(at), 0, Ui.Hair, Size.Y), new(1, 1, 1, .45f)); DrawRect(new Rect2(X0(Mood.Willing), 0, Hud.Tight ? 1.6f : Ui.Hair, Size.Y), Ui.Text);
         }
     }
     /// <summary>A small piece of the bar beside the word it stands for.</summary>
@@ -165,6 +167,6 @@ public partial class HudColors : GamePanel
         readonly Color hue; readonly bool fear;
         public Swatch() { }
         public Swatch(Color hue, bool fear) { (this.hue, this.fear) = (hue, fear); CustomMinimumSize = new(13, 10); MouseFilter = MouseFilterEnum.Ignore; }
-        public override void _Draw() { if (fear) for (int x = 0; x < 13; x += 3) DrawRect(new Rect2(x, 0, 1, Size.Y), hue); else DrawRect(new Rect2(default, Size), hue); }
+        public override void _Draw() { if (fear) for (int x = 0; x < 13; x += 3) DrawRect(new Rect2(x, 0, Ui.Hair, Size.Y), hue); else DrawRect(new Rect2(default, Size), hue); }
     }
 }

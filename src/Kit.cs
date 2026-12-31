@@ -72,7 +72,7 @@ public static class Kit
     /// <summary>Lets the mouse through, so that a decoration never swallows a click meant for the map or a button behind it.</summary>
     public static T Quiet<T>(this T c) where T : Control { c.MouseFilter = Control.MouseFilterEnum.Ignore; return c; }
     public static T Tip<T>(this T c, string tip) where T : Control { c.TooltipText = tip; if (c.MouseFilter == Control.MouseFilterEnum.Ignore) c.MouseFilter = Control.MouseFilterEnum.Pass; return c; }
-    public static T Min<T>(this T c, float w, float h = 0) where T : Control { c.CustomMinimumSize = new(w, h); return c; }
+    public static T Min<T>(this T c, float w, float h = 0) where T : Control { c.CustomMinimumSize = new(w, h); return Ui.Thin(c); }
     public static void Clear(this Node n) { foreach (var c in n.GetChildren()) { n.RemoveChild(c); c.QueueFree(); } }
     public static VBoxContainer Col(int gap = 8) { var v = new VBoxContainer(); v.AddThemeConstantOverride("separation", gap); return v.Pass(); }
     public static HBoxContainer Row(int gap = 8) { var v = new HBoxContainer(); v.AddThemeConstantOverride("separation", gap); return v.Pass(); }
@@ -81,7 +81,7 @@ public static class Kit
     public static MarginContainer Pad(int l, int t, int r, int b) { var m = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Pass }; m.AddThemeConstantOverride("margin_left", l); m.AddThemeConstantOverride("margin_top", t); m.AddThemeConstantOverride("margin_right", r); m.AddThemeConstantOverride("margin_bottom", b); return m; }
     public static Control Gap(int h) => new Control { CustomMinimumSize = new(0, h) }.Quiet();
     public static Control Spring() => new Control().Quiet().Grow();
-    public static Control Rule(Color? c = null) => new ColorRect { Color = c ?? Ui.Faint, CustomMinimumSize = new(0, 1) }.Quiet();
+    public static Control Rule(Color? c = null) => Ui.Thin(new ColorRect { Color = c ?? Ui.Faint, CustomMinimumSize = new(0, 1) }.Quiet());
 
     public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false)
     {
@@ -321,6 +321,6 @@ public partial class Meter : Control
     public override void _Draw()
     {
         DrawRect(new Rect2(Vector2.Zero, Size), new(.55f, .56f, .58f, .3f)); float w = Size.X * (float)Math.Clamp(Value / 100, 0, 1); if (w > .5f) DrawRect(new Rect2(0, 0, w, Size.Y), Fill);
-        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, 1, Size.Y), new(1, 1, 1, .55f));
+        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, Ui.Hair, Size.Y), new(1, 1, 1, .55f));
     }
 }

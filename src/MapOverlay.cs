@@ -35,7 +35,7 @@ public partial class MapStage
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
         foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
         var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
-        Dodge(dt); bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
+        Dodge(dt); Air(dt); bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
         bool still = view == lastView && !popping; if (!still || !resting) dirty = true; resting = still; lastView = view; Layer.Pixel = 1 / Math.Max(GetScreenTransform().Scale.X, .1f); brief = Layer.Pixel > 1.3f;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
@@ -107,6 +107,7 @@ public partial class MapStage
                 float need = m.Spot.Y + m.Low * Size01(m) - room.End.Y - 4; if (need > 0) m.At.Y = Math.Min(m.At.Y, m.Spot.Y - need * MapGeo.Smooth(64, 40, need) * MapGeo.Smooth(.3f, 0, Unrolled));
                 m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); var low = edge.Position + new Vector2(m.Half, m.Top) * k; m.At = m.At.Lerp(m.At.Clamp(low, low.Max(edge.End - new Vector2(m.Half, m.Low) * k)), frame); }   // a map that the camera leaves gets smaller than a mark
         }
+        foreach (var m in marks) m.Hid = Covered(m);
         // Between two fleets of the column there is no room above or below, so a mark can only get out to the side of the land.
         bool Inland(int i, float y) => i >= column && !(i == column && y < moorings[i].GetCenter().Y) && !(i == moorings.Count - 1 && y > moorings[i].GetCenter().Y);
         // On the flat map the frame may close the way to the side of a note or a bar, and then a mark can only get out upwards.
@@ -136,7 +137,7 @@ public partial class MapStage
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
             if (n == 0) continue; float total = -8, widest = 0; for (int i = 0; i < n; i++) { float w = ChipWide(to[i]); total += w + 8; widest = Math.Max(widest, w); }
-            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
+            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - (region == Selected && act == null ? Math.Max(m.Top, RingSize + 3) : m.Top), sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
@@ -152,7 +153,13 @@ public partial class MapStage
             void Lay(int way, ReadOnlySpan<int> worlds)
             {
                 row.Clear(); way = Side(way);
-                if (way < 2) { float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return; }
+                if (way < 2)
+                {
+                    // What a row would only touch at one end, like the words of the next mark, it makes room for.
+                    float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)), aside = 0; var strip = new Rect2(x, way == 0 ? low : high - ChipHigh, total, ChipHigh).Grow(4);
+                    foreach (var t in taken) if (strip.Intersection(t) is { Area: > 0 } o && o.Size.X < total / 4) aside = t.GetCenter().X < strip.GetCenter().X ? Math.Max(aside, o.Size.X) : Math.Min(aside, -o.Size.X);
+                    x = Math.Clamp(x + aside, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return;
+                }
                 float tall = worlds.Length * (ChipHigh + 6) - 6; bool east = way % 2 == 0; var mid = way < 4 ? m.At + new Vector2(0, sat == null ? -6 : 8) : way < 6 && sat != null ? sat.At : m.At + new Vector2(0, 48); float gap = way is 4 or 5 && sat != null ? ring + 10 : out1, y = mid.Y - tall / 2;
                 foreach (int w in worlds) { row.Add(new Rect2(east ? mid.X + gap : mid.X - gap - ChipWide(w), y, ChipWide(w), ChipHigh)); y += ChipHigh + 6; }
             }
@@ -295,7 +302,7 @@ public partial class MapStage
             return;
         }
         if (built is not { } w) return;
-        foreach (var m in marks) if (!m.Fixed && m.At.DistanceTo(m.Spot) > 24) l.Stroke(m.Spot, m.At, White.Alpha(.85f * m.Vis));
+        foreach (var m in marks) if (!m.Fixed && m.At.DistanceTo(m.Spot) > 24) l.Stroke(m.Spot, m.At, White.Alpha(.85f * m.Vis * (1 - m.Hid)));
         // The words of the Dockyards stand away from their ring, so a line leads there.
         if (MarkOf(Dockyards) is { Vis: > .1f } yard && sats.Find(s => s.Region == Dockyards) is { } ring && Boxes(yard).Words is var said && ring.At.X > said.End.X)
         {
@@ -311,12 +318,12 @@ public partial class MapStage
         }
         Mark? done = null; foreach (var c in chips) if (!c.Mark.Fixed && c.Mark != done)
         {
-            done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); var d = to - c.Mark.At; var (badge, words) = Boxes(c.Mark); float from = 0; while (from < 1 && (badge.HasPoint(c.Mark.At + d * from) || words.HasPoint(c.Mark.At + d * from))) from += .03f; if (from < 1) l.Stroke(c.Mark.At + d * from, to, White.Alpha(.6f * c.Mark.Vis * posted));
+            done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); var d = to - c.Mark.At; var (badge, words) = Boxes(c.Mark); float from = 0; while (from < 1 && (badge.HasPoint(c.Mark.At + d * from) || words.HasPoint(c.Mark.At + d * from))) from += .03f; if (from < 1) l.Stroke(c.Mark.At + d * from, to, White.Alpha(.6f * c.Mark.Vis * posted * (1 - c.Mark.Hid)));
         }
         // An order that follows a road takes its place, so that two lines never run beside each other.
         bool Marched(int a, int b) { foreach (var o in Orders) if (o.Kind == OrderKind.March && (o.From == a && o.Region == b || o.From == b && o.Region == a) && act == null) return true; return false; }
         // A road that passes another province goes out behind its words, or neither could be read.
-        float Open(Vector2 p, int from, int to) { float seen = 1; foreach (var m in marks) if (m.Region != from && m.Region != to && m.Vis > .2f) { var (badge, words) = Boxes(m); if (words.Grow(5).HasPoint(p) || badge.HasPoint(p)) seen = Math.Min(seen, 1 - m.Vis); } return seen; }
+        float Open(Vector2 p, int from, int to) { float seen = 1; foreach (var m in marks) if (m.Region != from && m.Region != to && m.Vis > .2f) { var (badge, words) = Boxes(m); if (words.Grow(5).HasPoint(p) || badge.HasPoint(p)) seen = Math.Min(seen, 1 - m.Vis * (1 - m.Hid)); } return seen; }
     }
     IEnumerable<(World A, World B)> Lanes() { foreach (var a in Lore.Worlds) foreach (var b in Lore.Worlds) if (a.Id < b.Id && Open(a.Id) && Open(b.Id) && Lore.Lane(a.Id, b.Id)) yield return (a.Id, b.Id); }
     readonly Dictionary<(World, World), float> bows = []; static readonly float[] bends = [.16f, -.16f, .28f, -.28f, .05f, .42f, -.42f];

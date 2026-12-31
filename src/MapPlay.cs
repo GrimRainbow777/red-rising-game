@@ -83,7 +83,7 @@ public partial class MapStage
     }
     /// <summary>
     /// Picks the most important happenings that fit into the time, and puts them in order: world by world, so that the camera never jumps back and forth.
-    /// The world where the view will stay comes last.
+    /// The world where the view will stay comes last. The end of a House is told after the battle that brought it.
     /// </summary>
     List<Act> Choose(IReadOnlyList<Happening> what)
     {
@@ -105,7 +105,7 @@ public partial class MapStage
         foreach (var a in all.OrderByDescending(a => a.Weight)) if (!a.Film) { chosen.Add(a); if (Time(chosen) > most) chosen.Remove(a); }
         if (chosen.Count == 0) return chosen;
         // A province can change hands twice in one turn. If only one of the two fits, the owner before it is still the right one to start from.
-        var last = Peak(chosen)?.World ?? Current; int Order(Act a) => a.World is not { } w ? 0 : w == last ? 3 : w == Current ? 1 : 2;
+        var last = Peak(chosen)?.World ?? Current; int Order(Act a) => a.What.Kind == HappeningKind.Fallen ? 4 : a.World is not { } w ? 0 : w == last ? 3 : w == Current ? 1 : 2;
         return chosen.OrderBy(Order).ThenBy(a => a.World).ThenBy(a => all.IndexOf(a)).ToList();
 
         float Time(List<Act> some)
@@ -185,6 +185,26 @@ public partial class MapStage
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>
     float Loud(int region) => act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived && region != act.What.Region ? .30f : 1;
+
+    readonly Rect2[] aired = new Rect2[3];
+    /// <summary>
+    /// The HC covers a part of the map, and a name that is cut in half looks like a mistake. So the marks step out from behind its plate, and one that has no room beside it goes until the plate is gone.
+    /// What covers them grows and shrinks from below, so that they glide out of its way and back.
+    /// </summary>
+    void Air(float dt)
+    {
+        var (plate, person, note) = Playing ? live.Covers : default; Cover(0, plate); Cover(1, person); Cover(2, note);
+        void Cover(int i, Rect2 to)
+        {
+            var was = aired[i]; bool on = to.Size.Y > 0; if (!on && was.Size.Y <= 0) return; to.Position += Origin; float foot = on ? to.End.Y : was.End.Y, high = MapGeo.Damp(was.Size.Y, on ? to.Size.Y : 0, 9, dt), wide = !on ? was.Size.X : was.Size.Y <= 0 ? to.Size.X : MapGeo.Damp(was.Size.X, to.Size.X, 9, dt); if (high < 1 && !on) high = 0;
+            aired[i] = new((on ? to : was).Position.X, foot - high, wide, high); if (aired[i] != was) dirty = true;
+        }
+    }
+    /// <summary>How much of the words or the badge of a mark lies behind the HC: from a small piece on it falls back, and one that is half hidden is gone.</summary>
+    float Covered(Mark m)
+    {
+        float most = 0; var (badge, words) = Boxes(m); foreach (var a in aired) if (a.Size.Y > 0) most = Math.Max(most, Math.Max(words.Intersection(a).Area / words.Area, badge.Intersection(a).Area / badge.Area)); return MapGeo.Smooth(.08f, .40f, most);
+    }
 
     // ------------------------------------------------------------ effects
 

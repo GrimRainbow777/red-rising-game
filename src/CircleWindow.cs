@@ -54,7 +54,7 @@ public sealed class CircleWindow : GameWindow
             default:
                 var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.Serving(Office.Heir))).Where(x => x.Heir != null).ToList();
                 int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Balance.DuelChance(V.Me.Id, mine, x.Id, x.Heir!) >= .505) : 0;
-                return ($"{beaten} of {champions.Count}", "rivals beaten", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
+                return ($"{beaten} of {champions.Count}", "rivals are weaker", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
         }
     }
 

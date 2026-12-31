@@ -12,8 +12,12 @@ public partial class SetupPage : MenuPage
 
     public override Color Tint => Ui.Ink(m.House);
     public override World World => m.HomeOf(m.House);
-    /// <summary>The home of the chosen House rises behind the banners.</summary>
-    public override Rect2 Sky(Vector2 size) { float d = size.Y * 1.05f; return new(size.X / 2 - d * .1f, -d * .42f, d, d); }
+    /// <summary>The home of the chosen House rises behind the banners. A wide window has room beside them, and there it stands free.</summary>
+    public override Rect2 Sky(Vector2 size)
+    {
+        float d = size.Y * 1.05f, wide = Mathf.SmoothStep(0, 1, (size.X - 1600) / 400), big = size.Y * 1.7f; var behind = new Rect2(size.X / 2 - d * .1f, -d * .42f, d, d); var beside = new Rect2(Left + Span + 70, (size.Y - big) * .3f, big, big);
+        return new(behind.Position.Lerp(beside.Position, wide), behind.Size.Lerp(beside.Size, wide));
+    }
     public override float Silver => .35f;
 
     public override void _Ready() => Build();
@@ -65,7 +69,7 @@ public partial class SetupPage : MenuPage
         {
             int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList(); bool on = m.Map == map; var tile = list.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{(worlds.Count > 1 ? GameScreen.Upper(string.Join(", ", worlds.Select(w => Lore.Of(w).InText))) + ".\n" : "")}{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", on, pad: 12, silver: true)).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(10)); var words = row.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(Lore.NameOf(map), 17, on ? Ui.Onyx : Ui.Text, Ui.Semi)); words.Add(Kit.Label($"{count} provinces, {Lore.MaxHouses(map)} Houses", 14, on ? new("3c3e43") : Ui.Dim));
-            var sky = row.Add(Kit.Row(4)).Mid(); foreach (var w in worlds) sky.Add(new WorldIcon(w, (map == MapSize.System ? .78f : 1.1f) * w switch { World.Mars => 22, World.Luna => 11, World.Earth => 24, World.Venus => 22, World.Mercury => 13, World.Jupiter => 32, World.Saturn => 18, _ => 14 }));
+            var sky = row.Add(Kit.Row(4)).Mid(); foreach (var w in worlds) sky.Add(new WorldIcon(w, (map == MapSize.System ? .73f : 1.1f) * w switch { World.Mars => 22, World.Luna => 11, World.Earth => 24, World.Venus => 22, World.Mercury => 13, World.Jupiter => 32, World.Saturn => 18, _ => 14 }));
         }
     }
 

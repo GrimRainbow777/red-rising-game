@@ -1,0 +1,269 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/arrow.gdshader" id="arrow"]
+[ext_resource type="Shader" path="res://assets/shaders/aura.gdshader" id="aura"]
+[ext_resource type="Shader" path="res://assets/shaders/body.gdshader" id="body"]
+[ext_resource type="Shader" path="res://assets/shaders/boulder.gdshader" id="boulder"]
+[ext_resource type="Shader" path="res://assets/shaders/clouds.gdshader" id="clouds"]
+[ext_resource type="Shader" path="res://assets/shaders/corona.gdshader" id="corona"]
+[ext_resource type="Shader" path="res://assets/shaders/dive.gdshader" id="dive"]
+[ext_resource type="Shader" path="res://assets/shaders/effect.gdshader" id="effect"]
+[ext_resource type="Shader" path="res://assets/shaders/globe.gdshader" id="globe"]
+[ext_resource type="Shader" path="res://assets/shaders/glow.gdshader" id="glow"]
+[ext_resource type="Shader" path="res://assets/shaders/guide_shade.gdshader" id="guide_shade"]
+[ext_resource type="Shader" path="res://assets/shaders/halo.gdshader" id="halo"]
+[ext_resource type="Shader" path="res://assets/shaders/hc_cutout.gdshader" id="hc_cutout"]
+[ext_resource type="Shader" path="res://assets/shaders/hc_film.gdshader" id="hc_film"]
+[ext_resource type="Shader" path="res://assets/shaders/hc_marble.gdshader" id="hc_marble"]
+[ext_resource type="Shader" path="res://assets/shaders/hc_room.gdshader" id="hc_room"]
+[ext_resource type="Shader" path="res://assets/shaders/hc_side.gdshader" id="hc_side"]
+[ext_resource type="Shader" path="res://assets/shaders/hud_globe.gdshader" id="hud_globe"]
+[ext_resource type="Shader" path="res://assets/shaders/hud_sun.gdshader" id="hud_sun"]
+[ext_resource type="Shader" path="res://assets/shaders/hud_wings.gdshader" id="hud_wings"]
+[ext_resource type="Shader" path="res://assets/shaders/hull.gdshader" id="hull"]
+[ext_resource type="Shader" path="res://assets/shaders/live_glass.gdshader" id="live_glass"]
+[ext_resource type="Shader" path="res://assets/shaders/live_tear.gdshader" id="live_tear"]
+[ext_resource type="Shader" path="res://assets/shaders/melt.gdshader" id="melt"]
+[ext_resource type="Shader" path="res://assets/shaders/menu.gdshader" id="menu"]
+[ext_resource type="Shader" path="res://assets/shaders/orbit.gdshader" id="orbit"]
+[ext_resource type="Shader" path="res://assets/shaders/pane_shade.gdshader" id="pane_shade"]
+[ext_resource type="Shader" path="res://assets/shaders/photograph.gdshader" id="photograph"]
+[ext_resource type="Shader" path="res://assets/shaders/portrait.gdshader" id="portrait"]
+[ext_resource type="Shader" path="res://assets/shaders/rings.gdshader" id="rings"]
+[ext_resource type="Shader" path="res://assets/shaders/road.gdshader" id="road"]
+[ext_resource type="Shader" path="res://assets/shaders/rock.gdshader" id="rock"]
+[ext_resource type="Shader" path="res://assets/shaders/ship.gdshader" id="ship"]
+[ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="sky"]
+[ext_resource type="Shader" path="res://assets/shaders/starpoints.gdshader" id="starpoints"]
+[ext_resource type="Shader" path="res://assets/shaders/sun.gdshader" id="sun"]
+[ext_resource type="Shader" path="res://assets/shaders/swarm.gdshader" id="swarm"]
+[ext_resource type="Shader" path="res://assets/shaders/tablet.gdshader" id="tablet"]
+[ext_resource type="Shader" path="res://assets/shaders/town_clouds.gdshader" id="town_clouds"]
+[ext_resource type="Shader" path="res://assets/shaders/town_drift.gdshader" id="town_drift"]
+[ext_resource type="Shader" path="res://assets/shaders/town_figure.gdshader" id="town_figure"]
+[ext_resource type="Shader" path="res://assets/shaders/town_flag.gdshader" id="town_flag"]
+[ext_resource type="Shader" path="res://assets/shaders/town_glass.gdshader" id="town_glass"]
+[ext_resource type="Shader" path="res://assets/shaders/town_glow.gdshader" id="town_glow"]
+[ext_resource type="Shader" path="res://assets/shaders/town_ground.gdshader" id="town_ground"]
+[ext_resource type="Shader" path="res://assets/shaders/town_haze.gdshader" id="town_haze"]
+[ext_resource type="Shader" path="res://assets/shaders/town_horse.gdshader" id="town_horse"]
+[ext_resource type="Shader" path="res://assets/shaders/town_lanes.gdshader" id="town_lanes"]
+[ext_resource type="Shader" path="res://assets/shaders/town_leaf.gdshader" id="town_leaf"]
+[ext_resource type="Shader" path="res://assets/shaders/town_mark.gdshader" id="town_mark"]
+[ext_resource type="Shader" path="res://assets/shaders/town_move.gdshader" id="town_move"]
+[ext_resource type="Shader" path="res://assets/shaders/town_plain.gdshader" id="town_plain"]
+[ext_resource type="Shader" path="res://assets/shaders/town_pool.gdshader" id="town_pool"]
+[ext_resource type="Shader" path="res://assets/shaders/town_screen.gdshader" id="town_screen"]
+[ext_resource type="Shader" path="res://assets/shaders/town_silk.gdshader" id="town_silk"]
+[ext_resource type="Shader" path="res://assets/shaders/town_sky.gdshader" id="town_sky"]
+[ext_resource type="Shader" path="res://assets/shaders/town_smoke.gdshader" id="town_smoke"]
+[ext_resource type="Shader" path="res://assets/shaders/town_wall.gdshader" id="town_wall"]
+[ext_resource type="Shader" path="res://assets/shaders/town_water.gdshader" id="town_water"]
+[ext_resource type="Shader" path="res://assets/shaders/vista.gdshader" id="vista"]
+[ext_resource type="Shader" path="res://assets/shaders/war_dome.gdshader" id="war_dome"]
+[ext_resource type="Shader" path="res://assets/shaders/war_ground.gdshader" id="war_ground"]
+[ext_resource type="Shader" path="res://assets/shaders/war_orbit.gdshader" id="war_orbit"]
+[ext_resource type="Shader" path="res://assets/shaders/war_sky.gdshader" id="war_sky"]
+[ext_resource type="Shader" path="res://assets/shaders/war_town.gdshader" id="war_town"]
+[ext_resource type="Shader" path="res://assets/shaders/worldicon.gdshader" id="worldicon"]
+
+[sub_resource type="ShaderMaterial" id="of_arrow"]
+shader = ExtResource("arrow")
+
+[sub_resource type="ShaderMaterial" id="of_aura"]
+shader = ExtResource("aura")
+
+[sub_resource type="ShaderMaterial" id="of_body"]
+shader = ExtResource("body")
+
+[sub_resource type="ShaderMaterial" id="of_boulder"]
+shader = ExtResource("boulder")
+
+[sub_resource type="ShaderMaterial" id="of_clouds"]
+shader = ExtResource("clouds")
+
+[sub_resource type="ShaderMaterial" id="of_corona"]
+shader = ExtResource("corona")
+
+[sub_resource type="ShaderMaterial" id="of_dive"]
+shader = ExtResource("dive")
+
+[sub_resource type="ShaderMaterial" id="of_effect"]
+shader = ExtResource("effect")
+
+[sub_resource type="ShaderMaterial" id="of_globe"]
+shader = ExtResource("globe")
+
+[sub_resource type="ShaderMaterial" id="of_glow"]
+shader = ExtResource("glow")
+
+[sub_resource type="ShaderMaterial" id="of_guide_shade"]
+shader = ExtResource("guide_shade")
+
+[sub_resource type="ShaderMaterial" id="of_halo"]
+shader = ExtResource("halo")
+
+[sub_resource type="ShaderMaterial" id="of_hc_cutout"]
+shader = ExtResource("hc_cutout")
+
+[sub_resource type="ShaderMaterial" id="of_hc_film"]
+shader = ExtResource("hc_film")
+
+[sub_resource type="ShaderMaterial" id="of_hc_marble"]
+shader = ExtResource("hc_marble")
+
+[sub_resource type="ShaderMaterial" id="of_hc_room"]
+shader = ExtResource("hc_room")
+
+[sub_resource type="ShaderMaterial" id="of_hc_side"]
+shader = ExtResource("hc_side")
+
+[sub_resource type="ShaderMaterial" id="of_hud_globe"]
+shader = ExtResource("hud_globe")
+
+[sub_resource type="ShaderMaterial" id="of_hud_sun"]
+shader = ExtResource("hud_sun")
+
+[sub_resource type="ShaderMaterial" id="of_hud_wings"]
+shader = ExtResource("hud_wings")
+
+[sub_resource type="ShaderMaterial" id="of_hull"]
+shader = ExtResource("hull")
+
+[sub_resource type="ShaderMaterial" id="of_live_glass"]
+shader = ExtResource("live_glass")
+
+[sub_resource type="ShaderMaterial" id="of_live_tear"]
+shader = ExtResource("live_tear")
+
+[sub_resource type="ShaderMaterial" id="of_melt"]
+shader = ExtResource("melt")
+
+[sub_resource type="ShaderMaterial" id="of_menu"]
+shader = ExtResource("menu")
+
+[sub_resource type="ShaderMaterial" id="of_orbit"]
+shader = ExtResource("orbit")
+
+[sub_resource type="ShaderMaterial" id="of_pane_shade"]
+shader = ExtResource("pane_shade")
+
+[sub_resource type="ShaderMaterial" id="of_photograph"]
+shader = ExtResource("photograph")
+
+[sub_resource type="ShaderMaterial" id="of_portrait"]
+shader = ExtResource("portrait")
+
+[sub_resource type="ShaderMaterial" id="of_rings"]
+shader = ExtResource("rings")
+
+[sub_resource type="ShaderMaterial" id="of_road"]
+shader = ExtResource("road")
+
+[sub_resource type="ShaderMaterial" id="of_rock"]
+shader = ExtResource("rock")
+
+[sub_resource type="ShaderMaterial" id="of_ship"]
+shader = ExtResource("ship")
+
+[sub_resource type="ShaderMaterial" id="of_sky"]
+shader = ExtResource("sky")
+
+[sub_resource type="ShaderMaterial" id="of_starpoints"]
+shader = ExtResource("starpoints")
+
+[sub_resource type="ShaderMaterial" id="of_sun"]
+shader = ExtResource("sun")
+
+[sub_resource type="ShaderMaterial" id="of_swarm"]
+shader = ExtResource("swarm")
+
+[sub_resource type="ShaderMaterial" id="of_tablet"]
+shader = ExtResource("tablet")
+
+[sub_resource type="ShaderMaterial" id="of_town_clouds"]
+shader = ExtResource("town_clouds")
+
+[sub_resource type="ShaderMaterial" id="of_town_drift"]
+shader = ExtResource("town_drift")
+
+[sub_resource type="ShaderMaterial" id="of_town_figure"]
+shader = ExtResource("town_figure")
+
+[sub_resource type="ShaderMaterial" id="of_town_flag"]
+shader = ExtResource("town_flag")
+
+[sub_resource type="ShaderMaterial" id="of_town_glass"]
+shader = ExtResource("town_glass")
+
+[sub_resource type="ShaderMaterial" id="of_town_glow"]
+shader = ExtResource("town_glow")
+
+[sub_resource type="ShaderMaterial" id="of_town_ground"]
+shader = ExtResource("town_ground")
+
+[sub_resource type="ShaderMaterial" id="of_town_haze"]
+shader = ExtResource("town_haze")
+
+[sub_resource type="ShaderMaterial" id="of_town_horse"]
+shader = ExtResource("town_horse")
+
+[sub_resource type="ShaderMaterial" id="of_town_lanes"]
+shader = ExtResource("town_lanes")
+
+[sub_resource type="ShaderMaterial" id="of_town_leaf"]
+shader = ExtResource("town_leaf")
+
+[sub_resource type="ShaderMaterial" id="of_town_mark"]
+shader = ExtResource("town_mark")
+
+[sub_resource type="ShaderMaterial" id="of_town_move"]
+shader = ExtResource("town_move")
+
+[sub_resource type="ShaderMaterial" id="of_town_plain"]
+shader = ExtResource("town_plain")
+
+[sub_resource type="ShaderMaterial" id="of_town_pool"]
+shader = ExtResource("town_pool")
+
+[sub_resource type="ShaderMaterial" id="of_town_screen"]
+shader = ExtResource("town_screen")
+
+[sub_resource type="ShaderMaterial" id="of_town_silk"]
+shader = ExtResource("town_silk")
+
+[sub_resource type="ShaderMaterial" id="of_town_sky"]
+shader = ExtResource("town_sky")
+
+[sub_resource type="ShaderMaterial" id="of_town_smoke"]
+shader = ExtResource("town_smoke")
+
+[sub_resource type="ShaderMaterial" id="of_town_wall"]
+shader = ExtResource("town_wall")
+
+[sub_resource type="ShaderMaterial" id="of_town_water"]
+shader = ExtResource("town_water")
+
+[sub_resource type="ShaderMaterial" id="of_vista"]
+shader = ExtResource("vista")
+
+[sub_resource type="ShaderMaterial" id="of_war_dome"]
+shader = ExtResource("war_dome")
+
+[sub_resource type="ShaderMaterial" id="of_war_ground"]
+shader = ExtResource("war_ground")
+
+[sub_resource type="ShaderMaterial" id="of_war_orbit"]
+shader = ExtResource("war_orbit")
+
+[sub_resource type="ShaderMaterial" id="of_war_sky"]
+shader = ExtResource("war_sky")
+
+[sub_resource type="ShaderMaterial" id="of_war_town"]
+shader = ExtResource("war_town")
+
+[sub_resource type="ShaderMaterial" id="of_worldicon"]
+shader = ExtResource("worldicon")
+
+[resource]
+metadata/all = [SubResource("of_arrow"), SubResource("of_aura"), SubResource("of_body"), SubResource("of_boulder"), SubResource("of_clouds"), SubResource("of_corona"), SubResource("of_dive"), SubResource("of_effect"), SubResource("of_globe"), SubResource("of_glow"), SubResource("of_guide_shade"), SubResource("of_halo"), SubResource("of_hc_cutout"), SubResource("of_hc_film"), SubResource("of_hc_marble"), SubResource("of_hc_room"), SubResource("of_hc_side"), SubResource("of_hud_globe"), SubResource("of_hud_sun"), SubResource("of_hud_wings"), SubResource("of_hull"), SubResource("of_live_glass"), SubResource("of_live_tear"), SubResource("of_melt"), SubResource("of_menu"), SubResource("of_orbit"), SubResource("of_pane_shade"), SubResource("of_photograph"), SubResource("of_portrait"), SubResource("of_rings"), SubResource("of_road"), SubResource("of_rock"), SubResource("of_ship"), SubResource("of_sky"), SubResource("of_starpoints"), SubResource("of_sun"), SubResource("of_swarm"), SubResource("of_tablet"), SubResource("of_town_clouds"), SubResource("of_town_drift"), SubResource("of_town_figure"), SubResource("of_town_flag"), SubResource("of_town_glass"), SubResource("of_town_glow"), SubResource("of_town_ground"), SubResource("of_town_haze"), SubResource("of_town_horse"), SubResource("of_town_lanes"), SubResource("of_town_leaf"), SubResource("of_town_mark"), SubResource("of_town_move"), SubResource("of_town_plain"), SubResource("of_town_pool"), SubResource("of_town_screen"), SubResource("of_town_silk"), SubResource("of_town_sky"), SubResource("of_town_smoke"), SubResource("of_town_wall"), SubResource("of_town_water"), SubResource("of_vista"), SubResource("of_war_dome"), SubResource("of_war_ground"), SubResource("of_war_orbit"), SubResource("of_war_sky"), SubResource("of_war_town"), SubResource("of_worldicon")]

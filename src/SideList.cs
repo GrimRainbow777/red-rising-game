@@ -18,11 +18,12 @@ public partial class SidePanel
         void Sum(int n, string one, string many, string tip, bool last = false) => Column(sums, new Figure($"{n}", n == 1 ? one : many, tip, last: last));
         Sum(troops, "legion", "legions", $"Legions\nAll that stand in your provinces, {land.Sum(r => Free(r.Id))} of them without an order for this turn."); Sum(forts, "fort", "forts", "Forts\nAll that you have built or taken."); Sum(mines, "mine", "mines", "Mines\nAll that dig for you."); Sum(markets, "market", "markets", "Markets\nAll that trade for you.", true);
 
-        // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
-        var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
-        // What only this House knows about a battle follows the news that everyone heard.
+        // Whatever went wrong last turn stands here, so that nobody has to look for the reason. An order that came to nothing counts too, or legions would be home again without a word.
+        var told = V.Me.News.Where(n => (n.Kind == NewsKind.Bad || n.Tale?.Tag is "turned back" or "refund") && n.Turn == V.Turn - 1).ToList();
+        // What only this House knows about a battle follows the news that everyone heard. Of a duel only the price stands here, the rounds are on the HC.
         // Fleets meet over a whole world, so no province may lend them its picture.
-        int At(Happening x) => x.Kind == HappeningKind.Fleet ? -1 : x.Region; string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == At(x)); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
+        int At(Happening x) => x.Kind == HappeningKind.Fleet ? -1 : x.Region;
+        string Whole(Happening x) { bool duel = x.Kind == HappeningKind.Duel; var more = told.Find(n => duel ? n.Text.Contains(Duels.Course) : n.Region >= 0 && n.Region == At(x)); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {(duel ? more.Text[..more.Text.IndexOf(Duels.Course, StringComparison.Ordinal)] : more.Text)}".TrimEnd(); }
         var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), Region: At(x))).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
         if (bad.Count > 0 && !V.Over)
         {
@@ -47,7 +48,7 @@ public partial class SidePanel
             var all = items.ToList(); bool marked = all.Any(x => x.Who != V.Seat); var col = Group(name, null, RowButton.Air, heads);
             foreach (var (id, words, tone, who) in all)
             {
-                var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
+                var row = col.Add(new RowButton(() => { if (!V.IsMine(id)) Aim(id); else if (mine.Find(x => x.Id == id).Care is { } care) Tend(id, care.Foe != V.Seat || care.Words == Bare); else Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
                 row.Add(Prospect.Print(id)); if (marked) row.Add(OwnerBadge(who, 20, id)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Entire(wide ? Lore.Of(WorldOf(id)).Name : "")).Grow(); bool plain = heads.Length == 2;
                 if (plain) End(row, V.Regions[id].Rising is double x ? $"{Math.Floor(x):0}%" : "?", 56, V.Regions[id].Rising is double y ? Heat(y) : Ui.Mute); End(row, words, heads.Length == 0 ? 0 : heads[^1].Wide, tone, heads.Length == 0 ? 16 : 18);
             }
@@ -58,23 +59,42 @@ public partial class SidePanel
     /// <summary>A number or a few words that end at the right edge of a column.</summary>
     static Label End(Container row, string text, int wide, Color tone, int size = 17) { var l = row.Add(Kit.Label(text, size, tone, Ui.CondSemi)); l.HorizontalAlignment = HorizontalAlignment.Right; if (wide > 0) l.CustomMinimumSize = new(wide - 10, 0); return l; }
 
-    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first.</summary>
-    public List<(int Id, double Odds)> Reach()
+    /// <summary>Goes to a province that can be taken, and opens the attack there, even if somebody was just courted.</summary>
+    public void Aim(int id) => Open(id, Tab.Attack);
+    /// <summary>Goes to a province of the player and opens what helps there: the legions against an enemy, or the people against a strike and the Rising.</summary>
+    public void Tend(int id, bool army) => Open(id, army ? Tab.Army : Tab.People);
+    void Open(int id, Tab tab) { tabs[KindOf(id)] = tab; if (region == id) { Suggest(); Rebuild(true); } Game.Select(id, true); }
+    const string Bare = "No legions";
+    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first. With peace it names those of Houses that nobody has declared war on yet.</summary>
+    public List<(int Id, double Odds)> Reach(bool peace = false)
     {
         bool act = !V.Over && Checker.Left(V, Game.Orders).Command > 0;
-        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id) && Checker.Signing(V, Game.Orders, new(OrderKind.March) { Region = r.Id }) == null)
+        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) == Kind.Peace == peace && Game.Orders.All(o => o.Region != r.Id) && (peace ? Game.Why(new Order(OrderKind.DeclareWar) { House = r.Owner }) : Checker.Signing(V, Game.Orders, new(OrderKind.March) { Region = r.Id })) == null)
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
+    /// <summary>Goes to a province of somebody else and opens what can be done there with words.</summary>
+    public void Call(int id) => Open(id, Tab.Talk);
+    /// <summary>A minor House that one more visit would win over, the richest province first. Null when there is none, or when the influence for it is missing.</summary>
+    public int? Friend() => V.Over ? null : V.Regions.Where(r => r.Owner == Region.Minor && r.Favor + Balance.CourtGain(V.Me, r.Id) >= Balance.CourtGoal && Game.Why(new Order(OrderKind.Court) { Region = r.Id }) == null).OrderByDescending(r => Lore.Regions[r.Id].Credits).Select(r => (int?)r.Id).FirstOrDefault();
+    /// <summary>The province that only a lack of helium-3 keeps from being taken, and how much all the legions next door would burn. Null when there is none, or when it would take longer than a few turns.</summary>
+    public (int Id, double Helium)? Thirst()
+    {
+        var (hands, _, fuel, _) = Checker.Left(V, Game.Orders); double soon = fuel + 3 * IncomeOf(V.Mine).Helium; if (V.Over || hands < 1) return null;
+        (int Id, double Helium)? Need(int r) { var send = V.Links(r).Where(x => V.IsMine(x) && Free(x) > 0).OrderByDescending(Free).Take(hands).Select(x => new Order(OrderKind.March) { From = x, Region = r, Amount = Free(x) }).ToList(); return Chance(new(OrderKind.March) { Region = r, Amount = send.Sum(o => o.Amount) }, Help(r)) >= .6 ? (r, send.Sum(o => Balance.PriceOf(V.Me, o).Helium)) : null; }
+        return V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id)).Select(r => Need(r.Id)).Where(x => x is { } n && n.Helium > fuel && n.Helium <= soon).OrderBy(x => x!.Value.Helium).FirstOrDefault();
+    }
+    /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy next door, or to its own people, when it is the seat of the player that is named. Null when none is in danger.</summary>
+    public (int Id, int Foe)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int)?)(x.Id, x.Care!.Value.Foe)).FirstOrDefault();
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
     (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
     {
-        if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
+        if (V.Over) return null; int troops = Free(r.Id) + Game.Orders.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
         double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(Soon) * Stand(r));
         var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
         if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
         if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
         if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat);
-        if (troops < 1) return (2, "No legions", Ui.Warn, V.Seat);
+        if (troops < 1) return (2, Bare, Ui.Warn, V.Seat);
         return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat) : null;
     }
 }

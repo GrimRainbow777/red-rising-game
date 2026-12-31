@@ -12,9 +12,10 @@ public partial class CitySky : Node3D
     static readonly bool simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
     /// <summary>Time of day from 0 to 24.</summary>
     public float Hour; public float Night { get; private set; }
-    static readonly StringName NightName = "night", Gloom = "gloom", High = "sky_high", Horizon = "sky_low", Land = "land", SunAt = "sun_at", SunTint = "sun_tint", Power = "sun_power", LampTint = "lamp_tint", Clock = "clock", FillName = "fill", Dusk = "dusk", StarAmount = "star_amount", SightName = "sight", BronzeName = "bronze", Overcast = "overcast", Clouds = "cloud_amount";
+    static readonly StringName NightName = "night", Gloom = "gloom", High = "sky_high", Horizon = "sky_low", Land = "land", SunAt = "sun_at", SunTint = "sun_tint", Power = "sun_power", LampTint = "lamp_tint", Clock = "clock", FillName = "fill", Dusk = "dusk", StarAmount = "star_amount", SightName = "sight", BronzeName = "bronze", Overcast = "overcast", Clouds = "cloud_amount", Beam = "beam_at", Moonlit = "moon";
 
-    static string Art(string body, bool low) => low && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
+    /// <summary>Low graphics take the small pictures. That of Luna is amber, as she shines from afar. In the sky of a city she would look like a desert.</summary>
+    static string Art(string body, bool low) => low && body != "luna" && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
     /// <summary>Reads the large pictures of a sky. May run on any thread, and spares the picture on the screen a pause. Whoever keeps the result keeps them in memory.</summary>
     public static Resource[] Read(CityLook l, bool low) => MapArt.Soft ? [] : [.. l.Bodies.Take(2).Select(b => Art(b.Art, low)).Concat(l.Bodies.Any(b => b.Art == "saturn") ? [MapArt.Path("saturn_rings.png")] : []).Append(MapArt.Path("stars.webp")).Select(p => GD.Load(p))];
 
@@ -22,21 +23,28 @@ public partial class CitySky : Node3D
     {
         look = l; this.low = low; Hour = l.Hour; airless = l.Sight > 30000; air = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/town_sky.gdshader") };
         AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = new(2, 2) }, MaterialOverride = air, CustomAabb = new(new(-1e5f, -1e5f, -1e5f), new(2e5f, 2e5f, 2e5f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = !l.Under, SortingOffset = -1e6f });
-        AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = .06f, ShadowNormalBias = 1.6f, ShadowBlur = 1.2f, LightAngularDistance = Math.Min(l.SunSize, 1.2f), DirectionalShadowFadeStart = .85f });
+        AddChild(sun = Lamp(low)); sun.LightAngularDistance = Math.Min(l.SunSize, 1.2f);
         air.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); air.SetShaderParameter("stars", MapArt.Now<Texture2D>(MapArt.Path("stars.webp"))!); air.SetShaderParameter("cloud_amount", l.Clouds); air.SetShaderParameter("sun_size", MapGeo.Rad(l.SunSize) * .5f);
         for (int i = 0; i < Math.Min(2, l.Bodies.Length); i++)
         {
             var b = l.Bodies[i]; string n = i == 0 ? "a" : "b"; var d = Toward(b.Az, b.El); bool ringed = b.Art == "saturn"; air.SetShaderParameter("at_" + n, new Vector4(d.X, d.Y, d.Z, MapGeo.Rad(b.Size) / 2)); air.SetShaderParameter("of_" + n, new Vector4(b.Veil, b.Tilt, ringed ? 1 : 0, b.Art is "jupiter" or "saturn" ? 1 : 0));
             air.SetShaderParameter("body_" + n, MapArt.Now<Texture2D>(Art(b.Art, low))!); if (ringed) air.SetShaderParameter("ring", GD.Load<Texture2D>(MapArt.Path("saturn_rings.png")));
         }
-        env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
-            GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
-        env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
         // The simple renderer darkens corners after the haze, not before it. In air as thick as that of Titan every far hill would get a dotted edge.
-        if (!low && (!simple || l.Sight > 4000)) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
-        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; AddChild(new WorldEnvironment { Environment = env });
+        env = Air(!low && (!simple || l.Sight > 4000));
+        AddChild(new WorldEnvironment { Environment = env });
         foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.40f, .34f, .29f) : new Color(.34f, .36f, .39f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
+    }
+    /// <summary>The sun and the air as every city has them. CityWarm uses them too.</summary>
+    public static DirectionalLight3D Lamp(bool low) => new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = .06f, ShadowNormalBias = 1.6f, ShadowBlur = 1.2f, DirectionalShadowFadeStart = .85f };
+    public static Godot.Environment Air(bool corners)
+    {
+        var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
+            GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
+        env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
+        if (corners) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
+        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; return env;
     }
     public CityLook Of => look;
     /// <summary>How far away things still throw shadows.</summary>
@@ -59,9 +67,13 @@ public partial class CitySky : Node3D
         // Clouds, rain and dust take the color out of the sky, and the sun behind them throws no more shadows.
         float cover = weather.Cover, veil = Math.Max(weather.Veil, cover * .4f); float gray = rim.R * .3f + rim.G * .59f + rim.B * .11f; var dull = rim.Lerp(new Color(gray * .92f, gray * .97f, gray * 1.04f), .55f) * (weather.Grit > .3f ? .95f : .80f - .22f * weather.Storm); if (weather.Grit > .02f) dull = dull.Lerp(look.Soil.Lightened(.2f) * Math.Max(day, .08f), .55f * weather.Grit * (cover > .4f ? .2f : 1));
         zenith = zenith.Lerp(dull * .72f, cover * .85f); rim = rim.Lerp(dull, Math.Max(cover, veil) * .8f); power *= 1 - .86f * cover;
-        bool byMoon = power < .02f && high < 0; var from = byMoon ? Toward(look.Bodies.Length > 0 ? look.Bodies[0].Az + 55 : 40, 42) : at.Y < .05f ? new Vector3(at.X, .05f, at.Z).Normalized() : at; sun.LookAtFromPosition(Vector3.Zero, -from, Math.Abs(from.Y) > .98f ? Vector3.Right : Vector3.Up); sun.LightColor = byMoon ? new Color("9db8e8") : tint; sun.LightEnergy = byMoon ? .16f * moon : 2.15f * power; sun.Visible = sun.LightEnergy > .005f;
+        // The simple renderer adds light with shadows only after it has made the colors for the screen, and there a weak light counts for much more.
+        bool byMoon = power < .02f && high < 0; var from = byMoon ? Toward(look.Bodies.Length > 0 ? look.Bodies[0].Az + 55 : 40, 42) : at.Y < .05f ? new Vector3(at.X, .05f, at.Z).Normalized() : at; sun.LookAtFromPosition(Vector3.Zero, -from, Math.Abs(from.Y) > .98f ? Vector3.Right : Vector3.Up); sun.LightColor = byMoon ? new Color("9db8e8") : tint; sun.LightEnergy = byMoon ? (simple ? .08f : .26f) * moon * (1 - .8f * cover) : 2.15f * power; sun.Visible = sun.LightEnergy > .005f;
+        CityParts.Tell(Beam, from); CityParts.Tell(Moonlit, look.Under ? 0 : Night * (1 - MapGeo.Smooth(-6, 1, high)) * (airless ? .35f : 1) * (1 - .35f * cover));
         foreach (var (k, v) in new (StringName, Variant)[] { (NightName, Night), (High, zenith), (Horizon, rim), (SunAt, at), (SunTint, tint), (Power, power), (Clock, clock), (Dusk, glow * (1 - cover * .75f)), (SightName, look.Sight * (1 - (look.Site == Site.Canyon ? .35f : .72f) * veil)), (BronzeName, look.Bronze), (Overcast, cover), (FillName, look.Under ? simple ? 3.8f : .75f : airless ? Mathf.Lerp(1.6f, 1.9f, day) : Mathf.Lerp(1.5f, .70f, day)) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         air.SetShaderParameter(StarAmount, Mathf.Lerp(1, look.Stars, day) * (1 - cover)); air.SetShaderParameter(Clouds, Mathf.Lerp(look.Clouds, .98f, cover));
         env.TonemapExposure = Mathf.Lerp(1.15f, 1.5f, look.Under ? 1 : Night) * (simple && look.Under ? 1.14f : 1);
+        // Contrast turns everything that is darker than a twentieth into plain black. By day nobody sees it, but by night that would be every cliff, wood and sea.
+        env.AdjustmentContrast = look.Under ? 1.13f : Mathf.Lerp(1.13f, 1.01f, Night);
     }
 }
