@@ -8,8 +8,8 @@ namespace RedRising;
 /// <summary>
 /// The camera crew of the HC: takes the pictures of assets/footage out of the game's own cities, films and battles, without any panel, bar or word on them. tools/make_footage.py grades what it brings home.
 /// Every shot is two files: NAME.png, and NAME_z.png with the distance of every point, from which the grading makes haze and focus.
-/// shoot into DIR [W H] (where the pictures go and how large they are) | shoot NAME (what the city or the reel shows now)
-/// city eye X UP Z X UP Z WIDE [ROLL] (a free camera: from here to there, in meters to the right, up and ahead of the middle of the city. UP with ~ before it is counted from the floor there) | city eye off | city sky KEY=VALUE.. (parts of CityLook, for this visit) | city light SIDE HIGH [HOUR] (puts the sun SIDE degrees to the right of where the camera looks, so many degrees high) | city set NAME [X UP Z [TURN]] (a set of tools/footage/sets.txt in the middle of the city) | city set off | city form 0..2 (how finely people are drawn, -1 for as usual) | city clean (the colors of the Society instead of an owner) | city where MODEL (in the same numbers)
+/// shoot into DIR [W H] (where the pictures go and how large they are; twice the size of the last one makes the finest edges) | shoot plain (no more light and shadow than the game itself has) | shoot NAME (what the city or the reel shows now)
+/// city eye X UP Z X UP Z WIDE [ROLL] (a free camera: from here to there, in meters to the right, up and ahead of the middle of the city. UP with ~ before it is counted from the floor there) | city eye off | city dump DIR (the whole city for Blender, see FootageCity4Test.cs) | city sky KEY=VALUE.. (parts of CityLook, for this visit) | city light SIDE HIGH [HOUR] (puts the sun SIDE degrees to the right of where the camera looks, so many degrees high) | city set NAME [X UP Z [TURN]] (a set of tools/footage/sets.txt in the middle of the city) | city set off | city form 0..2 (how finely people are drawn, -1 for as usual) | city clean (the colors of the Society instead of an owner) | city where MODEL (in the same numbers)
 /// reel KEY [REGION] (one of Reels) | reel weather KIND | reel at T [X Y Z X Y Z WIDE [ROLL]] | reel off
 /// </summary>
 public static partial class Footage4Test
@@ -24,14 +24,27 @@ public static partial class Footage4Test
 
     public static async Task Shoot(string[] a, CityStage? stage)
     {
+        if (a[1] == "plain") { plain = true; return; }
         if (a[1] == "into") { into = a[2]; System.IO.Directory.CreateDirectory(into); if (a.Length > 4) size = new(int.Parse(a[3]), int.Parse(a[4])); return; }
-        var view = booth == null ? stage!.Picture4Test : reel is Tableau t ? t.Picture4Test : booth; var was = view.Size; view.Size = size; view.Msaa3D = Viewport.Msaa.Msaa4X; view.Scaling3DScale = 1; bool still = CityStage.Still4Test; CityStage.Still4Test = true; if (booth != null) At(null);
+        var view = booth == null ? stage!.Picture4Test : reel is Tableau t ? t.Picture4Test : booth; var was = view.Size; view.Size = size; view.Scaling3DScale = 1; Fine(view); bool still = CityStage.Still4Test; CityStage.Still4Test = true; if (booth != null) At(null);
         // Drawing one picture costs seconds without a graphics card, so everything settles unseen first.
         await Frames(3); if (booth == null) Attend(view.GetCamera3D(), view); RenderingServer.RenderLoopEnabled = true; await Frames(warm ? 0 : 1); warm = true; (await Take(view)).SavePng($"{into}/{a[1]}.png");
         var cam = view.GetCamera3D(); var before = cam.Environment; var quad = new MeshInstance3D { Mesh = new QuadMesh { Size = new(2, 2) }, MaterialOverride = new ShaderMaterial { Shader = depth ??= new Shader { Code = Depth }, RenderPriority = 127 }, CustomAabb = new(new(-1e5f, -1e5f, -1e5f), new(2e5f, 2e5f, 2e5f)), SortingOffset = 1e7f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         view.Size = size / 2; view.Msaa3D = Viewport.Msaa.Disabled; cam.AddChild(quad); cam.Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.White, TonemapMode = Godot.Environment.ToneMapper.Linear }; await Frames(1); (await Take(view)).SavePng($"{into}/{a[1]}_z.png"); cam.Environment = before; quad.QueueFree();
         RenderingServer.RenderLoopEnabled = false; view.Size = was; CityStage.Still4Test = still; GD.Print($"shot {a[1]}");
     }
+    /// <summary>A still picture may cost a hundred times as much as one of a game: eight samples, large shadows that grow softer the further they fall, shadows for the lamps too, and light that surfaces close by give to each other. "shoot plain" leaves that out.</summary>
+    static void Fine(SubViewport view)
+    {
+        view.Msaa3D = plain ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Msaa8X; if (plain) return;
+        RenderingServer.DirectionalShadowAtlasSetSize(16384, true); RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.SoftUltra); RenderingServer.PositionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.SoftUltra); RenderingServer.EnvironmentSetSsaoQuality(RenderingServer.EnvironmentSsaoQuality.Ultra, false, .5f, 4, 200, 900); RenderingServer.EnvironmentSetSsilQuality(RenderingServer.EnvironmentSsilQuality.Ultra, false, .5f, 4, 200, 900);
+        view.PositionalShadowAtlasSize = 8192; view.PositionalShadowAtlas16Bits = false; for (int q = 0; q < 4; q++) view.SetPositionalShadowAtlasQuadrantSubdiv(q, Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv16);
+        foreach (var l in view.FindChildren("*", "DirectionalLight3D", true, false).Cast<DirectionalLight3D>()) l.LightAngularDistance = Math.Max(l.LightAngularDistance, .7f);
+        foreach (var l in view.FindChildren("*", "OmniLight3D", true, false).Cast<OmniLight3D>().Where(l => l.IsVisibleInTree()).Take(60)) { l.ShadowEnabled = true; l.OmniShadowMode = OmniLight3D.ShadowMode.Cube; l.LightSize = .25f; l.ShadowBias = .08f; l.ShadowNormalBias = 2; }
+        foreach (var l in view.FindChildren("*", "SpotLight3D", true, false).Cast<SpotLight3D>()) l.LightSize = Math.Max(l.LightSize, .25f);
+        foreach (var e in view.FindChildren("*", "WorldEnvironment", true, false).Select(e => ((WorldEnvironment)e).Environment)) { e.SsilEnabled = true; e.SsilRadius = 9; e.SsilIntensity = 1.6f; e.SsilNormalRejection = 1; }
+    }
+    static bool plain;
     static async Task<Image> Take(SubViewport v) { await Root.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var i = v.GetTexture().GetImage(); i.Convert(Image.Format.Rgb8); return i; }
     /// <summary>The logarithm of the distance from half a meter to sixty kilometers in red, and what lies between two of its steps in green, as a wave without jumps.</summary>
     const string Depth = """
@@ -75,6 +88,7 @@ public static partial class Footage4Test
             case "where": foreach (var t in stage.Things4Test(a[2]).Take(a.Length > 3 ? int.Parse(a[3]) : 12)) { var d = new Vector2(t.At.X, t.At.Z) - p.Centre; GD.Print($"{a[2]} at {d.Dot(p.Right):0} {t.At.Y:0} {d.Dot(p.Ahead):0}, front {Mathf.RadToDeg(-t.Yaw) - p.Look.ViewAz:0}, size {CityParts.Size(a[2]) * t.Scale:0}"); } break;
             case "spots": foreach (var t in p.Spots) { var d = new Vector2(t.At.X, t.At.Z) - p.Centre; GD.Print($"spot {t.Zone} {t.Name} at {d.Dot(p.Right):0} {t.At.Y:0} {d.Dot(p.Ahead):0}, reach {t.Radius:0}, high {t.Height:0}"); } foreach (var t in p.Stops) { var d = t.On - p.Centre; GD.Print($"stop {t.Name} at {d.Dot(p.Right):0} {t.Lift:0} {d.Dot(p.Ahead):0}, az {t.Az - p.Look.ViewAz:0}, down {t.Down:0}, away {t.Away:0}, wide {t.Fov:0}, room {t.Room}"); } GD.Print($"water {p.Water:0}, R {p.R:0}, sun {p.Look.SunAz - p.Look.ViewAz:0}, hour {p.Look.Hour:0.0}"); break;
             case "scout": await Scout(a[2], stage, p, cam); break;
+            case "dump": Dump(a[2], p, city, cam); break;
             case "things": GD.Print(string.Join(", ", p.Things.OrderByDescending(t => CityParts.Size(t.Key).Y).Select(t => $"{t.Key} {t.Value.Count}"))); break;
             case "shade": cam.Enter(cam.At with { Shade = F(a[2]) }); await Frames(2); break;
             case "crowd": (city.Life.Crowds, city.Life.Traffic) = (F(a[2]), F(a[3])); city.Life.Refresh(); await Frames(2); break;

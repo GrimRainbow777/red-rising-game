@@ -151,6 +151,14 @@ public partial class CityLife : Node3D
         foreach (var (key, h) in herds) if (h.Person || CityParts.Get(key).Mid != null) foreach (var g in h.Fixed.Concat(h.Extra)) { all += g.Count; if (g.Data[19] % 16 is >= 4 and < 5) continue; if (g.Data[19] >= 16) for (int i = 0; i < g.Count; i++) Ask(new(g.Data[i * Stride + 3], g.Data[i * Stride + 7], g.Data[i * Stride + 11]), key, "stands", 1); else { walk += g.Count; if (g.Data[8] < .5f) foreach (var p in rows[(int)(g.Data[3] + .5f)].At.Where((_, i) => i % 4 == 0)) Ask(p, key, "walks", 1); } }
         return $"{all} people, {walk} walk; {string.Join("; ", bad.OrderByDescending(b => b.Value.N).Select(b => $"{b.Value.N} {b.Key} e.g. {b.Value.At:0}"))}";
     }
+    /// <summary>Everybody and everything that moves, where it is at this moment: the place, the way ahead, the size, the paint and the stance (16 and more for those who stay). See Footage4Test.Dump.</summary>
+    public Dictionary<string, float[][]> List4Test(float clock, int room) => herds.ToDictionary(h => h.Key, h => h.Value.Fixed.Concat(h.Value.Extra).Where(g => Rooms == null || g.Room == room).SelectMany(g => Enumerable.Range(0, g.Count).Select(i =>
+    {
+        var d = g.Data; int o = i * Stride; var at = Where(d, o, clock) - new Vector3(0, 1, 0); if (d[o + 19] >= 16) return (float[])[at.X, at.Y, at.Z, d[o + 2], 0, d[o + 10], new Vector3(d[o], 0, d[o + 8]).Length(), d[o + 16], d[o + 17], d[o + 18], d[o + 19]];
+        var to = (Where(d, o, clock + .5f) - at - new Vector3(0, 1, 0)).Normalized(); at += (to with { Y = 0 }).Normalized().Cross(Vector3.Down) * d[o]; return [at.X, at.Y, at.Z, to.X, to.Y, to.Z, d[o + 4], d[o + 16], d[o + 17], d[o + 18], d[o + 19]];
+    })).ToArray());
+    /// <summary>All columns of smoke: size, place, tint with the heat in its alpha, and how high they rise.</summary>
+    public float[][] Smokes4Test => [.. puffs.Chunk(Stride).GroupBy(q => (q[3], q[7], q[11])).Select(g => g.First()).Select(q => new[] { q[0], q[3], q[7], q[11], q[12], q[13], q[14], q[15], q[18], q[17] })];
     /// <summary>The nth of all whose figure begins with this name, wherever they are now.</summary>
     public (Vector3 At, Vector3 Toward)? Find4Test(string name, int n, float clock)
     {
