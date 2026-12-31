@@ -41,6 +41,17 @@ def awning(x0, x1, y0, y1, back, front, tint, posts=True, yaw=0, stripe=None):
         wood = flat("post", "3a2a1e", .7, wear=.6, size=2)
         for x in (x0 + .06, x1 - .06): lathe(x, y0 + .08, [(.045, 0), (.04, front)], wood, 10); lathe(x, y1 - .05, [(.045, 0), (.04, back)], wood, 10)
 
+def bowl(x, y, z, full=True, r=.085):
+    """A bowl of clay, with soup in it or without."""
+    clay = flat("clay", "a9826a", .6, wear=.3, size=6); lathe(x, y, [(0, z), (r * .5, z), (r * .55, z + .008), (r * .95, z + .052), (r, z + .062), (r * .93, z + .062), (r * .5, z + .016), (0, z + .014)], clay, 28)
+    if full: lathe(x, y, [(0, z + .046), (r * .86, z + .046)], flat("soup", "b5652a", .22, wear=.25, size=14), 28)
+def kettle(x, y, z, r=.25, high=.36):
+    """A large kettle of soup with a rim, two handles and a ladle that leans in it."""
+    iron = flat("kettle", "8a8078", .46, .6, wear=.5, size=5); lathe(x, y, [(0, z), (r * .80, z), (r * .96, z + high * .12), (r, z + high * .35), (r, z + high * .92), (r * 1.07, z + high * .95), (r * 1.07, z + high), (r * .95, z + high), (r * .94, z + high * .8), (0, z + high * .8)], iron, 40)
+    lathe(x, y, [(0, z + high * .84), (r * .945, z + high * .84)], flat("soup", "b5652a", .22, wear=.25, size=14), 40)
+    rod = lambda q, r, mat: [lathe_between(a, b, r, mat, n=12) for a, b in zip(q, q[1:])] + [ball(*a, r, mat) for a in q]
+    for e in (-1, 1): rod([(x + e * r * 1.0, y - .07, z + high * .72), (x + e * r * 1.26, y - .05, z + high * .75), (x + e * r * 1.26, y + .05, z + high * .75), (x + e * r * 1.0, y + .07, z + high * .72)], .011, iron)
+    rod([(x + r * .10, y + r * .2, z + high * .80), (x - r * .75, y + r * .55, z + high * 1.72), (x - r * .92, y + r * .60, z + high * 1.76)], .010, flat("ladle", "b8b4ac", .3, .9))
 def relief():
     """Bread at every corner: a long table in a poor street, and those who wait for their turn."""
     kit.light(owner="a8741c", cloth="e9e4d8", charge="a8741c", dirt=1); slab(-60, 60, -10, 160, 0, "paving", "b0a494", .5)
@@ -51,7 +62,8 @@ def relief():
     for k in range(4): box(1.0, 2.22 + k * .24, .82, 4.6, .225, .045, wood, .006)
     for e in (-1, 1): [box(1.0 + e * 1.85, 2.58 + d * .3, .4, .07, .07, .80, wood, .006) for d in (-1, 1)]; box(1.0 + e * 1.85, 2.58, .3, .05, .62, .06, wood, .005)
     cloth(-1.22, 2.085, 3.22, 2.085, .16, .852, 13, .035, linen); box(1.0, 2.32, .85, 4.46, .50, .012, linen, .004); o = box(1.0, 2.045, .30, 4.3, .012, .05, flat("trim", "a8741c", .4, .8), 0)
-    for k, x in enumerate((-.75, .10, 2.55)): crate(x, 2.66, .85, .62, .24, dice.uniform(-6, 6)); [loaf(x + dice.uniform(-.17, .17), 2.66 + dice.uniform(-.10, .10), .90 + .07 * (q // 4), dice.uniform(-30, 30), 1.05) for q in range(13)]
+    kettle(.06, 2.70, .852); bowl(.40, 2.34, .853); bowl(.60, 2.26, .853); bowl(-.27, 2.33, .853); [bowl(-.36, 2.60, .853 + k * .022, False) for k in range(6)]
+    for k, x in enumerate((-.80, 2.55)): crate(x, 2.66, .85, .62, .24, dice.uniform(-6, 6)); [loaf(x + dice.uniform(-.17, .17), 2.66 + dice.uniform(-.10, .10), .90 + .07 * (q // 4), dice.uniform(-30, 30), 1.05) for q in range(13)]
     for k in range(9): loaf(1.0 + .27 * (k % 5) + dice.uniform(-.03, .03), 2.30 + .17 * (k // 5), .858, dice.uniform(60, 120), 1.15)
     for x, y, z in ((-2.0, 3.2, 0), (-2.05, 3.22, .42), (-2.0, 4.0, 0), (-2.75, 3.5, 0), (-2.0, 4.0, .42), (3.9, 3.1, 0)): crate(x, y, z, .8, .40, dice.uniform(-5, 5)); [loaf(x + dice.uniform(-.25, .25), y + dice.uniform(-.17, .17), z + .26 + .05 * (q % 3), dice.uniform(0, 180), 1.1) for q in range(14)] if z or x > 0 else None
     # Two give, and one of them holds out a loaf that somebody takes with both hands.
