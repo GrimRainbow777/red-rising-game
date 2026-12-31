@@ -31,7 +31,7 @@ public sealed class ReformsWindow : GameWindow
     (string Key, CounselLine Line)? advice;
     public override void Build(Container body)
     {
-        narrow = Game.Aside > 0; advice = Game.Law() is { } law ? (law.Key, new(Game, law.Said)) : null;
+        narrow = Game.Aside > 0; advice = Game.Politico.Law() is { } law ? (law.Key, new(Game, law.Said)) : null;
         var col = body.Add(Kit.Col(12)); Ruler(col);
         var grid = col.Add(new GridContainer { Columns = 3 }).Grow(true, true); grid.AddThemeConstantOverride("h_separation", narrow ? 10 : 16); grid.AddThemeConstantOverride("v_separation", 10);
         foreach (var p in Paths)
@@ -80,7 +80,7 @@ public sealed class ReformsWindow : GameWindow
     {
         bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law, IconOf(r) is var sign && sign != "reform" ? sign : Paths[n / 3].Icon);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
-        var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)); if (advice?.Key == r.Key) head.Add(CounselLine.Mark()).Tip($"{CounselLine.Called(V)} would proclaim this."); head.Add(Kit.Spring()); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
+        var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)); if (advice?.Key == r.Key) head.Add(CounselLine.Mark()).Tip($"{Game.Politico.Called} would proclaim this."); head.Add(Kit.Spring()); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
         var text = c.Add(Prose(Lore.Paced(r.Text, V.Pace), 14, new("d4d5d8"), 1)); text.Resized += () => ((ShaderMaterial)p.Material).SetShaderParameter("words", 12 + 28 + text.Size.Y); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }

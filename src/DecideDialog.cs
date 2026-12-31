@@ -37,7 +37,7 @@ public static partial class DecideDialog
         }
         if (NoTruce(v, d)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
         if (d.Key == "quarrel") body.Add(Pair(v, d)); else if (rival != null && !duel) body.Add(Houses(v, rival, d.Key == "feud")); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(v, restless)); else if (d.Someone is { } who) body.Add(Stranger(v, who));
-        var view = g.On(d); string plan = ""; bool mercy = false; bool crowd = ev.Options.Length > 3, paid = ev.Options.Any(o => o.Price != default); Container answers = duel ? Kit.Row(14) : Kit.Col(crowd ? 7 : 8); if (duel) Fight(); else body.Add(Kit.Spring()).Grow(false, true);
+        var view = g.Politico.On(d); string plan = ""; bool mercy = false; bool crowd = ev.Options.Length > 3, paid = ev.Options.Any(o => o.Price != default); Container answers = duel ? Kit.Row(14) : Kit.Col(crowd ? 7 : 8); if (duel) Fight(); else body.Add(Kit.Spring()).Grow(false, true);
         body.Add(answers);
         void Choose(int i)
         {
@@ -313,7 +313,7 @@ public static partial class DecideDialog
             if (g.Ended(new(OrderKind.Answer) { Decision = d.Id, Choice = n }).Count is > 0 and var off) hint += off == 1 ? " Your order against them is taken back." : $" Your {off} orders against them are taken back."; Pressed += press; var lines = new List<string> { o.Label };
             foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {Hud.Points(m.Loyalty)} loyalty and {Hud.Points(m.Fear)} fear now."); }
             if (Events.IsDuel(d.Key) && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem); if (o.Echo != "") lines.Add("Those whom it concerns will remember this answer. In some turns you may hear what became of it.");
-            if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); if (advised) lines.Insert(1, $"{CounselLine.Called(g.V)} would choose this."); TooltipText = string.Join('\n', lines);
+            if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); if (advised) lines.Insert(1, $"{g.Politico.Called} would choose this."); TooltipText = string.Join('\n', lines);
             foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("answer " + s, () => Ui.Box(new Color(1, 1, 1, s switch { "hover" => .11f, "pressed" => .17f, "disabled" => 0, _ => .05f }), 0, s is "hover" or "pressed" ? Ui.Accent : s == "disabled" ? Ui.Faint : Ui.Line)));
             pad = this.Add(Kit.Pad(0, 0, 16, 0).Quiet()).Fill(); var row = pad.Add(Kit.Row(16).Quiet());
             var key = row.Add(new PanelContainer().Quiet()).Min(46); key.AddThemeStyleboxOverride("panel", Kit.Shared($"answer key {no}", () => { var s = Ui.Box(new Color(1, 1, 1, no ? .02f : .07f)); s.BorderColor = no ? Ui.Faint : Ui.Line; s.BorderWidthRight = 1; return s; })); key.Add(Kit.Label($"{n + 1}", 22, no ? Ui.Mute : Ui.Text, Ui.CondBold).Centred()).Quiet();

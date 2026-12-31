@@ -343,11 +343,17 @@ public static partial class Counsel
 
         // ---------------------------------------------------------------- beside the HC
 
-        /// <summary>A word about one story of the HC, at the moment it is shown.</summary>
-        public Aside? OnAir(Happening h)
+        /// <summary>A word about each story of the HC. No sentence comes twice, and two guests who pass each other on the way are one truce.</summary>
+        public Dictionary<Happening, Aside> OnAir()
         {
-            if (v.Over || !v.Me.Alive) return null; if (Aloud(h) is not { } x) return null; bool plain = Voice != Voice.Evasive || h.Kind == HappeningKind.Claimed && h.Success || h.Kind == HappeningKind.WarDeclared && h.Defender == v.Seat; if (!plain) return null;
-            string text = Say(x.Section, x.Words, x.Now + " " + x.Must, x.Must, (int)h.Kind * 131 + h.Region); return text == "" ? null : new(Loud(x.Heat), Title(x.Section, x.Words, x.Now + " " + x.Must), text) { Line = chosen, Matter = x.Section switch { "war on us" => Matter.WarOnUs, "claim made" => Matter.ClaimMade, "land lost" => Matter.LandLost, "foes truce" => Matter.TruceElsewhere, "war elsewhere" => Matter.WarElsewhere, "fleet" => Matter.Fleet, "docks" => Matter.Docks, "uprising" => Matter.Uprising, "guest" => Matter.Guest, _ => null } };
+            var all = new Dictionary<Happening, Aside>(); if (v.Over || !v.Me.Alive) return all; used.Clear(); var pacts = new HashSet<(int, int)>();
+            foreach (var h in v.Happenings.Where(h => Voice != Voice.Evasive || h.Kind == HappeningKind.Claimed && h.Success || h.Kind == HappeningKind.WarDeclared && h.Defender == v.Seat))
+            {
+                if (Aloud(h) is not { } x || h.Kind is HappeningKind.Truce or HappeningKind.Hostage && !pacts.Add((Math.Min(h.Attacker, h.Defender), Math.Max(h.Attacker, h.Defender)))) continue;
+                string text = Say(x.Section, x.Words, x.Now + " " + x.Must, x.Must, (int)h.Kind * 131 + h.Region); if (text == "") continue; used.Add(chosen);
+                all[h] = new(Loud(x.Heat), Title(x.Section, x.Words, x.Now + " " + x.Must), text) { Line = chosen, Matter = x.Section switch { "war on us" => Matter.WarOnUs, "claim made" => Matter.ClaimMade, "land lost" => Matter.LandLost, "foes truce" => Matter.TruceElsewhere, "war elsewhere" => Matter.WarElsewhere, "fleet" => Matter.Fleet, "docks" => Matter.Docks, "uprising" => Matter.Uprising, "guest" => Matter.Guest, _ => null } };
+            }
+            return all;
         }
         public Aside? OnAir(News n)
         {

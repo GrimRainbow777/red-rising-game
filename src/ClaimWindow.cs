@@ -55,7 +55,7 @@ public sealed class ClaimWindow : GameWindow
     public override void Build(Container body)
     {
         var sides = body.Add(Kit.Row(28)); var left = sides.Add(Kit.Col(15)).Min(540); sides.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); var right = sides.Add(Kit.Col(16)).Grow();
-        Needs(left); Turns(left); Breaks(left); if (!V.Me.Claiming) Decide(left); if (Game.Claim() is { } said) left.Add(new CounselLine(Game, said)); Rivals(right); Weak(right);
+        Needs(left); Turns(left); Breaks(left); if (!V.Me.Claiming) Decide(left); if (Game.Politico.Claim() is { } said) left.Add(new CounselLine(Game, said)); Rivals(right); Weak(right);
     }
     static void Say(Container to, string text, Color? tint = null) => to.Add(Kit.Label(text, 15, tint ?? Ui.Dim, wrap: true));
 

@@ -186,8 +186,8 @@ public sealed class CircleWindow : GameWindow
     /// <summary>The way to the council, which costs nothing. Without a Politico the steward answers.</summary>
     void Ask(Container c)
     {
-        if (!Advice.Speaks(Game)) return; int open = Game.Warnings(); bool alone = Counsel.Speaker(V) == null;
-        c.Add(new SlimRow("politico", alone ? $"Ask {Steward.Name}" : "Ask for counsel", open == 0 ? "" : Count(open, "warning", "warnings"), default, null, $"{(alone ? $"Ask {Steward.Name}\nYour steward tells you what everybody knows: " : "Ask for counsel\nYour Politico tells you ")}where your House stands, what threatens it, and what you could do now.\nIt costs nothing.\nKey: P", Game.AskCounsel, Game, room, false));
+        var p = Game.Politico; if (!p.Here) return; int open = p.Open.Count(); bool alone = p.Alone;
+        c.Add(new SlimRow("politico", alone ? $"Ask {Steward.Name}" : "Ask for counsel", open == 0 ? "" : Count(open, "warning", "warnings"), default, null, $"{(alone ? $"Ask {Steward.Name}\nYour steward tells you what everybody knows: " : "Ask for counsel\nYour Politico tells you ")}where your House stands, what threatens it, and what you could do now.\nIt costs nothing.\nKey: P", p.Council, Game, room, false));
     }
     void Reward(Container c, Person p)
     {

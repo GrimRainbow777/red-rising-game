@@ -19,7 +19,7 @@ public static class CounselSheet
         var c = p.Hold(); float most = g.Size.Y - 268 - 36; var scroll = on.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0); var row = scroll.Add(Kit.Row(18)); void Fit() { var need = row.GetCombinedMinimumSize(); scroll.CustomMinimumSize = new(Wide - 36, Math.Min(need.Y, most)); } row.MinimumSizeChanged += Fit; Callable.From(() => { if (GodotObject.IsInstanceValid(row)) Fit(); }).CallDeferred();
         var left = row.Add(Kit.Col(9)); left.CustomMinimumSize = new(Half, 0); row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); var right = row.Add(Kit.Col(9)); right.CustomMinimumSize = new(Half, 0);
 
-        var top = left.Add(Kit.Row(14)); top.Add(p.Face(78)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var say = top.Add(Kit.Col(3)).Grow().Mid(); bool steward = c.Voice == Manner.Steward; say.Add(Kit.Label(p.Name, 18, Ui.Text, Ui.Semi)); say.Add(Hud.Label(steward ? c.Speaker == null ? "Your steward. You have no Politico." : $"Your steward, while {c.Speaker.Name} is away" : "Your Politico", 14, Ui.Dim)); if (c.Opening != "") say.Add(Prose(c.Opening, 16, Half - 92, Ui.Serif));
+        var top = left.Add(Kit.Row(14)); top.Add(p.Face(78)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var say = top.Add(Kit.Col(3)).Grow().Mid(); bool steward = c.Voice == Manner.Steward; say.Add(Kit.Label(p.Name, 18, Ui.Text, Ui.Semi)); say.Add(Hud.Label(p.Rank, 14, Ui.Dim)).TooltipText = p.Manner; if (c.Opening != "") say.Add(Prose(c.Opening, 16, Half - 92, Ui.Serif));
         foreach (var (topic, text, weight) in c.Points) { var x = left.Add(Kit.Col(2)); var h = x.Add(Kit.Row(7)); if (weight > Weight.Note) h.Add(Mark(weight)); h.Add(Hud.Label(topic, 13, weight > Weight.Note ? Adviser.Tone(weight) : Ui.Text, Ui.Head)); x.Add(Kit.Ticks(4)); x.Add(Prose(text, 15, Half)); }
         if (c.Rivals.Count > 0)
         {
@@ -39,6 +39,6 @@ public static class CounselSheet
         var say = r.Add(Kit.Col(0)).Grow(); say.Add(Hud.Label(Adviser.Words(a.Title), 15, done ? Ui.Dim : a.Weight > Weight.Note ? Adviser.Tone(a.Weight) : Ui.Text, Ui.Medium)); if (done) say.Add(Hud.Label("Your orders take care of it.", 14, Ui.Dim)); else say.Add(Prose(a.Text, 14, room - 14 - 22 - (go == null ? 0 : 21), null, Ui.Dim)); if (go != null) r.Add(new Chevron()).Mid(); return t;
     }
     /// <summary>A small square in the color of the weight, level with the first line beside it.</summary>
-    static Control Mark(Weight w) { var m = Kit.Pad(0, 6, 0, 0); m.Add(new ColorRect { Color = w == Weight.Note ? Ui.Mute : Adviser.Tone(w) }.Quiet()).Min(9, 9); return m; }
+    static Control Mark(Weight w) { var m = Kit.Pad(0, 6, 0, 0); m.Add(new ColorRect { Color = Adviser.Tone(w) }.Quiet()).Min(9, 9); return m; }
     static Label Prose(string text, int size, float wide, Font? font = null, Color? ink = null) { var l = Hud.Label(Adviser.Words(text), size, ink ?? new("e6e6e2"), font, true); (l.CustomMinimumSize, l.Size) = (new(wide, 0), new(wide, 0)); return l; }
 }

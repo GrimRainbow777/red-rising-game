@@ -39,10 +39,10 @@ public static class Pacts
         const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("guest", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        var (mood, why) = Talks.Guest(g.V, r); return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {why}\nWhoever breaks such a truce pays far more for it.{CounselLine.Tip(g.V, Word(g, r))}", () => Choose(g, r), g);
+        var (mood, why) = Talks.Guest(g.V, r); return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {why}\nWhoever breaks such a truce pays far more for it.{(Word(g, r) is { } said ? CounselLine.Tip(g.Politico.Called, said) : "")}", () => Choose(g, r), g);
     }
     /// <summary>What the Politico says of a guest for this House: the heaviest word on any of those who could go.</summary>
-    static Rules.Aside? Word(GameScreen g, RivalView r) => g.V.Me.Circle.Select(p => g.Before(new(OrderKind.Hostage) { House = r.Seat, Person = p.Id })).MaxBy(a => a?.Weight);
+    static Rules.Aside? Word(GameScreen g, RivalView r) => g.V.Me.Circle.Select(p => g.Politico.Before(new(OrderKind.Hostage) { House = r.Seat, Person = p.Id })).MaxBy(a => a?.Weight);
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));
 

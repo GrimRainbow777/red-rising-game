@@ -32,7 +32,7 @@ public partial class MapStage
         public float Turn => Reels != null ? Lead + Reels.Length + .12f : What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
     /// <summary>Asks the Politico what a happening means for the player.</summary>
-    public Func<Happening, Remark?> Word = _ => null; const int Asides = 2;   // so many acts at most are only shown because the Politico has a word to say about them
+    public Func<Happening, Remark?> Word = _ => null; public Action<Remark> Heard = _ => { }; const int Asides = 2;   // so many acts at most are only shown because the Politico has a word to say about them
     const float Budget = 17;   // seconds for what happens on the map, with the words that go with it
     const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
     readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
@@ -146,7 +146,7 @@ public partial class MapStage
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film, act.Word);   // a film does not begin with its end
+        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film, act.Word); if (act.Word != null) Heard(act.Word);   // a film does not begin with its end
         if (act.Placed && !Settings.Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)

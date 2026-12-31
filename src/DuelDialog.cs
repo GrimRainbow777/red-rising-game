@@ -34,7 +34,7 @@ public static class DuelDialog
         {
             double p = Balance.DuelChance(v.Me.Id, mine, r.Id, theirs, plan.Stances); chance.Text = Percent(p); chance.AddThemeColorOverride("font_color", Tone(p)); var s = Balance.Stakes(plan.Choice); bool spare = plan.Choice == Balance.ToTheDeath && plan.Mercy;
             stakes.Text = $"That is if {FirstName(theirs)} fights as usual. If you win, you gain {s.Fame + (spare ? Balance.MercyFame : 0):0} standing and {s.Influence:0} influence, and your Golds {(spare ? $"lose {Balance.MercyGold:0}" : $"gain {s.Gold:0}")} loyalty. If you lose, it costs you {Balance.Shame(v.Me.Id, s.Shame):0} standing" + (plan.Choice == Balance.ToTheDeath ? $", and probably {FirstName(mine)}." : ".");
-            string? no = Checker.Problem(v, free, plan); go.Text = planned == null ? "Throw the glove" : "Change the plan"; go.Disabled = no != null; go.TooltipText = "They answer next turn. Until then they do not know how your champion will fight." + (no == null ? "" : "\n!" + no); cost.Clear(); cost.Add(OrderRow.Bill(Balance.PriceOf(v.Me, plan), g)).Mid(); word.Clear(); if (g.Before(plan) is { } said) word.Add(new CounselLine(g, said));
+            string? no = Checker.Problem(v, free, plan); go.Text = planned == null ? "Throw the glove" : "Change the plan"; go.Disabled = no != null; go.TooltipText = "They answer next turn. Until then they do not know how your champion will fight." + (no == null ? "" : "\n!" + no); cost.Clear(); cost.Add(OrderRow.Bill(Balance.PriceOf(v.Me, plan), g)).Mid(); word.Clear(); if (g.Politico.Before(plan) is { } said) word.Add(new CounselLine(g, said));
         }
         void Send() { if (planned != null) g.Orders.Remove(planned); g.Give(plan); back(); }
     }

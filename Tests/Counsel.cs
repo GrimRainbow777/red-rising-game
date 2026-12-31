@@ -19,7 +19,7 @@ static class CounselTests
     /// <summary>The replay before anything else is said: everything about the player's own House, and the two heaviest of the other stories that the Politico has a word about.</summary>
     static void Replay(PlayerView v, CounselMemory m)
     {
-        var all = v.Happenings.Select(h => (H: h, A: Counsel.OnAir(v, m, h))).Where(x => x.A != null).ToList(); bool Own(Happening h) => h.Attacker == v.Seat || h.Defender == v.Seat; foreach (var x in all.Where(x => Own(x.H)).Concat(all.Where(x => !Own(x.H)).OrderByDescending(x => x.A!.Weight).Take(2))) Counsel.Heard(m, x.A!);
+        var all = Counsel.OnAir(v, m).Select(x => (H: x.Key, A: x.Value)).ToList(); bool Own(Happening h) => h.Attacker == v.Seat || h.Defender == v.Seat; foreach (var x in all.Where(x => Own(x.H)).Concat(all.Where(x => !Own(x.H)).OrderByDescending(x => x.A.Weight).Take(2))) Counsel.Heard(m, x.A);
     }
     public static void Tool(string what, int n, string[] more)
     {
@@ -55,7 +55,7 @@ static class CounselTests
         int spoke = 0, last = 0; var s = Follow((ulong)seed, map, turns, Math.Min(4, Lore.MaxHouses(map)), Named(Difficulty.Fair), who, (v, m) =>
         {
             last = v.Turn; Console.WriteLine($"\n== {Who(v)}, {v.Mine.Count()} provinces, {v.Me.Standing:0} standing | " + string.Join(", ", v.Rivals.Where(r => r.Alive).Select(r => $"{r.Id} {r.Regions} {r.Relation}{(r.Claiming ? $" CLAIMS {r.ClaimTurns}/{r.ClaimHold}" : "")}")));
-            foreach (var h in v.Happenings) { var a = Counsel.OnAir(v, m, h); if (a != null || h.Attacker == v.Seat || h.Defender == v.Seat) Console.WriteLine($"  hc: {h.Text}{(a == null ? "" : $"\n      -> {a.Weight}: {a.Title}. {a.Text}")}"); }
+            var air = Counsel.OnAir(v, m); foreach (var h in v.Happenings) { var a = air.GetValueOrDefault(h); if (a != null || h.Attacker == v.Seat || h.Defender == v.Seat) Console.WriteLine($"  hc: {h.Text}{(a == null ? "" : $"\n      -> {a.Weight}: {a.Title}. {a.Text}")}"); }
             Replay(v, m); var alerts = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, alerts) is { } card) { Counsel.Shown(v, m, card); spoke++; Console.WriteLine($"  CARD {card.Weight} [{card.Key}] {card.Title}. {card.Text}"); foreach (var p in card.Answers) Console.WriteLine($"      > {Show(p)}"); }
             foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { } x) Console.WriteLine($"  asked: {d.Key} -> {(x.Option < 0 ? "-" : Events.Of(d.Key).Options[x.Option].Label)}. {x.Text}"); Console.WriteLine($"  LINE {(Counsel.First(v, m, []) is { } f ? Show(f) : "-")}"); if (!all) return;
             var c = Counsel.Hold(v, m, []); Console.WriteLine($"  \"{c.Opening}\""); foreach (var (topic, text, w) in c.Points) Console.WriteLine($"  {topic} ({w}): {text}"); foreach (var (_, text, w) in c.Rivals) Console.WriteLine($"  - ({w}) {text}"); foreach (var a in c.Alerts) Console.WriteLine($"  * {a.Matter} {a.Weight}{(a.Handled ? " handled" : "")}: {a.Title}. {a.Text}"); foreach (var p in c.Proposals) Console.WriteLine($"  >> {Show(p)}");
@@ -178,7 +178,7 @@ static class CounselTests
     static IEnumerable<(string Where, string Title, string Text)> Everything(PlayerView v, CounselMemory m)
     {
         var c = Counsel.Hold(v, m, []); yield return ("opening", "-", c.Opening); foreach (var p in c.Points) yield return ($"point {p.Topic}", p.Topic, p.Text); foreach (var r in c.Rivals) yield return ("rival", "-", r.Text); foreach (var p in c.Proposals.Concat(c.Alerts.SelectMany(a => a.Answers))) yield return ($"proposal {p.Key}", p.Text, p.Why);
-        foreach (var a in c.Alerts) yield return ($"alert {a.Matter}", a.Title, a.Text); foreach (var h in v.Happenings) if (Counsel.OnAir(v, m, h) is { } x) yield return ($"beside {h.Kind}", x.Title, x.Text); foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { } x) yield return ($"answer {d.Key}", "-", x.Text);
+        foreach (var a in c.Alerts) yield return ($"alert {a.Matter}", a.Title, a.Text); foreach (var (h, x) in Counsel.OnAir(v, m)) yield return ($"beside {h.Kind}", x.Title, x.Text); foreach (var n in v.Me.News.Where(n => n.Turn == v.Turn - 1)) if (Counsel.OnAir(v, m, n) is { } x) yield return ($"about {n.Tale?.Tag}", x.Title, x.Text); foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { } x) yield return ($"answer {d.Key}", "-", x.Text);
         foreach (var o in Orders(v)) if (Counsel.Before(v, m, o, []) is { } x) yield return ($"before {o.Kind}", x.Title, x.Text);
     }
     /// <summary>One order of every kind that the Politico has a word about, against every House.</summary>

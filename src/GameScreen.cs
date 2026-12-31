@@ -61,7 +61,7 @@ public partial class GameScreen : Control
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
         layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
-        if (Match.Lesson != null) Guide = new Guide(this); Politico = new(this); Map.Word = h => Politico.OnAir(h); Card = this.Add(new CounselCard(this));
+        if (Match.Lesson != null) Guide = new Guide(this); Politico = new(this); Map.Word = Politico.OnAir; Map.Heard = Politico.Heard; Card = this.Add(new CounselCard(this));
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
         if (Guide != null) this.Add(Guide); else if (Opening.Wanted(this)) this.Add(new Opening(this)); else Annotate();
     }
@@ -295,10 +295,6 @@ public partial class GameScreen : Control
         else return;
         GetViewport().SetInputAsHandled();
     }
-    /// <summary>What the Politico remembers of this match.</summary>
-    public CounselMemory Memory => Match.Memory(Seat);
-    /// <summary>The player asks the Politico what to do.</summary>
-    public void AskCounsel() => Politico.Council();
     /// <summary>Unrolls the globe on the screen into a flat map, or rolls it up again.</summary>
     public void Unroll() { if (!Map.Unrolls) return; Map.Flat = !Map.Flat; if (Guide == null) Settings.Flat = Map.Flat; Refresh(); }
     /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
@@ -365,7 +361,7 @@ public partial class GameScreen : Control
     };
 
     /// <summary>Whoever gives counsel to this player, and the card on which they speak up.</summary>
-    public Adviser Politico { get; set; } = null!; public CounselCard Card { get; private set; } = null!;
+    public Adviser Politico { get; private set; } = null!; public CounselCard Card { get; private set; } = null!;
 
     // ------------------------------------------------------------ the tutorial
 

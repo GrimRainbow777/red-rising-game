@@ -115,8 +115,8 @@ public static partial class Counsel
         memory.Said[a.Key] = (v.Turn, a.Weight, a.Chance); memory.Spoke = v.Turn; memory.Told.Add(a.Line);
         if (a.Matter is Matter.LandWeak or Matter.SeatWeak or Matter.WarLikely && !double.IsNaN(a.Chance)) memory.Feared[a.Region] = (v.Turn, a.Chance);
     }
-    /// <summary>What a story of the HC means for the player, or null when it means nothing.</summary>
-    public static Aside? OnAir(PlayerView v, CounselMemory memory, Happening h) => new Desk(v, memory, []).OnAir(h);
+    /// <summary>What the stories of the HC mean for the player. Those that mean nothing are missing.</summary>
+    public static IReadOnlyDictionary<Happening, Aside> OnAir(PlayerView v, CounselMemory memory) => new Desk(v, memory, []).OnAir();
     /// <summary>The same for news that nobody acts out on the map, such as a reform, a feud or a bribe.</summary>
     public static Aside? OnAir(PlayerView v, CounselMemory memory, News n) => new Desk(v, memory, []).OnAir(n);
     /// <summary>Tells the memory that a word was heard beside the HC. The replay does not show everything.</summary>

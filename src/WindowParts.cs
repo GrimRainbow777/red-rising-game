@@ -16,7 +16,7 @@ public static class WindowParts
     /// <summary>The standard order row. Once the order is planned the row lights up, and pressing it again takes the order back.</summary>
     public static Control Order(this GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null)
     {
-        if (!g.Orders.Contains(o)) return Kit.Action(g, icon, title, effect, o, tip + CounselLine.Tip(g.V, g.Before(o)), tint);
+        if (!g.Orders.Contains(o)) return Kit.Action(g, icon, title, effect, o, tip + g.Politico.Tip(o), tint);
         var row = new ActionRow("undo", title, "Planned. Click to undo.", default, null, "", () => g.Cancel(o), null) { TooltipText = title + "\nThis happens when you end the turn. Click to take the order back." };
         Light(row, 0); RichTip.Etch(row); return row;
     }
@@ -39,7 +39,7 @@ public static class WindowParts
     public static Control OrderButton(this GameScreen g, string icon, string title, Order o, string tip)
     {
         var price = Balance.PriceOf(g.V.Me, o); bool planned = g.Orders.Contains(o);
-        var b = planned ? Kit.Button("Planned", () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + CounselLine.Tip(g.V, g.Before(o)) + "\nCost: " + Kit.CostText(price), icon: icon);
+        var b = planned ? Kit.Button("Planned", () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + g.Politico.Tip(o) + "\nCost: " + Kit.CostText(price), icon: icon);
         b.Alignment = HorizontalAlignment.Left; if (planned) Light(b, 14); else { var bill = b.Add(Kit.Pad(0, 0, 12, 0).Quiet()).Fill().Add(OrderRow.Bill(price, g, b.Disabled)); bill.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; if (!b.Disabled) CounselLine.Warn(bill, b.TooltipText); } return b;
     }
     static void Light(Button b, int pad)

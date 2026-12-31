@@ -49,42 +49,21 @@ public partial class HudOrders : GamePanel
         var words = r.Add(Hud.Label(left == 0 ? "all commands used" : $"{left} of {all} commands left", 15, Ui.Dim)); t.CustomMinimumSize = t.Body.GetCombinedMinimumSize(); return words;   // the tile itself would only tell the row on the next frame
     }
 
-    /// <summary>With nothing planned yet: what is worth a look first. A click goes there.</summary>
+    /// <summary>With nothing planned yet: what the Politico would do first, or else what worries them most. Only when they have neither does it name what this turn has to offer. A click goes there.</summary>
     void Hint(Container col)
     {
         if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
-        if (Game.Politico.First is { } best) { Line(col, Game.Politico.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), Game.Politico.Way(best) ?? Game.Politico.Council, Game.Politico.Brief(best)); return; }
-        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; bool golds = v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
-        // Slow Golds stand in the way of the claim. The others can wait until they strike.
-        void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
-        // The claim of a rival ends the match, so nothing else comes before it. After it comes a province that is about to be lost, and only then a strike.
-        var risk = Game.Get<SidePanel>().Threat(); var home = v.Mine.OrderByDescending(r => r.Troops == 0).ThenByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null);
-        void Bare(string more) => hint = ("recruit", Ui.Accent, $"Nobody guards {Lore.InText(home!.Id)}.", more, () => Game.Get<SidePanel>().Tend(home.Id, true));
-        if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } crown) hint = ("claim", Ui.Ink(crown.Id), $"{Game.HouseName(crown.Seat)} wins in {Math.Max(1, crown.ClaimHold - crown.ClaimTurns)} {(crown.ClaimHold - crown.ClaimTurns > 1 ? "turns" : "turn")}.", $"{(crown.Relation == Relation.War ? "" : "Declare war. ")}Take {Lore.InText(v.Throne)}, or {HudGoal.Many(v, crown)}.", () =>
-        {
-            // The easier of the two ways is the one to look at.
-            var side = Game.Get<SidePanel>(); var open = side.Reach(crown.Relation != Relation.War).Where(x => v.Regions[x.Id].Owner == crown.Seat).Select(x => x.Id).ToList(); side.Aim(open.Count == 0 || open.Contains(v.Throne) ? v.Throne : open[0]);
-        });
-        else if (risk == null && state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
-        else if (risk == null && v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Get<SidePanel>().Tend(idle.Id, false));
-        else if (risk is { } threat) hint = threat.Foe == v.Seat ? ("uprising", Ui.RebelRed, $"{GameScreen.Place(threat.Id)} may rise up any turn.", "Send relief, or crack down.", () => Game.Get<SidePanel>().Tend(threat.Id, false)) : ("fort", threat.Sky ? Ui.Warn : Ui.Bad, threat.Sky ? $"An Iron Rain could take {Lore.InText(threat.Id)}: {threat.Odds * 100:0}%." : $"{Game.HouseName(threat.Foe)} could take {Lore.InText(threat.Id)}: {threat.Odds * 100:0}%.", "Move legions there. New ones are ready next turn.", () => Game.Get<SidePanel>().Tend(threat.Id, true));
-        // Whoever can claim should not be sent off with the legions that have to hold the seat.
-        else if (Game.Why(new Order(OrderKind.PressClaim)) == null) hint = ("claim", Ui.Accent, $"You can claim {v.Prize} now.", "Click here to see what it brings.", () => Game.Get<HudGoal>().Open());
-        else if (golds && !v.Me.Claiming && v.IsMine(v.Throne) && v.Mine.Count() >= v.ClaimRegions && v.Me.Standing >= Balance.ClaimStanding) hint = ("gold", Ui.Of(Caste.Gold), "Only your Golds keep you from the claim.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(Caste.Gold));
-        // During a claim an empty province can cost the match, so it comes before anything that sends legions away.
-        else if (v.Me.Claiming && home is { Troops: 0 }) Bare("Losing it could end your claim.");
-        else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
+        var p = Game.Politico; if (p.First is { } best) { Line(col, p.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), p.Way(best) ?? p.Council, p.Brief(best)); return; }
+        if (p.Open.FirstOrDefault() is { } matter) { Line(col, "politico", Adviser.Tone(matter.Weight), Adviser.Words(matter.Title), Adviser.Words(matter.Text), p.Way(matter) ?? p.Council, "Click here to look at it."); return; }
+        var v = Game.V; var side = Game.Get<SidePanel>(); var home = v.Mine.OrderByDescending(r => r.Troops == 0).ThenByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null); (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
+        if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         // Land without a fight comes before land that costs legions.
-        else if (Game.Get<SidePanel>().Friend() is { } friend) hint = ("court", Ui.Accent, $"One more visit wins over {Lore.Holder(friend)}.", $"{GameScreen.Upper(Lore.InText(friend))} then joins you with its garrison.", () => Game.Get<SidePanel>().Call(friend));
+        else if (side.Friend() is { } friend) hint = ("court", Ui.Accent, $"One more visit wins over {Lore.Holder(friend)}.", $"{GameScreen.Upper(Lore.InText(friend))} then joins you with its garrison.", () => side.Call(friend));
         // Festus tells everybody to leave a legion in each province, so nothing is proposed here that would need them all.
-        else if (Game.Get<SidePanel>().Reach().Where(x => Game.Get<SidePanel>().Spares(x.Id)).ToList() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
-        else if (golds) People(Caste.Gold, "are slowing down");
+        else if (side.Reach().Where(x => side.Spares(x.Id)).ToList() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => side.Aim(weak.Id));
         // More legions would burn what is missing for the attack.
-        else if (home is not { Troops: 0 } && Game.Get<SidePanel>().Thirst() is { } dry) hint = ("helium", Ui.Accent, $"With {Math.Ceiling(dry.Helium):0} helium-3 you could take {Lore.InText(dry.Id)}.", $"You have {Math.Floor(Checker.Left(v, Game.Orders).Helium):0}. More comes every turn.", () => Game.Get<SidePanel>().Aim(dry.Id));
-        else if (home is { Troops: 0 }) Bare("Raise legions there first.");
-        else if (Game.Get<SidePanel>().Reach(true).Where(x => Game.Get<SidePanel>().Spares(x.Id)).ToList() is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
-        else if (home != null && Game.Get<SidePanel>().Reach() is [var near, ..]) hint = ("recruit", Ui.Accent, $"With more legions you could take {Lore.InText(near.Id)}.", "One should stay in every province.", () => Game.Get<SidePanel>().Tend(home.Id, true));
-        else if (home != null) hint = ("recruit", Ui.Accent, "No attack is safe yet.", "Raise legions first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
+        else if (home is not { Troops: 0 } && side.Thirst() is { } dry) hint = ("helium", Ui.Accent, $"With {Math.Ceiling(dry.Helium):0} helium-3 you could take {Lore.InText(dry.Id)}.", $"You have {Math.Floor(Checker.Left(v, Game.Orders).Helium):0}. More comes every turn.", () => side.Aim(dry.Id));
+        else if (home != null) hint = ("recruit", Ui.Accent, home.Troops == 0 ? $"Nobody guards {Lore.InText(home.Id)}." : side.Reach() is [var near, ..] ? $"With more legions you could take {Lore.InText(near.Id)}." : "No attack is safe yet.", home.Troops == 0 ? "One legion should stay in every province." : "They are ready when the next turn begins.", () => side.Tend(home.Id, true));
         // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.
         else if (Balance.SellPrice(v.Me) * v.Me.Helium >= 40) hint = ("helium", Ui.Accent, "You are short of credits.", "Luna buys your helium-3. Click here to sell some.", () => Game.Get<HudTop>().Trade());
         if (hint is not { } h) { var plain = col.Add(Kit.Col(-1)).Grow(true, true); plain.Alignment = BoxContainer.AlignmentMode.Center; plain.Add(Hud.Label("Nothing is planned yet.", 15, Ui.Text)); plain.Add(Hud.Label("Pick a province on the map, or a Color on the left.", 14, Ui.Dim)); return; }
