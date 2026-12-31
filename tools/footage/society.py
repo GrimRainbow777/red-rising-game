@@ -75,6 +75,19 @@ def cloth(x0, y0, x1, y1, lo, hi, folds, deep, mat):
     for j in range(ny + 1):
         for i in range(nx + 1): u, t = i / nx, j / ny; f = u * folds * math.tau + .7 * math.sin(u * 11) + .3 * math.sin(t * 3 + u * 7); d = math.sin(f) * deep * (.45 + .55 * (1 - t)); dx, dy = x1 - x0, y1 - y0; k = math.hypot(dx, dy); v.append((x0 + dx * u - dy / k * d, y0 + dy * u + dx / k * d, lo + (hi - lo) * t))
     return solid("cloth", v, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], mat, True)
+def flame(x, y, z, wide, high, seed, power=1):
+    """A fire in a bowl: a painted sheet without an edge, that adds light, and colors a bright wall behind it like orange glass. It is turned to the camera once that stands (see the end)."""
+    np = folk.np; w, h = 192, 288; rng = np.random.default_rng(seed); v, u = np.mgrid[0:h, 0:w]; u, v = (u + .5) / w * 2 - 1, (v + .5) / h
+    def noise(across, up, turn=0):
+        """Smooth noise with so many cells, that streams up."""
+        a = rng.random((up + 2, across + 2)); p, q = (u + 1) / 2 * across, v * up; i, j = p.astype(int), q.astype(int); p, q = p - i, q - j; p, q = p * p * (3 - 2 * p), q * q * (3 - 2 * q); return (a[j, i] * (1 - p) + a[j, i + 1] * p) * (1 - q) + (a[j + 1, i] * (1 - p) + a[j + 1, i + 1] * p) * q
+    sway = ((noise(3, 3) - .5) * .62 + (noise(5, 7) - .5) * .34 + (noise(10, 15) - .5) * .16) * folk.smooth(.05, .8, v); heat = np.zeros((h, w))
+    for at, top, broad in ((.0, .97, .30), (-.30, .66, .24), (.30, .76, .24), (.12, .84, .22), (-.16, .82, .22), (.50, .46, .17), (-.50, .42, .17)):     # tongues: where, how high, how broad
+        t = v / (top * rng.uniform(.80, 1.04)); half = broad * np.clip(1 - t, 0, 1) ** .75 * (.45 + 1.9 * np.minimum(t, .30)); c = u + sway - at * (1 - .35 * t); heat = 1 - (1 - heat) * (1 - .8 * np.clip(1 - (c / np.maximum(half, 1e-3)) ** 2, 0, 1) ** 1.3 * np.clip(1 - t, 0, 1) ** .7)
+    heat *= .55 + .75 * noise(6, 5); heat = np.clip(heat * folk.smooth(0, .10, v) * folk.smooth(1, .85, abs(u)), 0, 1.1); base = np.exp(-(u / .55) ** 2 - ((v - .12) / .12) ** 2) * folk.smooth(0, .06, v) * folk.smooth(1, .7, abs(u))
+    c = (heat ** 1.2)[..., None] * lin("ff4a06")[:3] * .9 + (heat ** 2.4)[..., None] * lin("ffa81c")[:3] * 1.5 + (heat ** 5)[..., None] * lin("ffe060")[:3] * 2.2 + (base * .30)[..., None] * lin("ff5a10")[:3]
+    m = bpy.data.materials.new("flame"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); i, g, e, b, a, o = (n.new("ShaderNode" + k) for k in ("TexImage", "TexImage", "Emission", "BsdfTransparent", "AddShader", "OutputMaterial")); i.image, g.image = folk.image("flame", c), folk.image("glass", 1 - np.clip(heat * 1.5, 0, 1)[..., None] * [.05, .42, .97]); i.extension = g.extension = "EXTEND"; l.new(g.outputs[0], b.inputs[0]); e.inputs[1].default_value = power; l.new(i.outputs[0], e.inputs[0]); l.new(e.outputs[0], a.inputs[0]); l.new(b.outputs[0], a.inputs[1]); l.new(a.outputs[0], o.inputs[0])
+    o = solid("flame", [(-wide / 2, 0, 0), (wide / 2, 0, 0), (wide / 2, 0, high), (-wide / 2, 0, high)], [(0, 1, 2, 3)], m); q = o.data.uv_layers.new(name="uv"); q.data.foreach_set("uv", [k for f in o.data.loops for k in (o.data.vertices[f.vertex_index].co.x / wide + .5, o.data.vertices[f.vertex_index].co.z / high)]); o.location = (x, y, z); o.visible_shadow = False; return o
 def steps(n, y, wide, deep, rise, run, stone, edge):
     """Steps that get narrower. y is the front of the lowest one."""
     for i in range(n): w = wide - i * run * 1.5; box(0, y + i * run + deep / 2, rise * (i + .5), w, deep, rise, stone, .015); box(0, y + i * run - .004, rise * (i + 1) - .035, w, .02, .05, edge, 0)
@@ -115,7 +128,8 @@ def address():
     halo = plain("halo", "ffd9a0", 1, 0, 26); lathe_ring(0, 33.36, 13.0, 6.62, 6.30, halo)
     # Where the Sovereign stands when she speaks: a round plate and nothing else.
     lathe(0, 27.2, [(2.0, 2.1), (2.0, 2.28), (1.9, 2.34)], gold, 96); lathe(0, 27.2, [(1.84, 2.1), (1.84, 2.37)], dark, 96)
-    for e in (-1, 1): lathe(e * 7.4, 24.4, [(.55, 1.5), (.5, 1.6), (.14, 1.9), (.10, 3.6), (.16, 3.7), (.75, 4.1), (.82, 4.25), (.7, 4.25), (.3, 4.05)], gold); lathe(e * 7.4, 24.4, [(.05, 4.15), (.30, 4.3), (.34, 4.5), (.24, 4.8), (.12, 5.1), (.02, 5.45)], plain("fire", "ffa64a", 1, 0, 30), 24)
+    # The bowls stand on the uppermost step, the only one that is deep enough for a foot.
+    for e in (-1, 1): lathe(e * 5.95, 25.4, [(.55, 2.1), (.5, 2.2), (.14, 2.5), (.10, 4.2), (.16, 4.3), (.75, 4.7), (.82, 4.85), (.7, 4.85), (.3, 4.65)], gold); flame(e * 5.95, 25.4, 4.72, 1.75, 2.3, 5 + e, .6)
     area((0, 24, 36), (0, 33, 12), 16, 3, "fff3e0", 9500); area((0, 8, 37), (0, 10, 0), 18, 40, "f6f7ff", 8500); sun((.72, .50, -.62), "ffdfae", 0)
     for k in range(5): spot((-22, 22.9 - k * 8.2 - 6, 33), (4, 24 - k * 8.2, 0), 15, "ffdca4", 60000, .5, .25)
     world("dfe6f2", .16); eye((0, -14.5, 2.3), (0, 33, 8.7), 52)
@@ -163,9 +177,8 @@ def morning(front=0):
     box(0, y - .1, top + 1.05, 2.6, 2.3, .16, plain("cushion", "5a1420", .7), .06); z = top + 4.0
     for i in range(25): a = math.pi * i / 24; r0, r1 = 3.4, 7.4 if i % 2 == 0 else 5.6; c, s_ = math.cos(a), math.sin(a); w0, w1 = .15, .03; prism([(c * r0 - s_ * w0, z + s_ * r0 + c * w0), (c * r0 + s_ * w0, z + s_ * r0 - c * w0), (c * r1 + s_ * w1, z + s_ * r1 - c * w1), (c * r1 - s_ * w1, z + s_ * r1 + c * w1)], y + 1.5, y + 1.66, gold, 0)
     for i in range(48): a, b = math.pi * i / 48, math.pi * (i + 1) / 48; prism([(math.cos(a) * 3.2, z + math.sin(a) * 3.2), (math.cos(a) * 3.5, z + math.sin(a) * 3.5), (math.cos(b) * 3.5, z + math.sin(b) * 3.5), (math.cos(b) * 3.2, z + math.sin(b) * 3.2)], y + 1.45, y + 1.7, gold, 0)
-    fire = plain("fire", "ff7a1c", 1, 0, 6)
     for e in (-1, 1):
-        for k in range(2): x, yy, zz = e * (8.0 + .9 * (1 - k)), 21.4 + 5 * k, .34 * (2 if k == 0 else 7); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); lathe(x, yy, [(.1, zz + 2.9), (.34, zz + 3.0), (.36, zz + 3.15), (.18, zz + 3.45), (.02, zz + 3.85)], fire, 20); [lathe(x + a, yy + b, [(.05, zz + 2.9), (.16, zz + 3.0), (.12, zz + 3.2), (.01, zz + 3.5 + a)], fire, 12) for a, b in ((.3, .1), (-.28, -.1), (.05, -.3))]; area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
+        for k in range(2): x, yy, zz = e * (8.0 + .9 * (1 - k)), 21.4 + 5 * k, .34 * (2 if k == 0 else 7); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); flame(x, yy, zz + 2.86, 1.6, 1.9, 7 + e + 3 * k); area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
     backdrop("dawn.png", 0, 92, -9, 46, 76, .95); world("6f86b8", .05)
     sun((-.13, -.95, -.29), "ffc583", 7.5, .8); area((0, -4, 43), (0, 4, 0), 20, 60, "9fb4e6", 9000); area((-4, -24, 26), (0, 30, 7), 12, 12, "d8e0f6", 8000); S.collection.objects[-1].visible_glossy = False
     for e in (-1, 1):
@@ -247,18 +260,32 @@ def lights(n, y, tall):
     for v, m in zip(panes, lit): solid("panes", v, [(q, q + 1, q + 2, q + 3) for q in range(0, len(v), 4)], m)
 
 def bribe():
-    stone = marble("stone", "aeb4bd", "9aa1ac", "5c6470", .4, .30, .4); floor = marble("floor", "3a3f49", "2d323b", "7d8590", .3, .10, .5, 1.6); dark = plain("dark", "15181f", .7); wood = plain("wood", "2e1408", .35, 0, 0, .6)
+    stone = marble("stone", "aeb4bd", "9aa1ac", "5c6470", .4, .30, .4); floor = marble("floor", "3a3f49", "2d323b", "7d8590", .3, .10, .5, 1.6); dark = plain("dark", "15181f", .7); wood = plain("wood", "6a3216", .42, 0, 0, .3)
     box(0, 10, -.5, 60, 60, 1, floor, 0)
     for i in range(5): column(-9.1 + i * 4.9, 4.2, 9, .62, stone, plain("bronze", "7a5a34", .35, 1))
     for i in range(5): column(-9.1 + i * 4.9, 10.5, 9, .62, stone, gold)
     box(0, 4.2, 9.6, 40, 2.4, 1.4, stone, .05); box(0, 10.5, 9.6, 40, 2.4, 1.4, stone, .05); box(0, 7.3, 10.6, 40, 9, .8, dark, 0)
     for i in range(27): lathe(-9.1 + i * .7, 12.4, [(.10, 0), (.10, .1), (.05, .25), (.12, .5), (.05, .8), (.10, .95), (.10, 1.0)], stone, 14)
     box(0, 12.4, 1.06, 40, .34, .14, stone, .02); lights(60, 90, 52); backdrop("dusk.png", 0, 150, -40, 260, 130, .10)
-    a = folk.stand("gold_lord", -.86, .1, 0, 78, "1a1a22", "offers", .5); b = folk.stand("silver_m", .72, .32, 0, -80, "3b485c", "takes", .3)
-    # The small box, with something in it that shines.
-    x, y, z = -.20, .17, 1.20; box(x, y, z, .30, .22, .10, wood, .01); o = box(0, 0, 0, .30, .22, .025, wood, .008); o.location = (x, y + .15, z + .14); o.rotation_euler = (1.2, 0, 0); box(x, y, z + .052, .27, .19, .004, plain("velvet", "3a0a14", .9), 0)
-    for i in range(9): lathe(x - .10 + (i % 5) * .05, y - .04 + (i // 5) * .07, [(.026, z + .055 + .008 * (i % 2)), (.026, z + .065 + .008 * (i % 2))], plain("coin", "ffb545", .3, 1, 1.6), 20)
-    area((x, y - .02, z + .09), (x, y, z + 2), .24, .16, "ffb24a", 11); sun((-.50, -.66, -.42), "a9c4ff", 5, 1); area((6, -5, 4.5), (0, 0, 1.2), 3, 3, "8fb0f0", 150); area((-5, 6.6, 3.4), (-.4, 0, 1.4), 1.4, 2.4, "ffb468", 150)
+    folk.stand("gold_lord", -.74, .08, 0, 78, "1a1a22", "hands", .5); folk.stand("silver_m", .66, -.12, 0, -80, "3b485c", "takes", .3)
+    # The small box, with something in it that shines. It lies between the palms of whoever gives it, and is turned the way he stands.
+    x, y, z = -.292, -.010, 1.252; c, s_ = math.cos(-.21), math.sin(-.21); at = lambda a, b, h: (x + a * c - b * s_, y + a * s_ + b * c, z + h); lid = math.radians(-112); n = 16
+    def part(a, b, h, sx, sy, sz, mat, bevel=.003): o = box(0, 0, 0, sx, sy, sz, mat, bevel); o.location = at(a, b, h); o.rotation_euler = (0, 0, -.21)
+    def bow(a0, a1, q0, q1, mat):
+        """A piece of the arched lid, from its closed place turned open around the hinge at the back."""
+        v = []
+        for a in (a0, a1):
+            for q in (q0, q1): v += [at(a, .083 + b * math.cos(lid) - h * math.sin(lid), .100 + b * math.sin(lid) + h * math.cos(lid)) for b, h in ((-.083 + q * math.cos(math.pi * i / n), q * math.sin(math.pi * i / n)) for i in range(n + 1))]
+        k = n + 1; solid("bow", v, [f for i in range(n) for f in ((i, i + 1, k + i + 1, k + i), (2 * k + i, 2 * k + i + 1, 3 * k + i + 1, 3 * k + i), (i, i + 1, 2 * k + i + 1, 2 * k + i), (k + i, k + i + 1, 3 * k + i + 1, 3 * k + i))] + [(0, k, 3 * k, 2 * k), (n, k + n, 3 * k + n, 2 * k + n)], mat)
+    part(0, 0, .006, .30, .166, .012, wood); bow(-.15, .15, .076, .083, wood)
+    for e in (-1, 1):
+        part(0, e * .078, .05, .30, .010, .10, wood); part(e * .145, 0, .05, .010, .166, .10, wood); bow(e * .15, e * .141, .001, .083, wood)
+        part(e * .105, -.0845, .05, .020, .004, .104, gold, .001); bow(e * .095, e * .115, .074, .0855, gold)
+    part(0, 0, .098, .306, .172, .006, gold, .001); part(0, 0, .06, .28, .15, .07, plain("velvet", "3a0a14", .9), 0); part(0, -.086, .086, .034, .006, .034, gold)
+    coin = plain("coin", "ffb545", .28, 1, .35)
+    for i in range(150):
+        a, b = dice.uniform(-.128, .128), dice.uniform(-.066, .066); o = lathe(0, 0, [(.017, -.002), (.017, .002)], coin, 20); o.location = at(a, b, .100 + .052 * max(0, 1 - (a / .14) ** 2 - (b / .085) ** 2) * dice.uniform(.55, 1)); o.rotation_euler = (dice.uniform(-.6, .6), dice.uniform(-.6, .6), 0)
+    area(at(0, 0, .16), at(0, 0, 2), .24, .12, "ffb24a", 4); area(at(.12, 0, .16), (.62, -.12, 1.72), .10, .10, "ffb24a", 3); area((.35, -1.5, 1.62), at(0, 0, .05), .5, .4, "ffd2a0", 5.5); sun((-.50, -.66, -.42), "a9c4ff", 5, 1); area((6, -5, 4.5), (0, 0, 1.2), 3, 3, "8fb0f0", 150); area((-5, 6.6, 3.4), (-.4, 0, 1.4), 1.4, 2.4, "ffb468", 150)
     air(.010, "a9bfe8", (-30, 30, -6, 30, 0, 12), .5); world("3a5488", .10); eye((.62, -4.9, 1.34), (-.14, 1, 1.40), 40)
 
 def treaty():
@@ -372,6 +399,8 @@ def uprising_1():
 
 globals()[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
+for x in S.objects:
+    if x.name.startswith("flame"): d = S.camera.location - x.location; x.rotation_euler = (0, 0, math.atan2(d.x, -d.y))
 # With RR_GPU=OPTIX (or CUDA, HIP, ONEAPI, METAL) the graphics card does the work, in seconds instead of minutes.
 if gpu := os.environ.get("RR_GPU"): q = bpy.context.preferences.addons["cycles"].preferences; q.compute_device_type = gpu; q.refresh_devices(); [setattr(d, "use", d.type == gpu) for d in q.devices]; c.device = "GPU"
 r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
@@ -381,5 +410,5 @@ m = bpy.data.materials.new("far"); m.use_nodes = True; n, l = m.node_tree.nodes,
 def calc(op, a, b=0): x = n.new("ShaderNodeMath"); x.operation = op; l.new(a, x.inputs[0]); x.inputs[1].default_value = b; return x.outputs[0]
 q = calc("DIVIDE", calc("LOGARITHM", calc("MULTIPLY", cam.outputs["View Distance"], 2), math.e), math.log(120000)); wave = calc("ABSOLUTE", calc("SUBTRACT", calc("MULTIPLY", calc("FRACT", calc("MULTIPLY", q, 16)), 2), 1)); mix = n.new("ShaderNodeCombineColor"); l.new(q, mix.inputs[0]); l.new(wave, mix.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(mix.outputs[0], e.inputs[0]); o = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o.inputs[0])
 for x in S.objects:
-    if x.name.startswith("air") or x.type == "LIGHT": x.hide_render = True
+    if x.name.startswith(("air", "flame")) or x.type == "LIGHT": x.hide_render = True
 S.view_layers[0].material_override = m; S.world = None; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
