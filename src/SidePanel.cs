@@ -248,8 +248,8 @@ public partial class SidePanel : GamePanel
             foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"spy {s}", () => Ui.Box(new(1, 1, 1, s switch { "hover" => .14f, "pressed" => .22f, "normal" => .05f, _ => 0 }), 2, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line))); b.AddThemeColorOverride("icon_normal_color", Ui.Text);
         }
     }
-    /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top.</summary>
-    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, planned).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
+    /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top. The advice at the foot asks before this panel has seen the new turn, so only the orders of the game count, not the ones shown here.</summary>
+    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, Game.Orders).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
     /// <summary>Extra strength of the defenders, as far as the player can know, the same as in Balance.Forecast.</summary>
     double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : Balance.KnownDefense(V, r);
     static Color Heat(double rising) => rising >= Balance.UprisingFrom ? Ui.Bad : rising >= Balance.CrackdownFrom ? Ui.Warn : Ui.Good;
