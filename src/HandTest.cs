@@ -37,7 +37,7 @@ public partial class HandTest : Node
     {
         if (DisplayServer.GetName() == "headless") Godot.Engine.MaxFps = 0;   // without a picture the time runs as fast as it can
         var clock = System.Diagnostics.Stopwatch.StartNew(); Map.Flat = false; Map.ShowWorld(World.Mars); await Rest(); var mid = Map.Mid4Test; float R = Map.Sphere4Test;
-        foreach (var (name, part) in new (string, Func<Task>)[] { ("drags", () => Drags(mid, R)), ("clicks", () => Pointer(mid, R)), ("zooms", () => Zooms(mid, R)), ("flights", Flights), ("finds", Finds), ("backs", Backs), ("notches", () => Notches(mid)) }) if (only is "" || only == name) { GD.Print(name); await part(); GD.Print($"        {clock.Elapsed.TotalSeconds:0} s"); }
+        foreach (var (name, part) in new (string, Func<Task>)[] { ("drags", () => Drags(mid, R)), ("clicks", () => Pointer(mid, R)), ("zooms", () => Zooms(mid, R)), ("flights", Flights), ("finds", Finds), ("backs", Backs), ("notches", () => Notches(mid)), ("replays", () => Replays(mid)), ("settings", () => Choices(mid)) }) if (only is "" || only == name) { GD.Print(name); await part(); GD.Print($"        {clock.Elapsed.TotalSeconds:0} s"); }
         GD.Print($"HANDS {(bad == 0 ? "good" : $"{bad} BAD")}, {clock.Elapsed.TotalSeconds:0} s");
     }
     async Task See(double la, double lo, double near) { Map.Look4Test((float)la, (float)lo, (float)near); await Frames(3); await Rest(); }
@@ -75,6 +75,9 @@ public partial class HandTest : Node
         Say(Math.Abs(Projection.Wrap(caught.Lon - let.Lon)) > .02 && after.Lon == caught.Lon && G.Selected == before, $"a throw rolls on by {Far(let, caught):0.0} degrees in four frames, a press stops it (then {Far(caught, after):0.00}), and that is no click");
         await See(15, -60, 1); await Drag(MouseButton.Left, 30, true, mid + new Vector2(-150, 0), mid + new Vector2(150, 0)); let = Map.View4Test; await Frames(30); Say(Far(let, Map.View4Test) < .01, $"a hand that rested before it let go throws nothing: {Far(let, Map.View4Test):0.00} degrees");
         Settings.Rolls = false; await See(15, -60, 1); await Drag(MouseButton.Left, 7, false, mid + new Vector2(-150, 0), mid + new Vector2(150, 0)); let = Map.View4Test; await Frames(30); Say(Far(let, Map.View4Test) < .01, "with rolling switched off nothing rolls"); Settings.Rolls = true;
+        // An even stroke of 200 px that is still moving when it lets go: how much of it the globe rolls on.
+        async Task<double> On(int frames) { await See(0, -60, 1); var a = mid - new Vector2(100, 0); Go(a); await Frames(2); Button(MouseButton.Left, true); await Frames(1); var from = Map.View4Test; for (int i = 1; i <= frames; i++) { Go(a + new Vector2(200f * i / frames, 0), MouseButton.Left); await Frames(1); } Button(MouseButton.Left, false); await Frames(1); let = Map.View4Test; await Rest(); return Far(let, Map.View4Test) / Far(from, let); }
+        double slow = await On(48), even = await On(18), quick = await On(9); Say(slow < .25 && even is > .3 and < .7 && quick is > .8 and < 1.4, $"after 200 px the globe rolls on by {slow:P0} of the way when the hand took .8 s, {even:P0} after .3 s, {quick:P0} after .15 s");
         // A double click comes nearer first, and leads into the city from there.
         await See(-40, 7, 1); await Click(Map.Stands4Test(7), true); await Rest(); var near = Map.View4Test; Say(G.City < 0 && near.Zoom > 2.1 && Map.Stands4Test(7).DistanceTo(Map.Mid4Test) < 8, $"double click on Argyre: zoom {near.Zoom:0.00}, {Map.Stands4Test(7).DistanceTo(Map.Mid4Test):0.0} px from the middle"); await Frames(30);
         await Click(Map.Stands4Test(7) + new Vector2(30, 30), true); await Frames(3); Say(Map.Trip4Test.Diving == 7, $"the next one dives to {Map.Trip4Test.Diving}"); Map.Up(); await Rest(); var up = Map.View4Test; Say(Far(near, up) < .05 && Math.Abs(near.Zoom - up.Zoom) < .01, $"and breaking that off leads back to the same view: {Far(near, up):0.00} degrees");
@@ -105,7 +108,7 @@ public partial class HandTest : Node
             Map.ShowWorld(null); await Rest(); Map.ShowWorld(World.Mars); await Frames(6); var spot = new Vector2(120, 200); if (what == "a drag") await Drag(MouseButton.Left, 6, false, spot, spot + new Vector2(150, 40)); else if (what == "the key D") { Press(Godot.Key.D, true); await Frames(12); Press(Godot.Key.D, false); } else await Click(spot, what == "a double click");
             await Rest(); Say(Far(plain, Map.View4Test) < .02 && Map.Current == World.Mars, $"{what} during a flight: {Far(plain, Map.View4Test):0.00} degrees off");
         }
-        Map.ShowWorld(null); await Rest(); var p = Map.Sphere(World.Mars)!.Value.GetCenter() + Map.GetGlobalRect().Position * 0; await Click(p, true); await Rest(); Say(Map.Current == World.Mars && Far(plain, Map.View4Test) < .02, $"a double click on Mars: at {Map.Current}, {Far(plain, Map.View4Test):0.00} degrees off");
+        Map.ShowWorld(null); await Rest(); var p = Map.Sphere(World.Mars)!.Value.GetCenter(); await Click(p, true); await Rest(); Say(Map.Current == World.Mars && Far(plain, Map.View4Test) < .02, $"a double click on Mars: at {Map.Current}, {Far(plain, Map.View4Test):0.00} degrees off");
         Map.ShowWorld(null); await Rest(); Map.ShowWorld(World.Mars); int n = 0; while (Map.Trip4Test.T < .7f && n++ < 200) await Frames(1); Button(MouseButton.Left, false); var (inner, _, _, holds, _) = await Drag(MouseButton.Left, 25, true, Map.Mid4Test, Map.Mid4Test + new Vector2(150, 30)); Say(holds == "Globe" && inner < 6, $"a drag at the end of a flight holds {holds} and slips {inner:0.0} px"); await Rest();
     }
     void Press(Key k, bool down) => Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = down });
@@ -146,6 +149,31 @@ public partial class HandTest : Node
         // During a flight: the first notch against it brakes, the second turns it back.
         Map.ShowWorld(World.Mars); await Rest(); await See(12, -60, 1); var was = Map.View4Test; Go(mid); Map.ShowWorld(null); await Frames(8); await Wheel(2, 4); await Rest(); Say(Map.Current == World.Mars && Far(was, Map.View4Test) < .05, $"two notches against a flight from Mars lead back to {Map.Current}, {Far(was, Map.View4Test):0.00} degrees off");
         Map.ShowWorld(null); await Rest(); Map.ShowWorld(World.Mars); await Frames(8); await Wheel(-1, 4); await Rest(); Say(Map.Current == World.Mars, "one notch only brakes"); Map.ShowWorld(null); await Frames(8); await Wheel(-20, 3); await Rest(); Say(Map.Current == null, "many notches along with a flight lead no farther");
+    }
+
+    /// <summary>A replay goes on while the player moves the map, and leaves the map where the player has put it. A click still ends it and brings back the old view.</summary>
+    async Task Replays(Vector2 mid)
+    {
+        var films = Settings.Show; Settings.Show = Films.Never; int me = G.V.Seat, foe = G.V.Rivals[0].Seat; Happening War(int at, int from) => new(G.V.Turn, HappeningKind.Battle, at, from, me, foe, true, $"Battle at {Lore.Regions[at].Name}: House Augustus takes it.");
+        foreach (string what in new[] { "a drag", "the wheel", "the key D", "a click", "nothing" })
+        {
+            Map.ShowWorld(World.Mars); await Rest(); await See(10, 100, 1); var was = Map.View4Test; int ends = 0; Map.Play([War(8, 5), War(9, 7), War(10, 8)], () => ends++); await Frames(100); bool ran = Map.Playing; var seen = Map.View4Test;
+            if (what == "a drag") await Drag(MouseButton.Left, 20, true, mid, mid + new Vector2(180, 60)); else if (what == "the wheel") { Go(mid); await Wheel(5, 6); } else if (what == "the key D") { Press(Key.D, true); await Frames(30); Press(Key.D, false); } else if (what == "a click") { Go(mid); Button(MouseButton.Left, true); await Frames(3); Button(MouseButton.Left, false); }
+            await Frames(50); bool on = Map.Playing; var put = Map.View4Test; for (int i = 0; i < 1500 && Map.Playing; i++) await Frames(1); await Rest(); var now = Map.View4Test; bool click = what == "a click", moved = Far(seen, put) > 3 || Math.Abs(seen.Zoom - put.Zoom) > .5, stays = Far(put, now) < .1 && Math.Abs(put.Zoom - now.Zoom) < .01, home = Far(was, now) < .1 && Math.Abs(was.Zoom - now.Zoom) < .01;
+            Say(ran && ends == 1 && (what == "nothing" ? on && !home : click ? !on && home : on && moved && stays), $"{what} in a replay: it {(on ? "goes on" : "ends")}, the map {(moved ? "moves" : "does not move")}, and at the end it {(stays ? "stays there" : home ? "is where it was before" : "is with the news")}");
+        }
+        Settings.Show = films;
+    }
+
+    /// <summary>The settings for the mouse and the flights.</summary>
+    async Task Choices(Vector2 mid)
+    {
+        Map.ShowWorld(World.Mars); await Rest(); await See(12, -60, 1); Go(mid); async Task<double> Turned() { Map.Look4Test(12, -60, 2); await Frames(2); Notch(true); await Rest(); return Math.Log(Map.View4Test.Zoom / 2); }
+        double plain = await Turned(); Settings.Backwards = true; double back = await Turned(); Settings.Backwards = false; Settings.Wheel = 2; double far = await Turned(); Settings.Wheel = 1; Say(plain > .1 && Math.Abs(back + plain) < 1e-3 && Math.Abs(far - 2 * plain) < 1e-3, $"one notch: {plain:0.000}, the other way round {back:0.000}, with twice the speed {far:0.000}");
+        Map.ShowWorld(null); await Rest(); float Side() => Map.Sphere(World.Saturn)!.Value.GetCenter().X; float was = Side(); await Drag(MouseButton.Right, 10, true, mid, mid + new Vector2(120, 0)); await Rest(); float one = Side() - was; Map.ShowWorld(World.Mars); await Rest(); Map.ShowWorld(null); await Rest();
+        Settings.Mirrored = true; was = Side(); await Drag(MouseButton.Right, 10, true, mid, mid + new Vector2(120, 0)); await Rest(); float two = Side() - was; Settings.Mirrored = false; Say(one * two < 0 && Math.Abs(one) > 20, $"the right button moves Saturn by {one:0} px, and mirrored by {two:0} px"); Map.ShowWorld(World.Mars); await Rest(); await See(12, -60, 1);
+        Settings.Flights = Trips.Quick; Map.ShowWorld(World.Saturn); float quick = Map.Trip4Test.Length; await Rest(); Map.ShowWorld(World.Mars); await Rest(); Settings.Flights = Trips.None; Map.ShowWorld(World.Venus); await Frames(1); bool cut = !Map.Flying && Map.Current == World.Venus; await Rest(); Map.ShowWorld(World.Mars); await Rest(); double la = Map.View4Test.Lat * 180 / Math.PI, lo = Map.View4Test.Lon * 180 / Math.PI; Settings.Flights = Trips.Full;
+        Say(quick is > .2f and <= .55f && cut && Math.Abs(la - 12) < .1 && Math.Abs(lo + 60) < .1, $"quick flights: Mars to Saturn in {quick:0.00} s. Without flights the map is there at once ({cut}), and the way back leads to {la:0.0} {lo:0.0}");
     }
 }
 #endif

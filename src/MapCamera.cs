@@ -178,7 +178,7 @@ public partial class MapStage
     void Unroll(float dt)
     {
         bool open = Flat && !showcase && Unrolls && built == Current && hold > .5f && (trip == null || trip.T > .5f);
-        if ((unroll.To > 0) != open && !showcase && placed && trip == null) Sfx.Play(open ? "ui_unroll" : "ui_roll", gap: .4f); unroll.To = open ? 1 : 0; unroll.Step(open ? 6 : trip != null ? 11 : 6, dt, 4e-3);
+        if ((unroll.To > 0) != open && !showcase && placed && trip == null) Sfx.Play(open ? "ui_unroll" : "ui_roll", gap: .4f); unroll.To = open ? 1 : 0; unroll.Step(open ? 8 : trip != null ? 16 : 7, dt, 4e-3);
     }
     void SetTurn()
     {

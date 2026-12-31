@@ -37,7 +37,7 @@ public partial class MapStage
         static float On(params ReadOnlySpan<Key> keys) { foreach (var k in keys) if (Input.IsKeyPressed(k)) return 1; return 0; }
         steer = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)).LimitLength(1); if (steer != default && !Dragging) Yield();
         // Plus and minus zoom around the middle: a short press by a good step, and a long one for as long as it lasts.
-        float near = On(Key.Plus, Key.Equal, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (near == 0) { pushed = 0; return; } if (!aiming && !panning) Yield(); other = null; pin = null;
+        float near = On(Key.Plus, Key.Equal, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (near == 0) { pushed = 0; return; } if (!aiming && !panning) Yield(); if (Playing) seized = true; other = null; pin = null;
         if (pushed == 0) zoom.To += near * Notch * 1.5; else if (pushed > .25f) zoom.To += near * 1.8 * dt; pushed += dt;
     }
     float pushed;
@@ -54,7 +54,7 @@ public partial class MapStage
             // Along with the flight it gets faster. Against it the first notch brakes, and the second turns the camera back.
             if (way == drift) { if (!rising) haste.To = Math.Min(haste.To + .25 * by, 2); return; }
             if (Playing) return; if (!edge.Push(way, by, Full)) { haste.To = .35; return; }
-            if (diving >= 0) Up(); else if (rising) Visit?.Invoke(shroud); else Go(way > 0 && HotAt(mouse).World is { } on ? on : left); drift = way; return;
+            if (diving >= 0) Up(); else if (rising) Visit?.Invoke(shroud); else Go(way > 0 && HotAt(mouse).World is { } on && Open(on) ? on : left); drift = way; return;
         }
         // The Solar System has no way out, and it leads only to the world under the pointer, at the third notch towards it. A world leads out to the Solar System, and in to the city under the pointer or to the selected one.
         double most = Math.Log(Most), to = zoom.To + way * by * Notch, beyond = way > 0 ? to - most : -to; var goal = Current == null && way > 0 && HotAt(mouse) is { World: { } w, From: null } && Open(w) ? w : (World?)null; int town = -1;

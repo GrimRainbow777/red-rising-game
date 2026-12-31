@@ -50,7 +50,7 @@ public struct Throw
         double dt = end.T - from.T; if (dt < .004) return default; double x = (end.X - from.X) / dt, y = (end.Y - from.Y) / dt, px = Math.Sqrt(x * x + y * y) * per; if (px < least) return default; double k = Math.Min(1, most / px); return (x * k, y * k);
     }
     /// <summary>One frame of rolling on. A part of the speed goes in every moment and a little more on top, so that it really comes to an end instead of creeping. The way does not depend on how many frames the screen shows.</summary>
-    public static void Roll(ref double x, ref double y, ref double vx, ref double vy, double dt, double per, double rate = 3.2, double drag = 70)
+    public static void Roll(ref double x, ref double y, ref double vx, ref double vy, double dt, double per, double rate = 5, double drag = 300)
     {
         double v = Math.Sqrt(vx * vx + vy * vy); if (v == 0) return; double c = drag / per, e = Math.Exp(-rate * dt), to = (v + c / rate) * e - c / rate;
         if (to <= 0) { double end = Math.Log(1 + rate * v / c) / rate, way = v / rate - c * end / rate; x += vx / v * way; y += vy / v * way; vx = vy = 0; return; }

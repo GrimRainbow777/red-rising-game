@@ -96,7 +96,7 @@ Good places to change things:
     dotnet run --project Tests -c Release -- claims 1500 Careful Mars Augustus
 
 The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC. The fourth shows how often claims are made, how long they stand and why they break.
-`tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
+`tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux), and `tools/check_mouse.sh` drags, throws and zooms on the map.
 `src/Dev.cs` can play the real game from a script and take pictures.
 
 ## Keep it fast

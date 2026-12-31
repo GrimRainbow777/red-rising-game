@@ -80,7 +80,7 @@ public partial class MapStage
         if (Current == null) return; if (showcase) { if (aiming && Math.Abs(lat.X - lat.To) < .01) aiming = false; lon.Coast(-.045, 2, dt); lat.To = Unrolls ? .20 : .34; lat.Step(2, dt); return; }
         if (aiming) { double rate = diving >= 0 ? 9 : 5.5; lon.Step(rate, dt); lat.Step(rate, dt); aiming = lon.V != 0 || lat.V != 0 || lon.X != lon.To || lat.X != lat.To; return; }
         if (!Unrolls) { lon.Coast(-.02, 4.2, dt); return; }   // a gas giant always turns a little
-        if (steer != default) { var way = steer * (1.15f / MathF.Exp((float)zoom.X * .8f)); lon.Coast(way.X, 6, dt); lat.Coast(way.Y, 6, dt); } else Fade(ref lon, ref lat, dt, PerTurn);
+        if (steer != default) { var way = steer * (1.15f / MathF.Exp((float)zoom.X * .8f)); lon.Coast(way.X, 6, dt); lat.Coast(way.Y, 6, dt); } else if (lon.V != 0 || lat.V != 0) Fade(ref lon, ref lat, dt, PerTurn);
         if (shroud < 0) { double most = Tilts(zoom.X, Unrolled); lat.Keep(-most, most, dt); }
     }
 
@@ -110,7 +110,7 @@ public partial class MapStage
         if (framed >= 0 && zoom.To < .4) { framed = -1; panning = true; panX.To = panY.To = 0; }   // from farther away the whole world is shown again
         if (framed >= 0 && Framed(framed, zoom.To) is var to && to.DistanceTo(Pan) > .5f) { panning = true; (panX.To, panY.To) = (to.X, to.Y); }
         if (panning) { panX.Step(7, dt, .01); panY.Step(7, dt, .01); panning = panX.X != panX.To || panY.X != panY.To; return; }
-        if (steer != default && !Unrolls) { panX.Coast(steer.X * -640, 6, dt); panY.Coast(steer.Y * 640, 6, dt); } else Fade(ref panX, ref panY, dt, 1);
+        if (steer != default && !Unrolls) { panX.Coast(steer.X * -640, 6, dt); panY.Coast(steer.Y * 640, 6, dt); } else if (Pan == default) return; else Fade(ref panX, ref panY, dt, 1);
         var (lo, hi) = Shifts(); panX.Keep(lo.X, hi.X, dt); panY.Keep(lo.Y, hi.Y, dt);
     }
     /// <summary>How far the picture may be shifted: as far as it is larger than its frame, a little more where there is no globe to turn, and far enough to bring every moon to the middle and to look around there, once the camera is near.</summary>
