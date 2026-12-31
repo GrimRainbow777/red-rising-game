@@ -27,12 +27,12 @@ public partial class HudCast : GamePanel
         }
         words = all.Add(new HcSheet { Paint = Words }).Fill(); news = all.Add(new HcSheet { Paint = News, Visible = false }); news.Position = new(1, Tall); news.Size = new(Wide - 2, Low - 1); rim = all.Add(new HcSheet { Paint = Rim }).Fill(); MouseEntered += () => { over = true; rim.QueueRedraw(); }; MouseExited += () => { over = false; rim.QueueRedraw(); };
     }
-    void Rim(Control on) { bool stolen = signal == Signal.Stolen; on.DrawRect(new(.5f, .5f, Wide - 1, Tall + Low - 1), over ? new(1, 1, 1, .85f) : stolen ? Hc.Live : Ui.Line, false, 1); }
+    void Rim(Control on) { bool stolen = signal == Signal.Stolen; on.DrawRect(new(.5f, .5f, Wide - 1, Tall + Low - 1), over ? new(1, 1, 1, .85f) : stolen ? Hc.Live : Ui.Line, false, Ui.Hair); }
     /// <summary>The headline of the story, whole and at once: one line or two of about the same length, on the lower third of the little box.</summary>
     void Words(Control on)
     {
         // While the plate still grows, the second line waits. It would hang out of it.
-        float h = high; on.DrawRect(new(0, Tall + Low - h, Wide, h), Ui.Onyx); on.DrawRect(new(1, Tall + Low - h, Wide - 2, 1), Ui.Line); for (int i = 0; i < lines.Count && h > 18 + i * Line; i++) on.DrawString(Ui.CondSemi, new(0, Tall + Low - h + 15.5f + i * Line), lines[i], HorizontalAlignment.Center, Wide, size, Ui.Text);
+        float h = high; on.DrawRect(new(0, Tall + Low - h, Wide, h), Ui.Onyx); on.DrawRect(new(1, Tall + Low - h, Wide - 2, Ui.Hair), Ui.Line); for (int i = 0; i < lines.Count && h > 18 + i * Line; i++) on.DrawString(Ui.CondSemi, new(0, Tall + Low - h + 15.5f + i * Line), lines[i], HorizontalAlignment.Center, Wide, size, Ui.Text);
     }
     const float Line = 14.5f; List<string> lines = []; int size = 14; float high = Low;
 

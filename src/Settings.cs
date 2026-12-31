@@ -25,8 +25,10 @@ public static class Settings
     public static bool Full
     {
         get => DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
-        set { if (value != Full) DisplayServer.WindowSetMode(value ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Maximized); Keep("window", "full", value); }
+        set { if (value != Full) { if (value) before = DisplayServer.WindowGetMode(); DisplayServer.WindowSetMode(value ? DisplayServer.WindowMode.Fullscreen : before); } Keep("window", "full", value); }
     }
+    /// <summary>What the window was before it filled the screen, so that it comes back as the player left it.</summary>
+    static DisplayServer.WindowMode before = DisplayServer.WindowMode.Maximized;
     static Ceremony rite = Ceremony.First;
     public static Ceremony Rite { get => rite; set { rite = value; Keep("films", "ceremony", value); } }
     public static bool LowGraphics { get => level == Quality.Low; set => Level = value ? Quality.Low : Quality.High; }
@@ -57,7 +59,7 @@ public static class Settings
     /// </summary>
     public static void Fit()
     {
-        if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; Pointer.Fit(k); Letters((int)(k * 64)); bool even = Math.Abs(k - MathF.Round(k)) <= .01f; if (simple) { Ui.Widen(k < .99f); return; }
+        if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; Pointer.Fit(k); Ui.Airy(k < .99f); Letters((int)(k * 64)); bool even = Math.Abs(k - MathF.Round(k)) <= .01f; if (simple) { Ui.Widen(k); return; }
         var want = even ? Viewport.Msaa.Disabled : level != Quality.Low ? Viewport.Msaa.Msaa4X : k < 1 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; if (screen.Msaa2D != want) screen.Msaa2D = want;
     }
     /// <summary>

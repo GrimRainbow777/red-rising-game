@@ -163,6 +163,8 @@ public partial class SidePanel : GamePanel
         get
         {
             bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(region, mine) != null ? 28 : 0);
+            // Where two or more columns can march, each has its line in the list, and one more line tells what they can do together. The button below must not sink out of sight.
+            int near = mine ? 0 : V.Links(region).Count(V.IsMine); if (near > 1) more += near * 32;
             return Math.Clamp((mine ? 282 - V.Links(region).Count() * 32 : Here.Owner == Region.Minor ? 126 : 146) - more, Prospect.Low, Prospect.Tall);
         }
     }
