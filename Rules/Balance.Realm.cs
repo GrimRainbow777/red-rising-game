@@ -112,7 +112,7 @@ public static partial class Checker
                     : me.Strikes(o.Region) && o.Key != "gas" ? "Nobody works here until the strike is over." : queued.Any(q => q.Kind == OrderKind.Cruelty) ? "One such order each turn. More would be noticed." : null;
             case OrderKind.Hostage:
                 if (v.Rival(o.House) is not { Alive: true } r) return "Unknown House."; if (me.Circle.Find(p => p.Id == o.Person) is not { } g) return "Unknown person.";
-                return Grudge(v, r) ?? (me.Claiming || r.Claiming ? "No truce is possible while either of you makes a claim." : me.Circle.Any(p => p.GuestOf >= 0) ? "One of your circle is already a guest elsewhere. You cannot spare two."
+                return Grudge(v, r) ?? (me.Claiming || r.Claiming ? "No truce during a claim." : me.Circle.Any(p => p.GuestOf >= 0) ? "One of your circle is already a guest elsewhere. You cannot spare two."
                     : r.Circle.Any(p => p.GuestOf == v.Seat) ? "One of theirs already lives with you. That is pledge enough." : Pledged(v, queued, o.House) ? Agreed : queued.Any(q => q.Kind is OrderKind.Hostage || q.Kind == OrderKind.OfferTruce && q.House == o.House) ? "You have already made an offer." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "You are about to declare war on them." : null);
             case OrderKind.SendHome:
                 if (v.Rivals.SelectMany(x => x.Circle).FirstOrDefault(p => p.Id == o.Person && p.GuestOf == v.Seat) == null) return "This person does not live with you."; if (o.Choice is not (Balance.GuestHome or Balance.GuestDead)) return "Unknown order.";

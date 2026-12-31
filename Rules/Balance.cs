@@ -442,7 +442,7 @@ public static partial class Checker
             OrderKind.DeclareWar => v.Rival(o.House) is not { Alive: true } r2 ? "Unknown House." : r2.Relation == Relation.War ? "Already at war."
                 : r2.Relation == Relation.Truce && o.Choice != Balance.BreakTruce ? $"A truce holds until turn {r2.TruceEnds}." : r2.Relation == Relation.Peace && o.Choice == Balance.BreakTruce ? "There is no truce to break." : queued.Any(q => q is { Kind: OrderKind.SendHome, Choice: Balance.GuestDead } && r2.Circle.Any(p => p.Id == q.Person)) ? "The death of their guest starts the war already." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "Already ordered." : null,
             OrderKind.OfferTruce => v.Rival(o.House) is not { Alive: true } r3 ? "Unknown House." : r3.Relation != Relation.War ? "You are not at war." : Pledged(v, queued, o.House) ? Agreed : Grudge(v, r3) is { } old ? old
-                : me.Claiming || r3.Claiming ? "No truce is possible while either of you makes a claim."
+                : me.Claiming || r3.Claiming ? "No truce during a claim."
                 : queued.Any(q => q.Kind == OrderKind.OfferTruce && q.House == o.House || q.Kind == OrderKind.Hostage && q.House == o.House) ? "Already offered." : null,
             OrderKind.Sell => o.Amount < 1 || o.Amount > MaxSale ? $"You can sell up to {MaxSale} helium-3 a turn." : queued.Any(q => q.Kind is OrderKind.Sell or OrderKind.Buy) ? "One trade each turn." : null,
             OrderKind.Buy => o.Amount < 1 || o.Amount > MaxSale ? $"You can buy up to {MaxSale} helium-3 a turn." : queued.Any(q => q.Kind is OrderKind.Sell or OrderKind.Buy) ? "One trade each turn." : null,
