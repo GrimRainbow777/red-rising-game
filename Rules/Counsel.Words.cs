@@ -876,7 +876,7 @@ Our legions want their pay, and {N} credits are missing. Sell helium-3 or plan l
 The Praetorians look to {A}, who has {S} standing against our {N}. This turn they could open {T} to them, with a chance of {C}.
 @waiting
 # The Praetorians are unhappy
-The Praetorians respect {A} more than us, with {S} standing against our {N}. In the last turns of the match that could cost us {T}.
+The Praetorians respect {A} more than us, with {S} standing against our {N}. In a claim, or in the last turns of the match, that could cost us {T}.
 @heir
 # The Praetorians look to us
 The Praetorians have had enough of {A}, and look to us. This turn they could open {T}, with a chance of {C}.
@@ -1645,6 +1645,8 @@ You took my advice last turn, and {P} is ours. Let us say in public that it was 
 [why raise]
 @war
 New legions are ready when the next turn begins. With {Host} more, the chance that {P} falls goes from {B} to {C}.
+Raise them where they are needed, my liege: {Host} more in {P}. From next turn on that makes it {C} instead of {B}.
+@war alone
 There is nobody next door whom we could send to {P}, so raise them there. With {Host} more it is {C} instead of {B}, from next turn on.
 @peace
 If {A} came for {P}, their chance would be {B}. With {Host} more, ready next turn, it is {C}.
@@ -1685,6 +1687,16 @@ Today {P} would cost us too much, with {Guard} there. With {Host} more our chanc
 {Host} more, and {P} is ours next turn: {C}.
 
 [why strike]
+@gamble
+{P} has {Guard}, and our chance is {C}. They could still bring in enough to stop us, but four times out of five nobody comes in time.
+Our chance is {C} against {Guard}. They have enough next door to stop us, but they would have to guess where we are going.
+Against {Guard} our chance is {C}. If everybody next door runs to help we lose, and that happens about one time in five.
+@gamble ruthless
+{Guard} in {P}, and {C} for us. They could still fill it in time, so do not let anybody hear of it.
+@gamble patient
+{P} is ours with a chance of {C}, unless they bring in all that stands next door. I would go, but not with our last legions.
+@gamble raa
+{C}, unless help comes.
 @help
 {P} has {Guard}, and our chance is {C}. If they bring in more before we arrive, it is {L}.
 Our chance is {C} against {Guard}. It would be {L} if all their neighbors ran to help, and they do not know that we are coming.

@@ -58,7 +58,7 @@ public static partial class Counsel
             if (v.Turn == v.Turns || Planned(OrderKind.Recruit, region)) return null; int here = Threats.Garrison(v, plan, region), most = 0; while (most < Balance.MostRecruits && Checker.Problem(v, plan, new(OrderKind.Recruit) { Region = region, Amount = most + 1 }) == null) most++; if (most == 0) return null;
             var d = foe == null ? null : Threats.To(v, v.Regions[region], here, Ready()).Find(x => x.Foe.Seat == foe.Seat); if (foe != null && d == null) return null; double Odds(int more) => d == null ? Risk(region, here + more, false) : Balance.WinChance(d.Power, Threats.Walls(v, Ready(), v.Regions[region], here + more));
             int n = 1; while (n < most && Odds(n) > .3) n++; double before = Odds(0), after = Odds(n); if (after > before - .25) return null; string state = foe == null ? "war" : "peace"; var o = new Order(OrderKind.Recruit) { Region = region, Amount = n };
-            return Propose($"raise {region}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(region)}", Say("why raise", Words(("P", Lore.InText(region)), ("A", foe == null ? "" : NameOf(foe.Id)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), state, state), [o], before, after, region);
+            return Propose($"raise {region}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(region)}", Say("why raise", Words(("P", Lore.InText(region)), ("A", foe == null ? "" : NameOf(foe.Id)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), state == "war" && Cover(region) == null ? "war alone" : state, state), [o], before, after, region);
         }
         /// <summary>Legions raised today for an attack on the next turn, where a garrison next door is only a little too strong.</summary>
         Proposal? Muster(int seat = -1)
@@ -95,8 +95,8 @@ public static partial class Counsel
         {
             var (_, t, p, orders) = x; var foe = v.Rival(t.Owner); var world = Lore.Regions[t.Id].World; bool whole = v.On(world).Count(r => !v.IsMine(r.Id)) == 1, near = foe != null && Lacks(foe) is { Land: <= 1 } && v.Mine.Count() < v.ClaimRegions;
             var words = Words(("P", Lore.InText(t.Id)), ("C", Percent(p)), ("A", foe == null ? "" : NameOf(foe.Id)), ("W", Lore.Of(world).InText), ("Guard", Legions(t.Troops!.Value)), ("M", foe == null ? "" : $"{foe.Regions}"));
-            // What the enemy could still bring in is worth a word when it changes much.
-            double least = Least(t, orders, p); string help = least < p - .15 ? "help" : ""; words["L"] = help == "" ? "" : Percent(least);
+            // What the enemy could still bring in is worth a word when it changes much. In 257 such attacks that could have been stopped, one of five was (see "counsel strikes" in the tests).
+            double least = Least(t, orders, p); string help = least < .25 ? "gamble" : least < p - .15 ? "help" : ""; words["L"] = help == "" ? "" : Percent(least);
             return Propose($"strike {t.Id}", Matter.Strike, Marching("Attack", t.Id, orders), Say("why strike", words, (whole ? "world " : "") + (near ? "rival " : "") + (t.Owner == Region.Rebels ? "rebels " : "") + (t.Id == v.Throne ? "throne " : "") + help, help), orders, after: p, region: t.Id, house: foe?.Seat ?? -1);
         }
         Proposal? Strike(double house, double other, int seat = -1, int region = -1) => Strikes(house, other, null, false, seat, region).Select(x => Strike(x)).FirstOrDefault();
@@ -254,7 +254,7 @@ public static partial class Counsel
         Proposal? Early()
         {
             int here = Threats.Garrison(v, plan, v.Throne, true), n = Math.Min(Balance.MostRecruits, 2 + here / 2); double before = Look(v.Throne, claim: true).Fall; if (before < .35 || Planned(OrderKind.Recruit, v.Throne)) return null; var o = new Order(OrderKind.Recruit) { Region = v.Throne, Amount = n };
-            double after = Threats.Planned(v, [.. plan, o], Ready(), v.Throne, true).Fall; return after > before - .1 ? null : Propose($"raise {v.Throne}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(v.Throne)}", Say("why cover", Words(("P", Lore.InText(v.Throne)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), "next", "next"), [o], before, after, v.Throne);
+            double after = Threats.Planned(v, [.. plan, o], Ready(), v.Throne, true).Fall; return after > before - .25 ? null : Propose($"raise {v.Throne}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(v.Throne)}", Say("why cover", Words(("P", Lore.InText(v.Throne)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), "next", "next"), [o], before, after, v.Throne);
         }
 
         // ---------------------------------------------------------------- the council

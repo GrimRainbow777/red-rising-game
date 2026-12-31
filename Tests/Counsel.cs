@@ -24,7 +24,7 @@ static class CounselTests
     public static void Tool(string what, int n, string[] more)
     {
         var words = more.Where(m => !int.TryParse(m, out _)).ToArray(); var who = words.Select(w => Enum.TryParse<Player>(w, true, out var p) ? p : (Player?)null).FirstOrDefault(p => p != null) ?? Player.Careful;
-        if (what == "match") Whole(n, more, who); else if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "say") Say(n > 0 ? n : 40, words.FirstOrDefault() ?? "beside"); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
+        if (what == "match") Whole(n, more, who); else if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "say") Say(n > 0 ? n : 40, words.FirstOrDefault() ?? "beside"); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "strikes") Strikes(n > 0 ? n : 10, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
     }
     /// <summary>counsel print 40: examples to read. counsel print 40 card: only what comes without being asked.</summary>
     public static void Print(int n, string[] more)
@@ -106,6 +106,20 @@ static class CounselTests
             int won = 0, dead = 0; var kinds = new ConcurrentDictionary<string, int>(); Parallel.For(0, n, Sim.Threads, i => { var s = Follow((ulong)(3000 + i), map, turns, 4, Difficulty.Fair, who, change: most == 0 && !answers ? null : (v, m, own) => Follows(v, m, own, most, answers, kinds)); if (s.Winner == 0) Interlocked.Increment(ref won); if (!s.Houses[0].Alive) Interlocked.Increment(ref dead); });
             Console.WriteLine($"{map,-7}{who} with {most} proposals a turn{(answers ? " and all answers" : "")}: wins {100.0 * won / n:0.0}%, falls {100.0 * dead / n:0.0}%. " + string.Join(", ", kinds.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / (double)n:0.0}")));
         }
+    }
+    /// <summary>counsel strikes 20: how often the attacks that are proposed succeed, by the chance if all help came that could.</summary>
+    public static void Strikes(int n, Player who)
+    {
+        var sums = new ConcurrentDictionary<string, (int N, int Won, double Said)>(); var maps = Enum.GetValues<MapSize>(); Parallel.For(0, n * 12, Sim.Threads, i =>
+        {
+            var sent = new List<(int Region, string Key, double P)>(); Follow((ulong)(8000 + i), maps[i % 4], Balance.UsualTurns(maps[i % 4]), Lore.MaxHouses(maps[i % 4]), (Difficulty)(i / 4 % 3), who, change: (v, m, own) =>
+            {
+                foreach (var (region, key, p) in sent) { bool won = v.Happenings.Any(h => h.Region == region && h.Attacker == 0 && h.Success); sums.AddOrUpdate(key, (1, won ? 1 : 0, p), (_, x) => (x.N + 1, x.Won + (won ? 1 : 0), x.Said + p)); } sent.Clear();
+                var plan = new List<Order>(); foreach (var p in Counsel.Hold(v, m, []).Proposals.Where(p => p.Matter == Matter.Strike && p.Orders[0].Kind == OrderKind.March)) { var t = v.Regions[p.Region]; double least = Balance.Forecast(v, new(OrderKind.March) { Region = p.Region, Amount = p.Orders.Sum(o => o.Amount) }, [], v.Me, Balance.Reinforcements(v, t)) ?? 0; plan.AddRange(p.Orders); sent.Add((p.Region, t.Owner < 0 ? "minor" : $"rival, at least {Math.Floor(least * 4) / 4:0%}", p.After)); }
+                foreach (var o in own) if (Checker.Problem(v, plan, o) == null) plan.Add(o); return plan;
+            });
+        });
+        foreach (var (key, x) in sums.OrderBy(x => x.Key)) Console.WriteLine($"  {key,-22} {x.N,5} attacks, promised {x.Said / x.N:0%}, won {x.Won / (double)x.N:0%}");
     }
     /// <summary>counsel true 20: how often a card was followed by what it warned of, within a few turns, and how often the same thing comes on any turn.</summary>
     public static void True(int n, Player who)
