@@ -35,6 +35,8 @@ public partial class SidePanel : GamePanel
         frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass(1));
         // The scroll bar has its place in the margin, whether it is needed or not, so that no number ever moves.
         var col = frame.Add(Kit.Col(0)); col.Add(head); col.Add(lid).Add(top); col.Add(hold).Add(scroll).Add(under).Grow().Add(body); hold.Add(new Sink(scroll)); col.Add(sill).Add(last);
+        // Words that wrap are very tall until they know their width, and now and then a part keeps that height. Nobody sees it, but it lay over End turn and took the clicks.
+        foreach (var c in new Control[] { lid, top, sill, last }) c.MouseFilter = MouseFilterEnum.Ignore;
         // A full list holds the panel open when the window shrinks, so its own size does not tell. The screen does.
         head.MinimumSizeChanged += Fit; last.MinimumSizeChanged += Fit; top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => { full.Clear(); Callable.From(Fit).CallDeferred(); };
     }
