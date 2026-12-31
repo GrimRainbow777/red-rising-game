@@ -308,26 +308,6 @@ def deck_black(m):
     m.lathe([(9, 1.75), (10, 1.75)], 24, "lampred", smooth=False)
 
 
-@far
-def pine(m):
-    """A tall dark conifer of the cold forests."""
-    h = 21
-    with m.on(layer="rust"):
-        m.lathe([(.42, 0), (.3, h * .5), (.05, h * .96)], 5, "rust")
-    n = 8 if not m.far else 5
-    with m.on(layer="leaf", dirt=.2):
-        for i in range(n):
-            t = i / n
-            r, z = 3.9 * (1 - t) ** .8 + .35, h * (.12 + .84 * t)
-            step = h * .84 / n * 1.75
-            k = 11 if not m.far else 6
-            for j in range(k):
-                a, b = (j + i * .37) * TAU / k, (j + 1 + i * .37) * TAU / k
-                o = r * (1 + .18 * (-1) ** j)
-                q = r * (1 + .18 * (-1) ** (j + 1))
-                m.face([(o * math.cos(a), o * math.sin(a), z - .5 * (j % 2)), (q * math.cos(b), q * math.sin(b), z - .5 * ((j + 1) % 2)), (0, 0, z + step)])
-
-
 # ================================================================ Agea
 
 _sculpted = {}
@@ -1128,18 +1108,11 @@ def estate_c(m):
 
 @far
 def ivory_trunk(m):
-    """The white trunk of the trees along the walks. Their crown is lilac_crown."""
+    """The white trunk of the trees along the walks. Their crown is lilac_crown in nature.py."""
     m.tube([(0, 0, -.4), (.25, .1, 2.4), (-.1, .2, 5.2)], .42, 6 if not m.far else 4, "marble", .24)
     for i in range(5 if not m.far else 2):
         a = i * 2.5
         m.tube([(-.1, .2, 4.4 + i * .2), (1.5 * math.cos(a), 1.5 * math.sin(a), 6.4 + i * .25), (2.6 * math.cos(a), 2.6 * math.sin(a), 8.2 + i * .3)], .17, 4, "marble", .05)
-
-
-@far
-def lilac_crown(m):
-    r = m.rnd
-    n = 11 if not m.far else 4
-    m.leaves([((r.uniform(-1.7, 1.7), r.uniform(-1.7, 1.7), r.uniform(6.6, 10.4)), (5 if not m.far else 7.4), (4.1 if not m.far else 6), i * 180 / n * 1.7, r.uniform(-24, 24), i % 4) for i in range(n)])
 
 
 @far
@@ -1429,10 +1402,10 @@ def skyway(m):
 
 
 MODELS = dict(cave_home_a=cave_home_a, cave_home_b=cave_home_b, cave_home_c=cave_home_c, rope_ladder=rope_ladder, tavern=tavern, long_table=long_table, gallows=gallows, pot=pot,
-              tunnel_arch=tunnel_arch, claw_drill=claw_drill, spiderworm=spiderworm, grav_lift=grav_lift, silk_pole=silk_pole, pit_head=pit_head, deck_black=deck_black, pine=pine,
+              tunnel_arch=tunnel_arch, claw_drill=claw_drill, spiderworm=spiderworm, grav_lift=grav_lift, silk_pole=silk_pole, pit_head=pit_head, deck_black=deck_black,
               stone_lion=stone_lion, agea_spire_a=agea_spire_a, agea_spire_b=agea_spire_b, agea_spire_c=agea_spire_c, agea_citadel=agea_citadel, kilotower_a=kilotower_a, kilotower_b=kilotower_b, kilotower_c=kilotower_c,
               obelisk=obelisk, steel_wall=steel_wall, steel_gate=steel_gate, rock_dock=rock_dock, rock_barracks=rock_barracks,
-              sword_tower=sword_tower, sword_vines=sword_vines, senate=senate, black_hall=black_hall, moon_spire=moon_spire, estate_a=estate_a, estate_b=estate_b, estate_c=estate_c, ivory_trunk=ivory_trunk, lilac_crown=lilac_crown,
+              sword_tower=sword_tower, sword_vines=sword_vines, senate=senate, black_hall=black_hall, moon_spire=moon_spire, estate_a=estate_a, estate_b=estate_b, estate_c=estate_c, ivory_trunk=ivory_trunk,
               white_bridge=white_bridge, moon_gate=moon_gate,
               stack_tower_a=stack_tower_a, stack_tower_b=stack_tower_b, stack_tower_c=stack_tower_c, sky_opera=sky_opera, slum_wall_a=slum_wall_a, slum_wall_b=slum_wall_b, slum_wall_c=slum_wall_c, lost_tavern=lost_tavern,
               wash_line=wash_line, skyway=skyway)

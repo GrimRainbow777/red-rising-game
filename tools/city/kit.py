@@ -501,44 +501,44 @@ class Model:
                     self.quad((-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2),
                               [(u, v), (u + .5, v), (u + .5, v + .5), (u, v + .5)])
 
-    def tuft(self, at, out, normal, w, h, see, k, q):
-        """One spray of a full crown: a small card that points outward and leans at random. The light falls on it as on the crown at its place (normal), not as on a card.
-        see: how much of the sky it gets, more than 0 and at most 1. The normal travels in the color, see town_leaf.gdshader."""
-        v = (Vector(out) * .8 + Vector((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-.5, 1.1))) * .75).normalized()
-        u = v.cross(Vector((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-1, 1)))).normalized()
+    def tuft(self, at, normal, w, h, see, k):
+        """One spray of a full crown: a small card that town_leaf.gdshader turns to the eye, so nobody ever sees it from the side. The light falls on it as on the crown at its place (normal).
+        see: how much of the sky it gets, more than 0 and at most 1. The slope travels in the color, the way from each corner to the middle in the normal and in UV2.x, see build."""
         n = Vector(normal).normalized()
         x, y, z = n.x, n.z, -n.y                                         # as Godot sees it
         s = abs(x) + abs(y) + abs(z)
         a, b = x / s, z / s
         if y < 0:
             a, b = (1 - abs(b)) * (1 if a >= 0 else -1), (1 - abs(a)) * (1 if b >= 0 else -1)
-        c, i, j = Vector(at), (k % 2) * .5, (k // 2) * .5
-        with self.on(mat="leaf", layer="leaf", dirt=a * .5 + .5, glow=b * .5 + .5, extra=max(.03, min(1, see))):
-            self.quad(c - u * w / 2 - v * h / 2, c + u * w / 2 - v * h / 2, c + u * w / 2 + v * h / 2, c - u * w / 2 + v * h / 2, [(i, j), (i + .5, j), (i + .5, j + .5), (i, j + .5)])
+        v = Vector((-n.x * n.z, -n.y * n.z, 1 - n.z * n.z)) if abs(n.z) < .95 else Vector((0, 1, 0))
+        v = v.normalized()
+        u = v.cross(n).normalized()
+        c, i, j, e = Vector(at), (k % 2) * .5, (k // 2) * .5, .003       # a hair inside its picture, so the shader knows which corner is which
+        with self.on(mat="leaf", layer="leaf", dirt=a * .5 + .5, glow=b * .5 + .5, own=len(self.faces) * .61803 % 1, extra=max(.03, min(1, see))):
+            self.quad(c - u * w / 2 - v * h / 2, c + u * w / 2 - v * h / 2, c + u * w / 2 + v * h / 2, c - u * w / 2 + v * h / 2, [(i + e, j + e), (i + .5 - e, j + e), (i + .5 - e, j + .5 - e), (i + e, j + .5 - e)])
 
     def crown(self, lobes, seed, each=46, size=1.35, color=0, z0=None):
-        """A full, soft crown: clouds of leaves (center, radius, height) covered with sprays. Far away it gets by with a few large ones."""
+        """A full, soft crown: clouds of leaves (center, radius, height) covered with sprays. Further away it gets by with fewer and larger ones."""
         q = random.Random(seed)
-        if self.far:
-            each, size = max(4, each // 8), size * 2.0
+        each, size = (each, size) if not self.far else (max(9, round(each * .30)), size * 1.62) if self.far == "mid" else (max(5, round(each * .13)), size * 2.25)
         mid = sum((Vector(c) for c, _, _ in lobes), Vector((0, 0, 0))) / len(lobes)
         low = min(c[2] - h for c, _, h in lobes) if z0 is None else z0
         high = max(c[2] + h for c, _, h in lobes)
         for l, (c, r, h) in enumerate(lobes):
             c = Vector(c)
             for i in range(each):
-                z = 1 - (i + .5) / each * 1.80
+                z = 1 - (i + .5) / each * 1.88
                 a = i * 2.39996 + l
                 n = Vector((math.sqrt(max(0, 1 - z * z)) * math.cos(a), math.sqrt(max(0, 1 - z * z)) * math.sin(a), z))
-                p = c + Vector((n.x * r, n.y * r, n.z * h)) * q.uniform(.74, 1.0)
-                if any(o != l and ((p.x - d[0]) / s) ** 2 + ((p.y - d[1]) / s) ** 2 + ((p.z - d[2]) / t) ** 2 < .50 for o, (d, s, t) in enumerate(lobes)):
+                p = c + Vector((n.x * r, n.y * r, n.z * h)) * q.uniform(.72, 1.0)
+                if any(o != l and ((p.x - d[0]) / s) ** 2 + ((p.y - d[1]) / s) ** 2 + ((p.z - d[2]) / t) ** 2 < .42 for o, (d, s, t) in enumerate(lobes)):
                     continue
-                see = (.30 + .70 * ((p.z - low) / (high - low)) ** .8) * (.62 + .38 * max(n.z, -.6))
+                see = (.26 + .74 * ((p.z - low) / (high - low)) ** .8) * (.60 + .40 * max(n.z, -.6))
                 k = q.uniform(.80, 1.2) * size
-                self.tuft(p, n, n * .75 + (p - mid).normalized() * .6 + Vector((0, 0, .15)), k, k * .94, see, color + q.randrange(2), q)
-            for i in range(5 if not self.far else 0):                     # the dark inside, so that nobody looks through
+                self.tuft(p, n * .75 + (p - mid).normalized() * .6 + Vector((0, 0, .15)), k, k, see, color + q.randrange(2))
+            for i in range(5 if not self.far else 1 if self.far == "mid" else 0):     # the dark inside, so that nobody looks through
                 n = Vector((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-.7, .7)))
-                self.tuft(c + Vector((n.x * r, n.y * r, n.z * h)) * .45, n, n + Vector((0, 0, .4)), size * 1.9, size * 1.7, q.uniform(.10, .2), color + q.randrange(2), q)
+                self.tuft(c + Vector((n.x * r, n.y * r, n.z * h)) * .40, n + Vector((0, 0, .4)), size * 1.5, size * 1.5, q.uniform(.08, .16), color + q.randrange(2))
 
     def glass_dome(self, r, h, z=0, n=24, rings=6, x=0, y=0, frame="gold", ribs=12, hoops=2):
         """Clear glass on a frame."""
@@ -589,6 +589,8 @@ class Model:
             me.materials.append(bpy.data.materials.get(name) or bpy.data.materials.new(name))
         uv, uv2 = me.uv_layers.new(name="UVMap"), me.uv_layers.new(name="UV2")
         col = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        way = me.attributes.new("way", "FLOAT_VECTOR", "CORNER") if any(f[8] == "leaf" and f[3] > 0 for f in self.faces) else None
+        W = np.zeros((len(pts), 3))
         n = len(pts)
         U, V, C, S, I = np.zeros((n, 2)), np.zeros((n, 2)), np.ones((n, 4)), [], []
         k = 0
@@ -617,12 +619,16 @@ class Model:
                 if mat == "flag":
                     a, g = 1.0, (1 - uvs[i][1]) if extra else uvs[i][0]
                 C[k] = (a, dirt, g, own) if mat != "figure" else (1, 1, 1, 1)
+                if mat == "leaf" and extra > 0:                  # a spray: every corner knows the way to its middle
+                    W[k], V[k] = mid - q, ((mid - q).length, 1 - extra)
                 k += 1
             S.append(smooth)
             I.append(mats.index(mat))
         uv.data.foreach_set("uv", U.ravel())
         uv2.data.foreach_set("uv", V.ravel())
         col.data.foreach_set("color", C.ravel())
+        if way:
+            way.data.foreach_set("vector", W.ravel())
         me.polygons.foreach_set("material_index", I)
         me.polygons.foreach_set("use_smooth", S)
         bm = bmesh.new()
@@ -634,6 +640,14 @@ class Model:
                 e.smooth = False
         bm.to_mesh(me)
         bm.free()
+        if way:
+            W, nor = np.empty(len(me.loops) * 3), np.empty(len(me.loops) * 3)
+            me.attributes["way"].data.foreach_get("vector", W)
+            me.corner_normals.foreach_get("vector", nor)
+            W, nor = W.reshape(-1, 3), nor.reshape(-1, 3)
+            long_ = np.linalg.norm(W, axis=1)[:, None]
+            me.attributes.remove(me.attributes["way"])
+            me.normals_split_custom_set(np.where(long_ > 0, W / np.maximum(long_, 1e-9), nor).tolist())
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(ob)
         return ob
@@ -641,19 +655,19 @@ class Model:
 
 def save(group, makers, only=None):
     """Builds every model of a group, near and far, and writes assets/city/GROUP.glb.
-    makers: {name: function(model)}; a function with the attribute far=True is also built as name_far."""
+    makers: {name: function(model)}; a function with the attribute far=True is also built as name_far, one with mid=True as name_mid, too: there m.far is "mid"."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rows = []
     for name, make in makers.items():
-        for far in ((False, True) if getattr(make, "far", False) else (False,)):
+        for far in (False, *(("mid",) if getattr(make, "mid", False) else ()), *((True,) if getattr(make, "far", False) else ())):
             m = Model(name, far, getattr(make, "ao", 14.0), getattr(make, "ground", True))
             make(m)
-            m.name = name + ("_far" if far else "")
+            m.name = name + ("_mid" if far == "mid" else "_far" if far else "")
             ob = m.build()
             ob.name = m.name
             p = [v for f in m.faces for v in f[0]]
             lo, hi = [min(v[i] for v in p) for i in range(3)], [max(v[i] for v in p) for i in range(3)]
-            own = any(f[4] > 0 for f in m.faces) or any(f[8] == "flag" for f in m.faces)
+            own = any(f[4] > 0 and f[8] != "leaf" for f in m.faces) or any(f[8] == "flag" for f in m.faces)
             rows.append(dict(name=m.name, size=[round(hi[0] - lo[0], 1), round(hi[2] - lo[2], 1), round(hi[1] - lo[1], 1)],
                              tris=m.count(), mats=[k.name for k in ob.data.materials], owner=own))
     os.makedirs(OUT, exist_ok=True)
@@ -667,4 +681,10 @@ def save(group, makers, only=None):
 
 def far(f):
     f.far = True
+    return f
+
+
+def mid(f):
+    """With a form between near and far as well."""
+    f.far = f.mid = True
     return f

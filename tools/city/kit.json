@@ -1828,11 +1828,25 @@
   {
    "name": "tree_a",
    "size": [
-    10.3,
-    10.0,
-    9.5
+    8.3,
+    9.5,
+    7.9
    ],
-   "tris": 916,
+   "tris": 1166,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_a_mid",
+   "size": [
+    8.9,
+    9.7,
+    8.0
+   ],
+   "tris": 330,
    "mats": [
     "wall",
     "leaf"
@@ -1842,11 +1856,11 @@
   {
    "name": "tree_a_far",
    "size": [
-    9.8,
-    10.9,
-    9.6
+    8.9,
+    9.9,
+    8.5
    ],
-   "tris": 150,
+   "tris": 200,
    "mats": [
     "wall",
     "leaf"
@@ -1856,11 +1870,25 @@
   {
    "name": "tree_b",
    "size": [
-    11.4,
-    14.8,
-    12.4
+    9.7,
+    13.8,
+    10.7
    ],
-   "tris": 1060,
+   "tris": 1310,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_b_mid",
+   "size": [
+    9.7,
+    14.3,
+    10.6
+   ],
+   "tris": 392,
    "mats": [
     "wall",
     "leaf"
@@ -1870,11 +1898,11 @@
   {
    "name": "tree_b_far",
    "size": [
-    11.6,
-    15.3,
-    12.6
+    10.2,
+    14.5,
+    11.7
    ],
-   "tris": 194,
+   "tris": 226,
    "mats": [
     "wall",
     "leaf"
@@ -1884,11 +1912,25 @@
   {
    "name": "tree_c",
    "size": [
-    7.3,
-    7.8,
-    7.1
+    6.2,
+    7.1,
+    5.9
    ],
-   "tris": 738,
+   "tris": 942,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_c_mid",
+   "size": [
+    6.9,
+    7.3,
+    6.4
+   ],
+   "tris": 276,
    "mats": [
     "wall",
     "leaf"
@@ -1898,11 +1940,11 @@
   {
    "name": "tree_c_far",
    "size": [
-    8.2,
-    8.2,
-    7.9
+    6.9,
+    7.4,
+    7.1
    ],
-   "tris": 126,
+   "tris": 152,
    "mats": [
     "wall",
     "leaf"
@@ -1912,11 +1954,25 @@
   {
    "name": "tree_d",
    "size": [
-    15.1,
-    18.7,
-    15.4
+    12.8,
+    17.4,
+    12.6
    ],
-   "tris": 1130,
+   "tris": 1448,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_d_mid",
+   "size": [
+    13.2,
+    17.5,
+    13.4
+   ],
+   "tris": 414,
    "mats": [
     "wall",
     "leaf"
@@ -1926,11 +1982,11 @@
   {
    "name": "tree_d_far",
    "size": [
-    15.1,
-    19.7,
-    16.9
+    13.5,
+    18.0,
+    13.3
    ],
-   "tris": 198,
+   "tris": 238,
    "mats": [
     "wall",
     "leaf"
@@ -1968,11 +2024,25 @@
   {
    "name": "cypress",
    "size": [
-    2.9,
-    11.4,
-    2.8
+    2.2,
+    11.0,
+    2.2
    ],
-   "tris": 312,
+   "tris": 392,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cypress_mid",
+   "size": [
+    2.4,
+    11.2,
+    2.3
+   ],
+   "tris": 218,
    "mats": [
     "wall",
     "leaf"
@@ -1982,11 +2052,11 @@
   {
    "name": "cypress_far",
    "size": [
-    3.3,
-    12.2,
-    4.2
+    2.9,
+    11.6,
+    2.9
    ],
-   "tris": 56,
+   "tris": 64,
    "mats": [
     "wall",
     "leaf"
@@ -1994,13 +2064,136 @@
    "owner": false
   },
   {
+   "name": "pine",
+   "size": [
+    9.2,
+    21.1,
+    9.0
+   ],
+   "tris": 832,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pine_mid",
+   "size": [
+    8.6,
+    21.1,
+    8.5
+   ],
+   "tris": 266,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pine_far",
+   "size": [
+    9.2,
+    21.1,
+    9.5
+   ],
+   "tris": 138,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "acacia",
+   "size": [
+    13.5,
+    9.8,
+    13.0
+   ],
+   "tris": 1032,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "acacia_mid",
+   "size": [
+    13.4,
+    10.0,
+    12.9
+   ],
+   "tris": 336,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "acacia_far",
+   "size": [
+    13.5,
+    10.2,
+    12.4
+   ],
+   "tris": 188,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lilac_crown",
+   "size": [
+    7.2,
+    4.6,
+    7.1
+   ],
+   "tris": 716,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lilac_crown_mid",
+   "size": [
+    7.3,
+    4.9,
+    7.6
+   ],
+   "tris": 214,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lilac_crown_far",
+   "size": [
+    7.8,
+    5.2,
+    7.3
+   ],
+   "tris": 90,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
    "name": "shrub",
    "size": [
-    2.9,
-    2.0,
-    2.4
+    2.5,
+    1.5,
+    2.1
    ],
-   "tris": 136,
+   "tris": 168,
    "mats": [
     "leaf"
    ],
@@ -2009,11 +2202,11 @@
   {
    "name": "shrub_far",
    "size": [
-    3.2,
-    2.6,
-    2.9
+    2.8,
+    2.0,
+    2.4
    ],
-   "tris": 18,
+   "tris": 22,
    "mats": [
     "leaf"
    ],
@@ -4559,32 +4752,6 @@
    "owner": false
   },
   {
-   "name": "pine",
-   "size": [
-    9.8,
-    21.8,
-    9.5
-   ],
-   "tris": 108,
-   "mats": [
-    "wall"
-   ],
-   "owner": false
-  },
-  {
-   "name": "pine_far",
-   "size": [
-    8.5,
-    22.8,
-    8.7
-   ],
-   "tris": 50,
-   "mats": [
-    "wall"
-   ],
-   "owner": false
-  },
-  {
    "name": "stone_lion",
    "size": [
     7.4,
@@ -5193,32 +5360,6 @@
    "tris": 48,
    "mats": [
     "wall"
-   ],
-   "owner": false
-  },
-  {
-   "name": "lilac_crown",
-   "size": [
-    7.2,
-    7.4,
-    8.2
-   ],
-   "tris": 22,
-   "mats": [
-    "leaf"
-   ],
-   "owner": false
-  },
-  {
-   "name": "lilac_crown_far",
-   "size": [
-    8.6,
-    8.9,
-    8.1
-   ],
-   "tris": 8,
-   "mats": [
-    "leaf"
    ],
    "owner": false
   },
@@ -6988,34 +7129,6 @@
     "glow"
    ],
    "owner": true
-  },
-  {
-   "name": "acacia",
-   "size": [
-    17.6,
-    9.2,
-    16.4
-   ],
-   "tris": 178,
-   "mats": [
-    "wall",
-    "leaf"
-   ],
-   "owner": false
-  },
-  {
-   "name": "acacia_far",
-   "size": [
-    17.6,
-    9.2,
-    16.4
-   ],
-   "tris": 170,
-   "mats": [
-    "wall",
-    "leaf"
-   ],
-   "owner": false
   },
   {
    "name": "compound_a",
