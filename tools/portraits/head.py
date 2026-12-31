@@ -65,9 +65,14 @@ def face(p):
     for n, s, m, f in VARY: out.append(pair(n, float(np.clip(r.normal(m if p.male else f, s * wide), -.95, .95))))
     forms = r.dirichlet(np.ones(len(FORMS)) * .45) * np.array([1, 1.1, .9, 1, 1, .6 * (1 - p.noble), .5 * (1 - p.noble)]) * .55; out.append(dict(zip(FORMS, map(float, forms))))
     b = p.bone - .5; out += [pair("chin-bones", b * .9), pair("chin-width", b * .5), pair("cheek-bones", b * .4), pair("neck-scale-horiz", b * 1.1), pair("neck-scale-depth", b * .8), pair("head-scale-horiz", -b * .1), pair("nose-width1", b * .4), pair("forehead-nubian", -b * .5), pair("torso-scale-horiz", b * .9)]
-    out += [pair("eye-scale", .36 if p.male else .54), pair("eye-height2", .02 if p.male else .10), pair("eye-height3", .0 if p.male else .08), pair("neck-scale-vert", -.05 if p.male else .1), pair("neck-scale-horiz", -.28 if p.male and p.color == "gold" else 0.), pair("ear-trans", 0.0)]
+    out += [pair("eye-scale", .36 if p.male else .54), pair("eye-height2", .02 if p.male else .04), pair("eye-height3", .0 if p.male else .04), pair("neck-scale-vert", -.05 if p.male else .1), pair("neck-scale-horiz", -.28 if p.male and p.color == "gold" else 0.), pair("ear-trans", 0.0)]
     for n in r.choice(CROOKED, 5, replace=False): out.append({f"{n}-{r.choice(['l', 'r'])}": float(r.uniform(.05, .32) * (1.25 - p.noble) * (.45 if p.color == "gold" else 1))})
-    out += [pair(n, w) for n, w in p.shape.items()]; out.append({"own-round": .55, "own-lids": .55 if p.male else .9}); return proportion(p, merge(*out))
+    out += [pair(n, w) for n, w in p.shape.items()]; out.append({"own-round": .55, "own-lids": .55 if p.male else .7}); T = merge(*out)
+    for s in "lr":                                                       # nobody goes through life staring: how far the lids may open
+        for k, top in (("eye-height1", .16), ("eye-height2", .16), ("eye-height3", .22), ("eye-scale", .78), ("cheek-bones", .75)):
+            a, b = f"{s}-{k}-incr", f"{s}-{k}-decr"; v = T.pop(a, 0) - T.pop(b, 0); v = min(v, top); T[a if v > 0 else b] = abs(v)
+    for a, b, lo, hi in (("nose-scale-vert-incr", "nose-scale-vert-decr", -.55, .50), ("nose-point-up", "nose-point-down", -.40, .42), ("nose-hump-incr", "nose-hump-decr", -.6, .75), ("nose-nostrils-width-incr", "nose-nostrils-width-decr", -.5, .40), ("nose-flaring-incr", "nose-flaring-decr", -.5, .45), ("mouth-angles-up", "mouth-angles-down", -.32, .22), ("mouth-upperlip-height-incr", "mouth-upperlip-height-decr", -.7, .60), ("mouth-lowerlip-height-incr", "mouth-lowerlip-height-decr", -.7, .65), ("mouth-upperlip-volume-incr", "mouth-upperlip-volume-decr", -.8, .60), ("mouth-lowerlip-volume-incr", "mouth-lowerlip-volume-decr", -.7, .75), ("mouth-cupidsbow-incr", "mouth-cupidsbow-decr", -.6, .55), ("mouth-philtrum-volume-incr", "mouth-philtrum-volume-decr", -.3, .45)): v = float(np.clip(T.pop(a, 0) - T.pop(b, 0), lo, hi)); T[a if v > 0 else b] = abs(v)      # chance may not pull a nose or a mouth twice the same way
+    return proportion(p, T)
 
 # What a painter measures with the thumb: parts of the height of the head from chin to crown. (women from, to, men from, to, lever that moves it)
 RATIO = dict(eyes=(.488, .520, .496, .532, "own-crown"), width=(.628, .692, .630, .735, "head-scale-horiz"), chin=(.162, .203, .166, .208, "chin-height"), lips=(.047, .074, .047, .074, "mouth-trans-up"), mouth=(.134, .180, .143, .215, "mouth-scale-horiz"), jaw=(.375, .465, .455, .565, "chin-bones"), neck=(.415, .485, .530, .680, "neck-scale-horiz"))
@@ -95,8 +100,8 @@ def units(**k): return {E + n.replace("_", "-"): w for n, w in k.items()}
 MOODS = {
     # targets, folds that come with it, gaze (degrees: side, up), how the head moves (turn, chin, lean)
     "loyal": (units(mouth_corner_puller=.20, eye_left_slit=.05, eye_right_slit=.05, eyebrows_left_inner_up=.03, eyebrows_right_inner_up=.03), dict(glabella=-.45, nose=-.1, mouth=-.2), (0, -2), (0, 1.5, 0)),
-    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.30, eye_left_slit=.05, mouth_compression=.35, mouth_depression=.16, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
-    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.55, mouth_depression=.35, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
+    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.30, eye_left_slit=.05, mouth_compression=.32, mouth_depression=.09, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
+    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.48, mouth_depression=.18, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }
 
 # ------------------------------------------------------------ building
