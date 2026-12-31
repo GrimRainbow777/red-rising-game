@@ -18,8 +18,8 @@ public partial class SidePanel
         void Sum(int n, string one, string many, string tip, bool last = false) => Column(sums, new Figure($"{n}", n == 1 ? one : many, tip, last: last));
         Sum(troops, "legion", "legions", $"Legions\nAll that stand in your provinces, {land.Sum(r => Free(r.Id))} of them without an order for this turn."); Sum(forts, "fort", "forts", "Forts\nAll that you have built or taken."); Sum(mines, "mine", "mines", "Mines\nAll that dig for you."); Sum(markets, "market", "markets", "Markets\nAll that trade for you.", true);
 
-        // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
-        var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
+        // Whatever went wrong last turn stands here, so that nobody has to look for the reason. An order that came to nothing counts too, or legions would be home again without a word.
+        var told = V.Me.News.Where(n => (n.Kind == NewsKind.Bad || n.Tale?.Tag is "turned back" or "refund") && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard. Of a duel only the price stands here, the rounds are on the HC.
         string Whole(Happening x) { bool duel = x.Kind == HappeningKind.Duel; var more = told.Find(n => duel ? n.Text.Contains(Duels.Course) : n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {(duel ? more.Text[..more.Text.IndexOf(Duels.Course, StringComparison.Ordinal)] : more.Text)}".TrimEnd(); }
         var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), x.Region)).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
