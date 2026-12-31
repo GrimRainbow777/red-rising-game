@@ -78,12 +78,15 @@ public sealed class RivalsWindow : GameWindow
     {
         // Whatever this House needs has to stand on one page, so the arches take the height that is left.
         (string Icon, string Text, Color Tone)[] manners = [("", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("good", Theirs(Lore.Paced(Lore.Of(r.Id).Strength, V.Pace)), Ui.Good), ("bad", Theirs(Lore.Of(r.Id).Problem), Ui.Bad)];
-        float told = narrow ? 38 : Math.Max(38, manners.Max(m => Ui.Body.GetMultilineStringSize(m.Text, width: (wide - 40) / 3 - (m.Icon == "" ? 4 : 28), fontSize: 15).Y));
+        // What the Politico says of them takes the place of how they live, and has half of the page. Their strength and their weakness then stand below each other.
+        var said = narrow ? null : Game.Rival(r.Seat); float half = (wide - 20) / 2; float High((string Icon, string Text, Color Tone) m, float room) => Ui.Body.GetMultilineStringSize(m.Text, width: room - (m.Icon == "" ? 4 : 28), fontSize: 15).Y;
+        float told = narrow ? 38 : said != null ? Math.Max(CounselLine.High(said.Text, half), 6 + manners.Skip(1).Sum(m => High(m, half))) : Math.Max(38, manners.Max(m => High(m, (wide - 40) / 3)));
         var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - told - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 66 : 42);
         face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; high += (int)Math.Clamp(rest - face * 1.2f - (narrow ? 64 : 0), 0, narrow ? 60 : 44); Banner(c, r); if (r.Claiming) Claim(c, r);
-        var ways = c.Add(Kit.Row(20)); foreach (var (icon, text, tone) in manners) 
+        var ways = c.Add(Kit.Row(20)); Container facts = ways; if (said != null) { ways.Add(new CounselLine(Game, said)); facts = ways.Add(Kit.Col(6)).Grow().Mid(); }
+        foreach (var (icon, text, tone) in manners.Skip(said != null ? 1 : 0))
         {
-            var way = ways.Add(Kit.Row(8)).Grow().Min(60, 38); if (icon != "") way.Add(Kit.Icon(icon, 17, tone)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            var way = facts.Add(Kit.Row(8)).Grow().Min(60, said != null ? 0 : 38); if (icon != "") way.Add(Kit.Icon(icon, 17, tone)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
             way.Add(icon == "" && text.Split(". ") is [var how, var more, ..] && how.Length < 14 ? Lead(how + ".", more, 15, null, new("c9cbcf")) : Lead("", text, 15, null, new("c9cbcf")));
         }
         var people = c.Add(Kit.Col(10)); var head = people.Add(Kit.Col(6)); var top = head.Add(Kit.Row(12)); top.Add(Kit.Label("Their inner circle", 13, Ui.Text, Ui.Head)).Grow(); double caught = Odds.Caught(V.Me, r);
