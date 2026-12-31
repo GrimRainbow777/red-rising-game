@@ -54,7 +54,7 @@ public partial class HudColors : GamePanel
 
     string About(Caste c, House then)
     {
-        var m = Game.V.Me.Mood(c); var next = Hud.Next(Game.V, then, c).Obedience; string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey will be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
+        var m = Game.V.Me.Mood(c); var next = Hud.Next(Game.V, then, c).Obedience; bool sure = next == Hud.Next(Game.V, then, c, Hud.Most(Game.V, Game.Orders, c)).Obedience; string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey {(sure ? "will" : "may")} be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
         return $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {Hud.Points(m.Loyalty)}, fear {Hud.Points(m.Fear)}. Together they hold {Hud.Points(m.Hold)} of 100, and it takes {Mood.Willing} to keep them willing.{turns}";
     }
     /// <summary>How a Color behaves now, or how it will behave next turn when that is about to change.</summary>
@@ -92,8 +92,8 @@ public partial class HudColors : GamePanel
         // The row never makes the panel wider: first everything moves a little closer, and then the last words go, because the color of the number says the same.
         if (sum.GetCombinedMinimumSize().X > Inner) sum.AddThemeConstantOverride("separation", 3); if (sum.GetCombinedMinimumSize().X > Inner) words.Visible = false; stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
-        void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Hud.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
-        if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
+        void Line(bool fear, double by, string why, Color ink, double more = 0) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); string low = Hud.Signed(by), high = Hud.Signed(by + more); var n = grid.Add(Hud.Label(low == high ? low : $"{low} to {high}", 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
+        double most = Hud.Most(v, Game.Orders, c) - after.Loyalty; if (Math.Abs(after.Loyalty - m.Loyalty) >= .05 || most >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text, most); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
         foreach (var (fear, by, why) in Hud.Drift(v, then, c)) Line(fear, by, why, by > 0 ? Ui.Good : fear ? Ui.Dim : Ui.Bad);
 
         Choices(col, c, m);
