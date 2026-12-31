@@ -155,8 +155,8 @@ public sealed class CircleWindow : GameWindow
 
     // ------------------------------------------------------------ what can be done with them
 
-    /// <summary>What a change of office does to the loyalty of both. Where there is little room, the first number stands alone.</summary>
-    string Moods(double gain, Person? old, double loss) => (room > 380 || old == null ? "Loyalty " : "") + $"{gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}");
+    /// <summary>What a change of office does to the loyalty of both. A narrow row leaves the first word out, the tooltip says all of it.</summary>
+    static string Moods(double gain, Person? old, double loss) => $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}");
 
     void Reward(Container c, Person p)
     {

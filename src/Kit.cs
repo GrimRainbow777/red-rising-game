@@ -85,11 +85,13 @@ public static class Kit
 
     public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false)
     {
-        var l = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Pass, VerticalAlignment = VerticalAlignment.Center };
+        var l = new Label { Text = wrap ? Tied(text) : text, MouseFilter = Control.MouseFilterEnum.Pass, VerticalAlignment = VerticalAlignment.Center };
         l.AddThemeFontSizeOverride("font_size", size); if (color is { } c) l.AddThemeColorOverride("font_color", c); if (font != null) l.AddThemeFontOverride("font", font);
         if (wrap) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.Grow().Min(60); }
         return l;
     }
+    /// <summary>The last two words of a text go to the next line together, so that no line holds one short word alone. This never makes a text longer by a line.</summary>
+    public static string Tied(string text) => text.LastIndexOf(' ') is > 0 and var i && text.Length - i < 12 ? text[..i] + '\u00a0' + text[(i + 1)..] : text;
     /// <summary>The heading of a group, in the lettering of the Golds, over a band of ticks that runs to the edge.</summary>
     public static Control Heading(string text, string icon = "")
     {
