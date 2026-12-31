@@ -107,6 +107,9 @@ public static class ClaimPlan
     public static bool TooLate(PlayerView v) => !v.Me.Claiming && Span(v).Last > v.Turns;
     /// <summary>Provinces that can be lost before the claim falls. The seat is never one of them.</summary>
     public static int Spare(PlayerView v) => v.Mine.Count() - v.ClaimRegions;
+    /// <summary>How many provinces somebody who claims the seat must lose before the claim falls, as a number and in words.</summary>
+    public static int Excess(PlayerView v, RivalView who) => Math.Max(1, who.Regions - v.ClaimRegions + 1);
+    public static string Many(PlayerView v, RivalView who) => $"{Excess(v, who)} of their provinces";
 
     /// <summary>What a rival will probably do about a claim of this player, in one sentence. The computer Houses follow the skill that the match was set to, and nobody can speak for a person.</summary>
     /// <param name="near">Whether any of their legions could reach the player on that turn.</param>

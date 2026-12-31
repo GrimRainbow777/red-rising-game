@@ -398,6 +398,8 @@ public sealed record Tally(int Provinces, int Worlds, bool Seat, double Standing
     }
     /// <summary>The same for the player's own House on a turn of the match.</summary>
     public static Tally Of(PlayerView v) => new(v.Mine.Count(), v.Me.Worlds.Count, v.IsMine(v.Throne), v.Me.Standing, v.Me.Moods.Average(m => m.Loyalty), v.Me.Reforms.Count);
+    /// <summary>A rival, counted only from what everybody can see. The loyalty of their Colors comes on top.</summary>
+    public static Tally Seen(PlayerView v, RivalView r) => new(r.Regions, r.Worlds.Count, v.Regions[v.Throne].Owner == r.Seat, r.Standing, 0, r.Reforms.Count);
     /// <summary>The score: every part in points, rounded only at the end.</summary>
     public double Total => Math.Round(Provinces * Balance.ScoreProvince + (Seat ? Balance.ScoreThrone : 0) + Worlds * Balance.ScoreWorld + Standing * Balance.ScoreStanding + Loyalty * Balance.ScoreLoyalty + Reforms * Balance.ScoreReform);
     /// <summary>The parts in whole points. What rounding leaves over goes to the Colors, so that the parts always add up to the total.</summary>
