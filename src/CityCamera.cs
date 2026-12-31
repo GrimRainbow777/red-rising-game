@@ -74,7 +74,16 @@ public partial class CityCamera : Camera3D
         Away = Math.Clamp(Away, Nearest, Widest * 1.2f); Down = Math.Clamp(Down, -6, 84); float was = away, soon = dt * 5 * (led ? 1 : gripped ? 0 : MapGeo.Smooth(160, 40, away));
         az = MapGeo.Damp(az, Az, speed, dt); down = MapGeo.Damp(down, Down, speed, dt); away = MathF.Exp(MapGeo.Damp(MathF.Log(away), MathF.Log(Away), speed, dt));
         if (held == null) { Aside(); var old = on; on = new(MapGeo.Damp(on.X, On.X, speed, dt), MapGeo.Damp(on.Y, On.Y, speed, dt)); float way = on.DistanceTo(old), zoom = Math.Abs(away - was); Sink(was, way + zoom, way * Mathf.Lerp(.35f, 2, MapGeo.Smooth(400, 60, away)) + zoom * 1.5f, soon); Clear(dt); }
-        else { if (away != was) Zoom(was, soon); if (gripped) Drag(); Clear(dt); if (Holds) { var old = on; for (int i = 0; i < 3; i++) on = Within(on + Back().By); if (on.DistanceTo(old) is var slip && slip > away * .06f) { on = old.MoveToward(on, away * .06f); firm = false; } } On = on; }
+        else
+        {
+            if (away != was) Zoom(was, soon); var old = on; var before = Back().By; if (gripped) Drag(); Clear(dt);
+            if (Holds)
+            {
+                var here = on; for (int i = 0; i < 3; i++) on = Within(on + Back().By); var (left, sure, _) = Back();
+                if (sure == 0 || left.Length() > away * .001f || on.DistanceTo(here) > away * .06f) { on = left.Length() > before.Length() * .7f ? old : here.MoveToward(on, away * .06f); firm = false; }   // with its back to a wall it stays where it is
+            }
+            On = on;
+        }
         Place(); if (gripped && !Holds) Take(hand); else if (!gripped && Math.Abs(away / Away - 1) < 1e-3f) Let();
     }
     /// <summary>The floor below the view counts only as far as the camera moves, or the picture would go on by itself after every step over a cliff. Near the ground it counts at once.</summary>
@@ -119,7 +128,8 @@ public partial class CityCamera : Camera3D
     {
         var p = Eye(away * close); p.Y += lift; if (Roofed) p.Y = Math.Min(p.Y, Plan.Roof(Flat(p)) - 6); var to = new Vector3(on.X, ground + Rise(away), on.Y);
         // Rock is around the camera in a cave, and on Phobos the camera is around the rock.
-        if (At.Solid is { } rock && rock(p)) { bool over = At.Lift < 0; for (int i = 0; i < 60 && rock(p); i++) if (over) p.Y += 1 + i * .3f; else p = i < 59 ? p.Lerp(to, .05f) : to; } p.Y = Math.Max(p.Y, Floor(Flat(p)) + 1.2f); if (.09f * Math.Abs(to.Y - p.Y) - Flat(to - p).Length() is > 0 and var more) { var a = CityPlan.Compass(az) * more; to += new Vector3(a.X, 0, a.Y); }   // never straight down
+        if (At.Solid is { } rock && rock(p)) { var shut = p; for (int i = 0; i < 60 && rock(p); i++) (shut, p) = (p, At.Lift < 0 ? p + new Vector3(0, 1 + i * .3f, 0) : i < 59 ? p.Lerp(to, .05f) : to); for (int i = 0; i < 9; i++) if ((shut + p) / 2 is var mid && rock(mid)) shut = mid; else p = mid; }
+        p.Y = Math.Max(p.Y, Floor(Flat(p)) + 1.2f); if (.09f * Math.Abs(to.Y - p.Y) - Flat(to - p).Length() is > 0 and var more) { var a = CityPlan.Compass(az) * more; to += new Vector3(a.X, 0, a.Y); }   // never straight down
         if (p.DistanceSquaredTo(to) < 1) { var a = CityPlan.Compass(az); to = p + new Vector3(a.X, -MathF.Sin(MapGeo.Rad(Tilt)), a.Y); } return (p, to);
     }
     void Place()
@@ -163,7 +173,7 @@ public partial class CityCamera : Camera3D
     /// <summary>How far the view has to go over the ground until the held point lies under the hand again, and how well that can be told. Looking along the ground, a pixel is a mile.</summary>
     (Vector2 By, float Firm, float Steep) Back()
     {
-        var (p, to) = Pose(); var ray = Ray(Basis.LookingAt(to - p, Vector3.Up), hand); float drop = p.Y - held!.Value.Y, steep = -ray.Y; if (drop < .2f || steep < .05f) return (default, 0, steep); return (Flat(held.Value) - Flat(p + ray * (drop / steep)), MapGeo.Smooth(.07f, .14f, steep), steep);
+        var (p, to) = Pose(); var ray = Ray(Basis.LookingAt(to - p, Vector3.Up), hand); float drop = p.Y - held!.Value.Y, steep = -ray.Y; if (drop < .2f || steep < .05f) return (default, 0, steep); return (Flat(held.Value) - Flat(p + ray * (drop / steep)), Math.Max(MapGeo.Smooth(.07f, .14f, steep), MapGeo.Smooth(8, 4, drop / steep / steep / away)), steep);
     }
     void Drag()
     {
@@ -183,7 +193,10 @@ public partial class CityCamera : Camera3D
 #if DEBUG
     /// <summary>A camera that goes anywhere, for the pictures of the HC (Footage4Test.cs).</summary>
     public (Vector3 From, Vector3 At, float Wide, float Roll)? Eye4Test { get => own4Test; set { own4Test = value; foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("melting", value == null ? 40f : 0f); } } (Vector3 From, Vector3 At, float Wide, float Roll)? own4Test;
-    public Vector3? Held4Test => held; public bool Holds4Test => Holds; public string More4Test => $"ground {ground:0} rise {Rise(away):0} lift {lift:0} floor {Floor(on):0} floor below the eye {Floor(Flat(Position)):0}{(held is { } h ? $" held {h:0} {(gripped ? "gripped" : "aimed")} {firm}" : "")}"; public float Close4Test => close;
+    public Vector3? Held4Test => held; public bool Holds4Test => Holds; 
+    /// <summary>The view cannot go on: it is at the end of the city, or the eye has a wall behind it.</summary>
+    public bool Edge4Test => on.DistanceTo(At == Plan.Stops[0] ? Plan.Centre : At.On) > At.Reach - 1 || close < .98f || At.Solid?.Invoke(Position + Basis.Z * 8) == true;
+    public string More4Test => $"ground {ground:0} rise {Rise(away):0} lift {lift:0} floor {Floor(on):0} floor below the eye {Floor(Flat(Position)):0}{(held is { } h ? $" held {h:0} {(gripped ? "gripped" : "aimed")} {firm}" : "")}"; public float Close4Test => close;
     public ((Vector2 On, float Az, float Down, float Away) Now, (Vector2 On, float Az, float Down, float Away) Want) State4Test => ((on, az, down, away), (On, Az, Down, Away));
 #endif
 }

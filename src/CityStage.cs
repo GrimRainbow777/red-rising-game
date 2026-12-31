@@ -218,6 +218,7 @@ public partial class CityStage : Control
 
     public void View4Test(float az, float down, float away, float x, float z) { arrive = 1; cover = 0; cam!.Jump(az, down, away, new(x, z)); }
 #if DEBUG
+    public bool Leaving4Test { get => leaving; set => leaving = value; } public bool Rests4Test => stood != null; public void Arrive4Test() { cam!.QueueFree(); bool fast = Fast4Test; Fast4Test = false; Begin(); Fast4Test = fast; }
     /// <summary>Keeps one picture of the city on the screen and draws it no more, so that the words over it can be looked at again and again. It may also come from a file.</summary>
     public void Freeze4Test(Image? picture) { Still4Test = picture != null; screen.Texture = picture == null ? view.GetTexture() : ImageTexture.CreateFromImage(picture); view.RenderTargetUpdateMode = picture == null ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled; }
     public Image View4Test() => view.GetTexture().GetImage();
