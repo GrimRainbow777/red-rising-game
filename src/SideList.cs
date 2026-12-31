@@ -70,6 +70,8 @@ public partial class SidePanel
         return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id))
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
+    /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy next door, or to its own people, when it is the seat of the player that is named. Null when none is in danger.</summary>
+    public (int Id, int Foe)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int)?)(x.Id, x.Care!.Value.Foe)).FirstOrDefault();
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
     (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
     {

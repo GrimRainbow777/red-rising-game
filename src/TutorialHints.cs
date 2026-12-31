@@ -15,6 +15,9 @@ public partial class Hints : Control
     static readonly Note[] notes =
     [
         new("begin", g => g.V.Turn == 1 && g.Orders.Count == 0, "If you do not know where to begin, look at the line below me. A click on it leads you to what matters most."),
+        // What can end the match comes before everything that merely helps.
+        new("claimant", g => g.V.Rivals.Any(r => r.Claiming), "A rival has claimed the seat. Take the province it was claimed from, or enough of their land, or this match ends without you."),
+        new("war", g => g.V.Rivals.Any(r => r.Relation == Relation.War), "You are at war, dominus. Put legions and a fort next to their border, and remember that you can always offer a truce."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Two tabs, two ways: “Attack” is quick, and “Win over” is polite. Where rebels rule, a third one is called “Parley”."),
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "A province without legions is easy to take, dominus. Leave at least one in each."),
@@ -29,7 +32,7 @@ public partial class Hints : Control
         new("fuel", g => g.V.Turn > 1 && g.V.Me.Helium < 10 && g.V.Me.Credits > 40, "We are low on helium-3. Click it at the top: whoever sells it to Luna also sells it to us, at twice the price."),
         new("fleet", g => g.V.Turn > 3 && g.V.Worlds.Count() > 1, "The small ship below marks the world where your fleet lies. An Iron Rain falls only there, so think ahead."),
         new("slow", g => Any(g, Obedience.Slowing), "A Color is slowing down. A favor lasts longer than a threat."),
-        new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. That comes before any war."),
+        new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. Settle that before you think of war."),
         new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Send relief before it needs a crackdown."),
         new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants where you have the most mines."),
         new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35 && p.GuestOf < 0), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
@@ -38,10 +41,8 @@ public partial class Hints : Control
         new("rumor", g => g.V.BaseStands && g.V.Rumor >= 1, "They whisper about a hidden place under Mars where the frightened go. Every cruelty sends it more people, so be careful whom you frighten."),
         new("reforms", g => g.V.Me.Influence > 45 && g.V.Me.Reforms.Count == 0, "You have influence to spare. A reform is a law that works for you until the match ends."),
         new("cause", g => g.V.Rivals.Any(r => r.Alive && r.HasCause && r.Relation == Relation.Peace), "You have a just cause against a rival. War would cost no standing now, but the cause does not last forever."),
-        new("war", g => g.V.Rivals.Any(r => r.Relation == Relation.War), "You are at war, dominus. Put legions and a fort next to their border, and remember that you can always offer a truce."),
         new("ships", g => g.V.Worlds.Count() > 1 && g.V.Rivals.Any(r => r.Alive && r.Relation == Relation.War && r.Orbit == g.V.Me.Orbit), "Their fleet lies over the same world as ours. Pick one of their provinces there, and choose between guns, boarding and words."),
         new("guard", g => Balance.GuardOf(g.V) is { Heir: >= 0 } guard && guard.Master == g.V.Seat, "The Praetorians guard the office, dominus, not you. They have begun to look at somebody with a better name. Raise your standing before they decide."),
-        new("claimant", g => g.V.Rivals.Any(r => r.Claiming), "A rival has claimed the seat. Take the province it was claimed from, or enough of their land, or this match ends without you."),
         new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line at the top, right below the number of the turn, to see what a claim still needs."),
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
@@ -62,7 +63,7 @@ public partial class Hints : Control
     {
         if (!IsInstanceValid(g) || g.V.Over) { card.Visible = false; if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
         if (!Teach.Hints) { QueueFree(); return; }
-        bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; g.Map.Aside = card.Visible ? card.GetGlobalRect() : default; if (!calm) return;
+        bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; g.Map.Aside = card.Visible ? card.GetGlobalRect() : default; if (!calm) { rest = Math.Max(rest, 1.5); return; }
         // Once a new turn has begun or an order was given, an old note can be wrong.
         if (left > 0 && now != null && told != Moment) { told = Moment; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }

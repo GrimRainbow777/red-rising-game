@@ -83,7 +83,7 @@ public partial class MapStage
     }
     /// <summary>
     /// Picks the most important happenings that fit into the time, and puts them in order: world by world, so that the camera never jumps back and forth.
-    /// The world where the view will stay comes last.
+    /// The world where the view will stay comes last. The end of a House is told after the battle that brought it.
     /// </summary>
     List<Act> Choose(IReadOnlyList<Happening> what)
     {
@@ -105,7 +105,7 @@ public partial class MapStage
         foreach (var a in all.OrderByDescending(a => a.Weight)) if (!a.Film) { chosen.Add(a); if (Time(chosen) > most) chosen.Remove(a); }
         if (chosen.Count == 0) return chosen;
         // A province can change hands twice in one turn. If only one of the two fits, the owner before it is still the right one to start from.
-        var last = Peak(chosen)?.World ?? Current; int Order(Act a) => a.World is not { } w ? 0 : w == last ? 3 : w == Current ? 1 : 2;
+        var last = Peak(chosen)?.World ?? Current; int Order(Act a) => a.What.Kind == HappeningKind.Fallen ? 4 : a.World is not { } w ? 0 : w == last ? 3 : w == Current ? 1 : 2;
         return chosen.OrderBy(Order).ThenBy(a => a.World).ThenBy(a => all.IndexOf(a)).ToList();
 
         float Time(List<Act> some)

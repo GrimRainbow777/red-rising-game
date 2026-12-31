@@ -17,6 +17,8 @@ public interface IMatch
     IReadOnlyList<int> HumanSeats { get; }
     /// <summary>Hands in a player's orders. Returns true once everyone has answered and the turn has been resolved.</summary>
     bool Submit(int seat, IReadOnlyList<Order> orders);
+    /// <summary>How things stood when the last person at this computer lost everything in the turn that was just handed in, or null. The match itself has gone on to its end by then.</summary>
+    PlayerView? Fall { get; }
 }
 
 /// <summary>What the menu shows about one save. Without a Config it cannot be opened, and Problem says why.</summary>
@@ -37,6 +39,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
 
     public IReadOnlyList<int> HumanSeats => engine.S.Houses.Where(h => h.Human && (h.Alive || engine.S.Over)).Select(h => h.Seat).ToList();
     public PlayerView View(int seat) => engine.View(seat);
+    public PlayerView? Fall { get; private set; }
     /// <summary>How far the tutorial has come, or null in every other match.</summary>
     public Lesson? Lesson => engine.S.Lesson;
     /// <summary>The tutorial prepares its lessons with this. No other match may be touched.</summary>
@@ -55,6 +58,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
         IReadOnlyList<Order> Plan(House h) { var plan = Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed); return Lesson == null ? plan : Tutorial.Tame(engine.S, h, plan, orders); }
         var all = engine.S.Houses.Select(h => h.Human ? waiting.GetValueOrDefault(h.Seat, []) : Plan(h)).ToList();
         engine.Resolve(all); waiting.Clear(); Tutorial.After(engine.S);
+        Fall = !engine.S.Over && HumanSeats.Count == 0 ? engine.View(seat) : null;
         // Once every human House has fallen the computer Houses play on, so the match still gets an ending.
         while (!engine.S.Over && HumanSeats.Count == 0)
             engine.Resolve(engine.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed)).ToList());
