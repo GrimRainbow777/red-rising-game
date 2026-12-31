@@ -383,6 +383,20 @@ public partial class Dev : Node
                 }
                 RenderingServer.RenderLoopEnabled = true; sheet!.SavePng(a[1]); break;
             }
+            // tales TURNS SEED: plays a match without pictures and prints every happening of the first seat about which the HC has no story
+            case "tales":
+            {
+                var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = 200, Seed = ulong.Parse(a[2]), Seats = [.. Enum.GetValues<HouseId>().Take(5).Select((h, i) => new Seat(h, i == 0))] }); int all = 0; var none = new List<string>(); var wide = new List<string>();
+                for (int t = 0; t < int.Parse(a[1]) && !e.S.Over; t++)
+                {
+                    e.Resolve(All(e)); var v = e.View(0); foreach (var h in v.Happenings)
+                    {
+                        all++; if (!Broadcast.Of(v, h.Turn).Any(s => s.Facts.Contains(h.Text))) none.Add($"{h.Kind} {h.Detail} only {h.Only}: {h.Text}"); var x = HcLive.Find(v, h);
+                        float w = Ui.Title.GetStringSize(x.Headline, fontSize: x.Channel == Channel.Society ? 36 : 32).X + 96; if (w > 700 && x.Channel != Channel.Net) wide.Add($"{w:0} {x.Channel} {x.Headline}");
+                    }
+                }
+                GD.Print($"tales: {all} happenings, {none.Count} without a story"); foreach (var x in none.GroupBy(x => x.Split(':')[0]).OrderByDescending(g => g.Count())) GD.Print($"  {x.Count()} x {x.First()}"); foreach (var x in wide.Distinct().OrderDescending().Take(6)) GD.Print($"  wide {x}"); break;
+            }
             case "tap": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["click", $"{p.X}", $"{p.Y}"]); else GD.Print($"nothing to click at {a[1]}"); break; }   // a real click on the mark of a province
             case "over": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["move", $"{p.X}", $"{p.Y}"]); break; }
             case "why": GD.Print($"why not: {G!.Why(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = int.Parse(a[3]), Amount = int.Parse(a[4]), House = a.Length > 5 ? int.Parse(a[5]) : -1 })}"); break;
