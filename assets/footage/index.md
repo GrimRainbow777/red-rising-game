@@ -79,7 +79,7 @@ One picture for each province. The subject stands in the middle band, so that a 
 - `raid` a tank farm burns, some people run
 - `massacre` a lantern and a scarf on an empty street, a line of Grays far away
 - `gallows` the empty frame on the common, from afar
-- `base` Grays cut through the door of a hidden base
+- `base` Grays cut a ring out of the steel door of a hidden base in an old mine, and a Gold waits beside the rails
 - `refuge` a hidden city in a cave
 - `pirate` the sign of the slingBlade on every screen of a street
 - `plague` a mother and a child before the curtains of a ward, shadows of the Yellows on them

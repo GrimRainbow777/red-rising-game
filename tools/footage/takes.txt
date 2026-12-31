@@ -34,16 +34,16 @@ place_30 | city 30 | eye -110 130 -560 20 80 17 46; light 50 10
 place_31 | city 31 | eye 420 30 720 654 110 1102 48; light 60 8
 place_32 | city 32 | eye 20 40 -420 -350 190 180 50; light -80 14
 place_33 | city 33 | eye -500 160 -1250 0 60 60 42; light -60 18
-place_34 | city 34 | eye -60 60 -520 0 -40 90 42; light -70 12
+place_34 | city 34 | eye -60 60 -520 0 -40 90 42; light -100 24
 place_35 | city 35 | eye -431 160 -1095 100 40 36 38; light -60 16
 place_36 | city 36 | eye -152 100 -720 30 150 -360 46; light -70 14
 place_37 | city 37 | eye 60 60 -330 -20 40 300 50; light -70 14
 place_38 | city 38 | eye 127 60 -789 23 90 61 42; light 70 9
-place_39 | city 39 | eye -93 22 90 0 60 327 50; light -60 12
+place_39 | city 39 | eye -93 22 90 0 60 327 50; light -60 16
 place_40 | city 40 | eye -50 40 -560 10 66 -95 48
 place_41 | city 41 | eye -425 40 -170 -270 110 149 50; light -70 14
 place_42 | city 42 | eye -30 120 -560 -10 40 60 46; light -60 12
-# Events on stages of their own (tools/footage/sets.txt). Those that society.py knows (address black throne kneel oath praetorians senate_1 treaty bribe plague uprising_1 strike_1) are rendered in Blender instead.
+# Events on stages of their own (tools/footage/sets.txt). Those that society.py knows (address black throne kneel oath praetorians senate_1 treaty bribe plague uprising_1 strike_1) are rendered in Blender instead. So is base, which has no stage here.
 address | reel set 4 address | reel at 1
 black | reel set 4 black | reel at 1
 reform | reel set 4 reform | reel at 1
@@ -66,7 +66,6 @@ strike_1 | reel set 4 strike | reel at 1
 strike_2 | reel set 4 line | reel at 1
 raid | reel set 4 raid | reel at 1
 massacre | reel set 4 massacre | reel at 1
-base | reel set 4 base | reel at 1
 refuge | reel set 4 refuge | reel at 1
 pirate | reel set 4 pirate | reel at 1
 plague | reel set 4 plague | reel at 1

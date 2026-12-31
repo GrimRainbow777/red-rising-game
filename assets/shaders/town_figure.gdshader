@@ -41,6 +41,7 @@ vec3 stride(float p, float far) {
 }
 
 uniform float clearing = 0.0;                                // the same as for vehicles, whose crews vanish with them
+uniform float melting = 40.0;
 void vertex() {
 #ifdef ACTOR
 	vec4 custom = vec4(paint.rgb, 16.0 + (1.0 - paint.a) * 0.9);
@@ -113,7 +114,7 @@ void vertex() {
 	if (sits > 0.5) v.y -= hip - 0.55; if (flies > 0.5) { bend_x(v, n, body, 0.95 + 0.25 * s2); v.y += sin(clock * 0.9 + s * 30.0) * 0.4; if (limb < 3 && VERTEX.y < 0.12 * K) v_hot = 1.0; }
 	v.y -= down; if (down > 0.0 && (limb == 5 || limb == 6)) { v.z -= max(0.03 - v.y, 0.0) * 0.8; v.y = max(v.y, 0.012 + 0.02 * part); }
 	v *= larger; if (!shown) v = vec3(0.0, hip, 0.0);
-	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y * (clearing > 1.0 ? step(clearing + 20.0, distance(at, CAMERA_POSITION_WORLD)) : 1.0); } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
+	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y * (clearing > 1.0 ? step(clearing + melting * 0.5, distance(at, CAMERA_POSITION_WORLD)) : 1.0); } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
 	VERTEX = (VIEW_MATRIX * vec4(at + turn * v, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * n);
 
 	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(custom.rgb, vec3(1.75)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);

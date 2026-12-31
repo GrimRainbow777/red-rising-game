@@ -623,7 +623,7 @@ The quiet day of {A} | So it said on their screens. Then somebody leaked the res
 Laughter from Mercury to Titan | {A} had the news rewritten and forgot to tell the eyewitnesses. They are on every datapad, and they have signed their names.
 
 [screens steal] Net pirate helm 88 | The Rising steals the signal
-@onus
+@onus > Net mine_1 helm
 This is not the Society Channel | You have two minutes. This is a mine. These people have never seen the sky, and they dig so that {Me} can turn on the light. Look at them.
 You are looking at a mine | No music this time. A shift is fourteen hours, and the oldest man in the picture is thirty-four. {Me} will tell you that it is a film.
 Do not turn it off | You cannot. For two minutes these screens belong to the people who built them. Ask {Me} what is under your floor.

@@ -179,6 +179,26 @@ public partial class MapStage
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>
     float Loud(int region) => act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived && region != act.What.Region ? .30f : 1;
 
+    readonly Rect2[] aired = new Rect2[3];
+    /// <summary>
+    /// The HC covers a part of the map, and a name that is cut in half looks like a mistake. So the marks step out from behind its plate, and one that has no room beside it goes until the plate is gone.
+    /// What covers them grows and shrinks from below, so that they glide out of its way and back.
+    /// </summary>
+    void Air(float dt)
+    {
+        var (plate, person, note) = Playing ? live.Covers : default; Cover(0, plate); Cover(1, person); Cover(2, note);
+        void Cover(int i, Rect2 to)
+        {
+            var was = aired[i]; bool on = to.Size.Y > 0; if (!on && was.Size.Y <= 0) return; to.Position += Origin; float foot = on ? to.End.Y : was.End.Y, high = MapGeo.Damp(was.Size.Y, on ? to.Size.Y : 0, 9, dt), wide = !on ? was.Size.X : was.Size.Y <= 0 ? to.Size.X : MapGeo.Damp(was.Size.X, to.Size.X, 9, dt); if (high < 1 && !on) high = 0;
+            aired[i] = new((on ? to : was).Position.X, foot - high, wide, high); if (aired[i] != was) dirty = true;
+        }
+    }
+    /// <summary>How much of the words or the badge of a mark lies behind the HC: from a small piece on it falls back, and one that is half hidden is gone.</summary>
+    float Covered(Mark m)
+    {
+        float most = 0; var (badge, words) = Boxes(m); foreach (var a in aired) if (a.Size.Y > 0) most = Math.Max(most, Math.Max(words.Intersection(a).Area / words.Area, badge.Intersection(a).Area / badge.Area)); return MapGeo.Smooth(.08f, .40f, most);
+    }
+
     // ------------------------------------------------------------ effects
 
     enum Fx { Flash, Ring, Sparks, Rays, Pulse, Wave, Shield, Column, Shade }
