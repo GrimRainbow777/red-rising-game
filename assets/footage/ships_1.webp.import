@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5w5b7lgwgwgx"
-path="res://.godot/imported/ships.webp-decb02cc387ed1b90800bfe4ea05da86.ctex"
+path="res://.godot/imported/ships_1.webp-a68bc109e75f9ea302c6f61e77b19566.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/footage/ships.webp"
-dest_files=["res://.godot/imported/ships.webp-decb02cc387ed1b90800bfe4ea05da86.ctex"]
+source_file="res://assets/footage/ships_1.webp"
+dest_files=["res://.godot/imported/ships_1.webp-a68bc109e75f9ea302c6f61e77b19566.ctex"]
 
 [params]
 

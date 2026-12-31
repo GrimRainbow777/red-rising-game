@@ -88,7 +88,7 @@ public partial class HcDress : Control
     /// <summary>What somebody would point at in a picture. Where nothing stands out nobody draws, and nobody draws on the pictures of the dead.</summary>
     static Vector2? Subject(string footage) => footage switch
     {
-        "throne" => new(.50f, .55f), "senate_1" => new(.60f, .40f), "gala" => new(.49f, .24f), "place_33" => new(.455f, .24f), "ships" => new(.60f, .46f), "ash" => new(.57f, .43f), "mutiny" => new(.53f, .49f), "pirate" => new(.50f, .30f), "bribe" => new(.41f, .27f), "boarding" => new(.45f, .48f), "relief" => new(.56f, .58f), "plague" => new(.35f, .60f), "guest" => new(.53f, .47f), "ice" => new(.54f, .42f), "strike_1" => new(.55f, .48f), "strike_2" => new(.47f, .39f),
+        "throne" => new(.50f, .55f), "senate_1" => new(.60f, .40f), "gala" => new(.49f, .24f), "place_33" => new(.455f, .24f), "ships_1" => new(.60f, .46f), "ships_2" => new(.53f, .55f), "ash" => new(.57f, .43f), "mutiny" => new(.53f, .49f), "pirate" => new(.50f, .30f), "bribe" => new(.41f, .27f), "boarding" => new(.45f, .48f), "relief" => new(.56f, .58f), "plague" => new(.35f, .60f), "guest" => new(.53f, .47f), "ice" => new(.54f, .42f), "strike_1" => new(.55f, .48f), "strike_2" => new(.47f, .39f),
         "uprising_1" => new(.62f, .35f), "uprising_2" => new(.50f, .38f), "raid" => new(.72f, .47f), "battle_1" => new(.47f, .47f), "rain_2" => new(.72f, .42f), "docks_1" => new(.84f, .47f), "refuge" => new(.53f, .65f), "mine_1" => new(.565f, .485f), "mine_2" => new(.53f, .65f), "base" => new(.51f, .46f), "duel_1" => new(.565f, .32f), "duel_2" => new(.585f, .29f), "circuit" => new(.545f, .36f), "kneel" => new(.46f, .52f), "ceremony" => new(.49f, .60f), _ => null,
     };
 

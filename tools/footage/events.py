@@ -905,13 +905,21 @@ def fleet_2():
     fighters(10, 12, (-140, 170), (190, 700), (-90, 110), (.35, 1, .04), "6a6e78", "8c1f1f"); fighters(8, 15, (-120, 200), (240, 700), (-80, 100), (-.6, -1, .0), "c4c8d0", "323a4a"); salvo((-60, 262, 0), (130, 560, 40), 14, 20, .28, "ffb070", 3, .06); salvo((100, 540, 30), (-90, 240, 10), 14, 20, .28, "7fb8ff", 5, .06)
     eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
 
-def ships():
+def ships_1():
     """A fleet in formation, all on one course, and nobody fights. No world is near, so that it can be on its way to any of them."""
     kit.light(night=1); star((-.55, -.62, .56), power=5.5); space(.55, 1.3); c = Vector((112, 560, 14)); w = Vector((-.80, -.60, -.03)).normalized(); side = Vector((.60, -.80, 0)); up = Vector((0, 0, 1)); at = lambda a, b, h: c + w * a + side * b + up * h
     for name, a, b, h, long in (("dreadnought", 0, 0, 0, 430), ("torchship", -190, -290, 60, 330), ("torchship", -420, 230, 70, 330), ("destroyer", 190, 90, -62, 130), ("destroyer", 170, -170, 34, 130), ("destroyer", 60, 150, -78, 130), ("destroyer", -520, -460, 130, 150), ("destroyer", -560, -170, 150, 150), ("corvette", 270, -30, 62, 60), ("corvette", 60, -120, 118, 60), ("corvette", -60, -60, 140, 60)): kit.ship(name, at(a, b, h), w, long, "9a9ea8", "2c3444", "d0a040", 1.2)
     for a, b, h in ((330, 20, -10), (250, 130, 20), (90, 60, 110)):
         for k in (-1, 0, 1): q = at(a - abs(k) * 13, b + k * 17, h); kit.ship("ripwing", q, w, 12, "9a9ea8", "2c3444", "d0a040", 1); jet(q - w * 5.4, w, 22, .66)
     area((-260, 120, 220), tuple(c), 260, 160, "9fb4e8", 260000); eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
+
+def ships_2():
+    """The same fleet in line ahead: one great ship behind the other, far into the dark, with the small ones at their sides."""
+    kit.light(night=1); star((-.62, -.55, .56), power=5.5); space(.12, 1.3); w = Vector((-.40, -.91, -.07)).normalized(); side = Vector((.91, -.40, 0)); up = Vector((0, 0, 1)); c = Vector((36, 330, -4)); at = lambda a, b, h: c + w * a + side * b + up * h
+    for name, a, b, h, long in (("dreadnought", 0, 0, 0, 300), ("torchship", -330, 0, 26, 270), ("torchship", -640, 0, 44, 270), ("dreadnought", -1000, 0, 60, 330), ("torchship", -1420, 0, 84, 300), ("torchship", -1800, 0, 104, 300), ("destroyer", -60, -150, 52, 100), ("destroyer", -400, -190, 76, 120), ("destroyer", -800, -230, 110, 130), ("destroyer", -130, 104, -62, 100), ("destroyer", -470, 100, -78, 120), ("destroyer", -900, 120, -70, 130), ("corvette", 20, -76, 74, 40), ("corvette", 60, 60, -50, 36)): kit.ship(name, at(a, b, h), w, long, "9a9ea8", "2c3444", "d0a040", 1.2)
+    for a, b, h in ((-40, 60, 62), (-240, -90, 100)):
+        for k in (-1, 0, 1): q = at(a - abs(k) * 13, b + k * 17, h); kit.ship("ripwing", q, w, 12, "9a9ea8", "2c3444", "d0a040", 1); jet(q - w * 5.4, w, 22, .66)
+    area((-260, 60, 200), tuple(c), 260, 160, "9fb4e8", 260000); eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
 
 def rain_1():
     """Iron Rain, seen by those who have just jumped: thousands of lights that fall towards the dark side of a world."""

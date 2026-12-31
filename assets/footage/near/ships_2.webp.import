@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bk2a6v7twa4qw"
-path="res://.godot/imported/ships.webp-7a7d8aa1e47080da76d0ed6bece5984c.ctex"
+uid="uid://cnw4r1t8dnocj"
+path="res://.godot/imported/ships_2.webp-7ce0747922ab230a9cbfe55e75983e59.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/footage/small/ships.webp"
-dest_files=["res://.godot/imported/ships.webp-7a7d8aa1e47080da76d0ed6bece5984c.ctex"]
+source_file="res://assets/footage/near/ships_2.webp"
+dest_files=["res://.godot/imported/ships_2.webp-7ce0747922ab230a9cbfe55e75983e59.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.86
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -70,7 +70,7 @@ One picture for each province. The subject stands in the middle band, so that a 
 - `battle_1` a Gold leads her soldiers over a barricade into a burning street; `battle_2` ships and smoke over a city at the water
 - `rain_1` the Iron Rain from above, falling towards the dark side of a world; `rain_2` the Rain over a city, and the guns on the roofs that answer
 - `fleet_1` two fleets bow to bow; `fleet_2` one line of light, and at its end a great ship that burns
-- `ships` a fleet in formation, and nobody fights: for arrivals and for everything quiet that is told about ships. No world is near
+- `ships_1` a fleet in formation, all on one course; `ships_2` the same fleet in line ahead, one great ship behind the other. Nobody fights in either: for arrivals and for everything quiet that is told about ships. No world is near
 - `boarding` the first one through a glowing hole in the hull
 - `mutiny` a speaker over the raised arms of an engine deck
 - `duel_1` two razors meet in sparks; `duel_2` one is on a knee and still holds the other off; `circuit` the ring before the first blow. In all three both fighters stand right of the middle and high, because whoever presents them covers the left third and the words lie at the bottom
