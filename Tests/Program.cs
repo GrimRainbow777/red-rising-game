@@ -16,6 +16,8 @@ using static Sim;
 // dotnet run --project Tests -c Release -- uses 1000       what each choice is worth: orders, reforms, people or events
 // dotnet run --project Tests -c Release -- speed           times the computer opponent
 // dotnet run --project Tests -c Release -- hc 40           prints stories of the HC to read (any word after it picks a kind, such as battle or duel)
+// dotnet run --project Tests -c Release -- counsel print 40 prints what the Politico says (card: only without being asked; or a matter, such as Fleet)
+// dotnet run --project Tests -c Release -- counsel often 20 how often the Politico speaks up, on every map and level
 
 if (args.Length > 1 && args[0] == "export-worlds")
 {
@@ -25,6 +27,7 @@ if (args.Length > 1 && args[0] == "export-worlds")
 }
 if (args is ["hc", "watch", ..]) { BroadcastTests.Watch(args[2..]); return 0; } // hc watch Mars 40 4 5 Augustus [leads]: a whole match in front of the HC
 if (args is ["hc", var many, ..] && int.TryParse(many, out int shown)) { BroadcastTests.Print(shown, args.Length > 2 ? args[2] : ""); return 0; }
+if (args is ["counsel", var what, ..]) { CounselTests.Tool(what, args.Skip(2).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0), args[2..]); return 0; }
 if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses" or "claims")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);

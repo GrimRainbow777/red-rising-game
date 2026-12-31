@@ -29,7 +29,9 @@ public sealed record Alert(Matter Matter, Weight Weight, int House, int Region, 
     /// <summary>The orders already planned take care of it.</summary>
     public bool Handled { get; init; }
     /// <summary>The same matter keeps the same key from turn to turn.</summary>
-    public string Key => $"{Matter} {House} {(Matter is Matter.LandWeak ? -1 : Region)} {Person}";
+    public string Key => Matter == Matter.LandWeak ? "LandWeak" : $"{Matter} {House} {Region} {Person}";
+    /// <summary>Which sentence was chosen, so that the memory knows what has been heard.</summary>
+    public int Line { get; init; }
 }
 /// <summary>What the Politico says beside a story of the HC, about what a move of others means for the player.</summary>
 public sealed record Aside(Weight Weight, string Title, string Text);
@@ -46,6 +48,28 @@ public sealed class CounselMemory
     public Dictionary<string, (int Turn, Weight Weight, double Chance)> Said { get; set; } = [];
     /// <summary>The last turn on which the Politico spoke without being asked.</summary>
     public int Spoke { get; set; } = -9;
+    /// <summary>When each sentence was last heard, by its number.</summary>
+    public Dictionary<int, int> Heard { get; set; } = [];
+    /// <summary>Provinces that the player was warned about, with the turn and the chance that was named, and those that were proposed as a target.</summary>
+    public Dictionary<int, (int Turn, double Chance)> Feared { get; set; } = [];
+    public Dictionary<int, int> Advised { get; set; } = [];
+    /// <summary>The last turn that was looked at. What follows was seen then, and what stood there a turn before: how many legions of each rival were next door, how far minor Houses trusted us, and the truces between other Houses.</summary>
+    public int Seen { get; set; } = -9;
+    public Dictionary<int, int> Hosts { get; set; } = [];
+    public Dictionary<int, int> HostsBefore { get; set; } = [];
+    public Dictionary<int, double> Trust { get; set; } = [];
+    public Dictionary<int, double> TrustBefore { get; set; } = [];
+    public List<Pact> Truces { get; set; } = [];
+    public List<Pact> TrucesBefore { get; set; } = [];
+
+    static readonly System.Text.Json.JsonSerializerOptions Options = new() { IncludeFields = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
+    public string Write() => System.Text.Json.JsonSerializer.Serialize(this, Options);
+    /// <summary>The memory from a save. Without one, or with one that cannot be read, a new one: nothing in the match depends on it.</summary>
+    public static CounselMemory Read(string? saved)
+    {
+        try { return string.IsNullOrWhiteSpace(saved) ? new() : System.Text.Json.JsonSerializer.Deserialize<CounselMemory>(saved, Options) is { Said: not null, Heard: not null, Feared: not null, Advised: not null, Hosts: not null, HostsBefore: not null, Trust: not null, TrustBefore: not null, Truces: not null, TrucesBefore: not null } m ? m : new(); }
+        catch (System.Text.Json.JsonException) { return new(); }
+    }
 }
 
 /// <summary>
@@ -57,16 +81,31 @@ public static partial class Counsel
     /// <summary>Who speaks, or null when it is the steward.</summary>
     public static Person? Speaker(PlayerView v) => v.Me.Holder(Office.Politico);
     public static Voice VoiceOf(PlayerView v) => Speaker(v) is not { } p ? Voice.Steward : p.Loyalty < Balance.Breaking ? Voice.Evasive : p.Loyalty < 42 ? Voice.Cool : Voice.Full;
-    /// <summary>Looks at a new turn, before anything is said: what has changed since the last one.</summary>
-    public static void Turn(PlayerView v, CounselMemory memory) { }
+    /// <summary>Looks at a new turn, before anything is said: what has changed since the last one. A second call on the same turn does nothing.</summary>
+    public static void Turn(PlayerView v, CounselMemory memory)
+    {
+        if (memory.Seen == v.Turn) return; bool next = memory.Seen == v.Turn - 1; memory.HostsBefore = next ? memory.Hosts : []; memory.TrustBefore = next ? memory.Trust : []; memory.TrucesBefore = next ? memory.Truces : []; memory.Seen = v.Turn;
+        memory.Hosts = v.Rivals.Where(r => r.Alive).ToDictionary(r => r.Seat, r => Host(v, r)); memory.Trust = v.Regions.Where(r => r.Owner == Region.Minor && r.Favor >= 1).ToDictionary(r => r.Id, r => r.Favor); memory.Truces = [.. v.Pacts.Where(p => p.Relation == Relation.Truce)];
+        foreach (int line in memory.Heard.Where(x => v.Turn - x.Value >= Fresh).Select(x => x.Key).ToList()) memory.Heard.Remove(line);
+    }
     /// <summary>Everything that matters now, the heaviest first, with the planned orders in mind.</summary>
-    public static List<Alert> Alerts(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => [];
-    /// <summary>The one matter worth speaking up for on this turn without being asked, or null. Shown tells the memory that it was said.</summary>
+    public static List<Alert> Alerts(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Alerts();
+    /// <summary>The one matter worth speaking up for on this turn without being asked, or null. Shown tells the memory that it was said, and from then on there is no other on the same turn.</summary>
     /// <param name="urgent">Only what is Critical.</param>
-    public static Alert? Card(PlayerView v, CounselMemory memory, IReadOnlyList<Alert> all, bool urgent = false) => null;
-    public static void Shown(PlayerView v, CounselMemory memory, Alert a) { }
+    public static Alert? Card(PlayerView v, CounselMemory memory, IReadOnlyList<Alert> all, bool urgent = false)
+    {
+        // Whatever ends the match is said again on every second turn, and the rest not before the fourth, unless it has become worse. A chance that nobody has to take can wait longer. Two turns in a row are only for what is Critical.
+        static int Rest(Alert a) => a.Matter switch { Matter.ClaimMade => 2, Matter.SeatWeak when a.Weight == Weight.Critical => 2, Matter.Claim or Matter.LandWeak => 6, _ => 4 }; if (memory.Spoke == v.Turn) return null;
+        return all.FirstOrDefault(a => !a.Handled && (a.Weight == Weight.Critical || a.Weight == Weight.Warning && !urgent && memory.Spoke < v.Turn - 1)
+            && (!memory.Said.TryGetValue(a.Key, out var s) || v.Turn - s.Turn >= Rest(a) || a.Weight > s.Weight || a.Chance >= s.Chance + .2));
+    }
+    public static void Shown(PlayerView v, CounselMemory memory, Alert a)
+    {
+        memory.Said[a.Key] = (v.Turn, a.Weight, a.Chance); memory.Spoke = v.Turn; if (a.Line != 0) memory.Heard[a.Line] = v.Turn;
+        if (a.Matter is Matter.LandWeak or Matter.SeatWeak && !double.IsNaN(a.Chance)) memory.Feared[a.Region] = (v.Turn, a.Chance);
+    }
     /// <summary>What a story of the HC means for the player, or null when it means nothing.</summary>
-    public static Aside? OnAir(PlayerView v, CounselMemory memory, Happening h) => null;
+    public static Aside? OnAir(PlayerView v, CounselMemory memory, Happening h) => new Desk(v, memory, []).OnAir(h);
     /// <summary>The answer to "What would you do?".</summary>
     public static Council Hold(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan) => new(VoiceOf(v), Speaker(v), "", [], [], Alerts(v, memory, plan), []);
     /// <summary>The first thing to do, for the line above the orders. The same as the first proposal of Hold.</summary>
@@ -75,4 +114,7 @@ public static partial class Counsel
     public static (int Option, string Text)? On(PlayerView v, Decision d) => null;
     /// <summary>A word before an order that is about to be given, such as a war, a truce, a bribe, a reform or the claim. Null when there is nothing to add.</summary>
     public static Aside? Before(PlayerView v, CounselMemory memory, Order o, IReadOnlyList<Order> plan) => null;
+
+    /// <summary>The legions of a rival that stand beside our land.</summary>
+    static int Host(PlayerView v, RivalView r) => v.Regions.Where(x => x.Owner == r.Seat && v.Borders(x.Id)).Sum(x => x.Troops ?? 0);
 }

@@ -234,7 +234,7 @@ public static partial class Broadcast
     }
     static readonly string[] leads = [" of ", " in ", " over ", " at ", " from ", " for ", " to "];
     /// <summary>Fills in names and places. A sentence begins with a capital, also when a name such as "the Rising" opens it.</summary>
-    static string Fill(string text, Dictionary<string, string> slots)
+    internal static string Fill(string text, Dictionary<string, string> slots)
     {
         var s = new System.Text.StringBuilder(); bool begins = true;
         void Put(string part) { foreach (char c in part) { s.Append(begins && char.IsLetter(c) ? char.ToUpperInvariant(c) : c); if (char.IsLetterOrDigit(c)) begins = false; else if (c is '.' or '!' or '?') begins = true; } }
