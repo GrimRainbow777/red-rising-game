@@ -68,7 +68,7 @@ public partial class HcScreen : Control
     }
     public override void _UnhandledKeyInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true } k) return; switch (k.Keycode) { case Key.Left: Turn(-1); break; case Key.Right: Turn(1); break; case Key.Up: Step(-1); break; case Key.Down: Step(1); break; case Key.Space: Run(!runs); break; case Key.T: Reports(); break; case Key.Escape when reports != null: Reports(); break; default: return; }
+        if (e is not InputEventKey { Pressed: true } k || k.Echo && k.Keycode is Key.Space or Key.T) return; switch (k.Keycode) { case Key.Left: Turn(-1); break; case Key.Right: Turn(1); break; case Key.Up: Step(-1); break; case Key.Down: Step(1); break; case Key.Space: Run(!runs); break; case Key.T: Reports(); break; case Key.Escape when reports != null: Reports(); break; default: return; }
         GetViewport().SetInputAsHandled();
     }
 

@@ -34,7 +34,7 @@ public static class Settings
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (file.GetValue("window", "full", "").AsString() == "true") { DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); GD.Print("DIAG right after: ", DisplayServer.WindowGetMode()); } Apply(); GD.Print("DIAG after apply: ", DisplayServer.WindowGetMode()); }
     static void Apply()
     {
         if (screen == null) return; bool low = level == Quality.Low;
