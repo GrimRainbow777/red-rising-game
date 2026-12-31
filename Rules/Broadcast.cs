@@ -210,7 +210,7 @@ public static partial class Broadcast
             bool there = region >= 0; var info = Lore.Regions[Math.Max(0, there ? region : t.From)]; var world = Lore.Of(info.World); string on = info.World == World.Belt ? "in the Belt" : "on " + world.Name;
             return new()
             {
-                ["A"] = Long(t.By), ["a"] = Short(t.By), ["B"] = Beast(t.By), ["D"] = Long(t.On), ["d"] = Short(t.On), ["E"] = Beast(t.On), ["Me"] = Long(lens), ["me"] = Short(lens), ["Mine"] = Beast(lens),
+                ["A"] = Long(t.By), ["a"] = Short(t.By), ["B"] = Beast(t.By), ["D"] = Long(t.On), ["d"] = Short(t.On), ["E"] = Beast(t.On), ["Me"] = lens < 0 ? "" : Long(lens), ["me"] = lens < 0 ? "" : Short(lens), ["Mine"] = Beast(lens), /* Whoever belongs to no House hears no line about it. */
                 ["P"] = there ? Lore.InText(region) : "the Society", ["at"] = there ? Lore.Where(region) : "in the Society", ["F"] = t.From >= 0 ? Lore.InText(t.From) : "home", ["W"] = there || t.From >= 0 ? world.InText : "the Society", ["on"] = there || t.From >= 0 ? on : "in the Society",
                 ["Who"] = t.Who, ["who"] = t.Who.Split(' ')[0], ["Whom"] = t.Whom, ["whom"] = t.Whom.Split(' ')[0], ["N"] = t.Tag is "reforms" or "docks many" ? Count((int)t.Sum) : $"{t.Sum:0}", ["Fav"] = Long(darling), ["fav"] = Short(darling),
                 ["Seat"] = v.Prize, ["Title"] = Lore.Title(v.Regions.Count), ["Crown"] = v.Regions.Count > Lore.Citadel ? "the Morning Throne" : "the seat in Agea",

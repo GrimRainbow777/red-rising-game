@@ -279,6 +279,8 @@ Fewer coffins this season | {A} and {D} have agreed to stop. The market for blac
 A pause for {D} | A great House sometimes rests. {D} has no provinces at the moment, and it carries this with more grace than others carry victory.
 @onus
 {Me} is no more | The last lamp in the last hall went out at midnight. Somebody had to turn it off, and it was not a servant.
+{Me} hands in the keys | There were a great many keys. The new owners would like to know which door is which, and nobody who could say it was in the mood.
+The last screen of {Me} | It hung in the small hall and showed this program. We are told that somebody watched it to the end, and then folded the blanket.
 @
 {D} is no more | An old name leaves the list. The portraits will be auctioned, the children will be guests somewhere, and tomorrow there is a new season.
 The last night of {D} | One province was left, and then none. They say that the oldest of them stayed to wind the clocks.

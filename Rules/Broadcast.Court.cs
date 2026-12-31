@@ -308,6 +308,8 @@ Another one wants the chair | {A} says that it is theirs. They always ask who wi
 {A} steps back from the throne | It was never about a chair, says {Me}. It was about a sign, and the sign has been seen. Any questions will be answered in writing.
 @ours
 {A} sits between two chairs | The claim is over. The robe had been cut, the choir had been paid, and {Me} would like the pictures back.
+{Me} gets up again | It was a fine chair, says everybody who saw it from so near. The robe is good cloth, and there are two warm coats in it.
+The clock stops for {Me} | It stood beside the empty chair and ran for a few turns. We have been asked to take it away quietly, by the back stairs.
 @
 {A} loses the seat it never had | The claim has collapsed. The invitations were already printed. Collectors pay well for them.
 No crown for {A} | It looked so simple on the first evening. Now the Whites are striking out a line, and {A} is counting its friends.
@@ -658,6 +660,8 @@ An empty throne on Luna | The voice that said good morning to all of us is silen
 [end claim] Society throne amarant 100 | {A} rules
 @ours
 All hail {A} | The bells have not stopped since noon. {Me} has held {Crown} against everyone who came for it. Please stand up, wherever you are.
+The chair has an owner | {Me} sat down, and nothing happened. No thunder, no trumpet. Then a servant moved the footstool, and everybody in the hall understood.
+Long may {me} rule | So say the screens, the heralds and the coins, which were ready a week ago. The other Houses say it too, with one hand on the door.
 @empire
 A new Sovereign | {A} sits on the Morning Throne. The voice of the daily address will change tomorrow. The words will not.
 @mars
@@ -668,6 +672,7 @@ A new ArchGovernor | {A} has held Agea against everyone. Mars has a master again
 [end conquest] Society throne amarant,harrow 100 | {A} stands alone
 @ours
 Nobody left but {A} | {Me} has outlived them all. The other thrones are for sale, and the only question left is which bells to ring first.
+No more enemies for {Me} | The war room has been swept, and the maps are being rolled up. Somebody has asked what one does with so many flags.
 @
 {A} has no rivals left | One House at the table, and all the other chairs turned over. {Seat} is theirs, because nobody else is there to sit on it.
 The last House standing | It is {A}. This channel has always said so, and by tomorrow morning it will have always said so.
@@ -675,7 +680,11 @@ The last House standing | It is {A}. This channel has always said so, and by tom
 [end standing] Society senate amarant,table 100 | The Senate names {A}
 @ours
 The Senate chooses {A} | Nobody had more friends, or fewer enemies who are still able to vote. {Me} stands first among the Houses, and we all stood up.
+First among the Houses | It is {Me}. The Whites read the name aloud, and half of the Senate tried to be the first to stand. Several robes were torn.
+The name on the paper | {Me}, it says, and nothing else. The paper goes to the museum. The losers go home, and our cameras go with them.
 @
+Applause for {A} | {Me} clapped as well. We have the pictures, and we have slowed them down, so that you can look at the eyes.
+{A} wins the count | {Me} was on the list too, a little further down. The Whites read the whole of it, slowly, because nobody dared to interrupt.
 The Senate has waited enough | It names {A} first among the Houses. There was applause, and some of it began before the name was read.
 {A} is first | The Senate has counted lands, laurels and friends. The Whites have read out one name, and the others are looking at their shoes.
 

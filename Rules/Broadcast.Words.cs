@@ -20,7 +20,7 @@ public static partial class Broadcast
     public static IReadOnlyList<Story> Fillers(PlayerView v, int turn, Channel c)
     {
         if (SignalAt(v, turn) == Signal.Black) return [new(turn, c, "filler", "The pyramid", Dark[(v.Salt + turn + (int)c * 5) % Dark.Length], "You have switched off the screens. The people see a black square with a pyramid, and nothing of what stands here.", -1, "black", "", 0, false)];
-        bool empire = v.Regions.Count > Lore.Citadel; bool Fits(string w) => w switch { "mars" => !empire, "empire" => empire, "known" => v.RisingPublic, "hidden" => !v.RisingPublic, _ => false }; if (v.Turn == 1 && Moment(v, c, "first", v.Rivals.Count + 1) is { } first) return [first];
+        bool empire = v.Regions.Count > Lore.Citadel; bool Fits(string w) => w switch { "mars" => !empire, "empire" => empire, "known" => v.RisingPublic, "hidden" => !v.RisingPublic, _ => false }; if (v.Turn == 1 && turn == 1 && Moment(v, c, "first", v.Rivals.Count + 1) is { } first) return [first];
         // When the Rising speaks up some programs go and others come, and the order of all the rest stays as it was.
         var all = shows.Where(s => s.Channel == c && s.When.All(w => w is "known" or "hidden" || Fits(w))).ToList(); int n = all.Count; new Rng((ulong)(v.Salt * 4 + (int)c)).Shuffle(all); return [Air(v, turn, new[] { 0, n / 2, n / 3, n / 4, n / 5 }.Select(i => all[(turn + i) % n]).First(s => s.When.All(Fits)))];
     }
