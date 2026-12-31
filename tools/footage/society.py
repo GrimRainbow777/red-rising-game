@@ -197,10 +197,10 @@ def throne():
 
 def oath():
     morning(); air(.0011, "ffe9cc", aniso=.5); tone = ["cfc6b4", "2a2a31", "d8ab4e", "6e1c22", "2a2a31", "2c4270"]
-    for r in range(8):
+    for r in range(5):
         for i in range(12): x = (i - 5.5) * 1.42 + (.9 if i > 5 else -.9); k = r * 12 + i; folk.stand("gold_knight" if (i * 5 + r * 3) % 7 else "gold_knight_f", x + .10 * dice.uniform(-1, 1), 17.0 - r * 2.0 + .1 * dice.uniform(-1, 1), 0, 180 + dice.uniform(-3, 3), tone[(i // 3 + (r // 3) * 2) % 6], "kneels" if (k * 7) % 5 else "vows", round((k * .37) % 1 * 7) / 7)
     folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, on_steps(7.2 - k * .9, 20.4 + k * 3.4), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
-    area((-9, -14, 14), (0, 8, .5), 9, 9, "cdd8f6", 5200); eye((2.9, -8.4, 5.3), (-.45, 27, 5.0), 47)
+    area((-9, -14, 14), (0, 8, .5), 9, 9, "cdd8f6", 5200); import portrayed; portrayed.oath(S, area)
 
 def praetorians():
     morning(); air(.0011, "ffe9cc", aniso=.5)
@@ -248,12 +248,8 @@ def senate_1():
     air(.0024, "fff4e4", (-32, 32, -32, 32, 0, 40), .4); world("cfdcf2", .10); eye((2.6, -23.4, 10.5), (-.4, 8, 6.0), 70)
 
 def kneel():
-    morning(); air(.0011, "ffe9cc", aniso=.5); folk.stand("gold_lord", -.66, 16.4, 0, 84, "6d1522", "kneels", .5); folk.stand("gold_officer", .74, 16.6, 0, -86, "e6e0d4", "offers", .3)
-    folk.stand("white_f", -3.1, 18.6, 0, 30, "f1ede2", "bears", .4); [folk.stand(f, x, y, 0, a, p, "stands", o) for f, x, y, a, p, o in (("gold_lady", 3.5, 18.4, -40, "28344a", .2), ("gold_lord", 4.6, 17.8, -48, "17171d", .7), ("gold_officer", -4.4, 17.9, 44, "17171d", .9))]
-    [folk.stand("palace_guard", e * (7.4 - k * .8), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
-    area((-6, 9.5, 4.6), (0, 16.4, 1.1), 3.5, 3.5, "dfe6fa", 620); area((6, 8, 3), (0, 16.4, 1.2), 3, 3, "ffc890", 260)
-    for o in S.collection.objects[-2:]: o.visible_glossy = False
-    eye((.30, 9.0, 1.15), (.04, 17, 1.62), 48)
+    morning(); air(.0011, "ffe9cc", aniso=.5); import portrayed; portrayed.kneel(S, area)
+    [folk.stand("palace_guard", .95 + e * (2.25 + .75 * k), 22.2 + k * 2.85, .34 * (3 + 3 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
 
 def lights(n, y, tall):
     """A city far away at night: towers and their windows."""
@@ -265,33 +261,37 @@ def lights(n, y, tall):
     for v, m in zip(panes, lit): solid("panes", v, [(q, q + 1, q + 2, q + 3) for q in range(0, len(v), 4)], m)
 
 def bribe():
-    stone = marble("stone", "aeb4bd", "9aa1ac", "5c6470", .4, .30, .4); floor = marble("floor", "3a3f49", "2d323b", "7d8590", .3, .10, .5, 1.6); dark = plain("dark", "15181f", .7); wood = plain("wood", "6a3216", .42, 0, 0, .3)
+    stone = marble("stone", "aeb4bd", "9aa1ac", "5c6470", .4, .30, .4); floor = marble("floor", "3a3f49", "2d323b", "7d8590", .3, .10, .5, 1.6); dark = plain("dark", "15181f", .7); wood = plain("wood", "42200f", .36, 0, 0, .5)
     box(0, 10, -.5, 60, 60, 1, floor, 0)
     for i in range(5): column(-9.1 + i * 4.9, 4.2, 9, .62, stone, plain("bronze", "7a5a34", .35, 1))
     for i in range(5): column(-9.1 + i * 4.9, 10.5, 9, .62, stone, gold)
     box(0, 4.2, 9.6, 40, 2.4, 1.4, stone, .05); box(0, 10.5, 9.6, 40, 2.4, 1.4, stone, .05); box(0, 7.3, 10.6, 40, 9, .8, dark, 0)
     for i in range(27): lathe(-9.1 + i * .7, 12.4, [(.10, 0), (.10, .1), (.05, .25), (.12, .5), (.05, .8), (.10, .95), (.10, 1.0)], stone, 14)
     box(0, 12.4, 1.06, 40, .34, .14, stone, .02); lights(60, 90, 52); backdrop("dusk.png", 0, 150, -40, 260, 130, .10)
-    folk.stand("gold_lord", -.74, .08, 0, 78, "1a1a22", "hands", .5); folk.stand("silver_m", .66, -.12, 0, -80, "3b485c", "takes", .3)
-    # The small box, with something in it that shines. It lies between the palms of whoever gives it, and is turned the way he stands.
-    x, y, z = -.292, -.010, 1.252; c, s_ = math.cos(-.21), math.sin(-.21); at = lambda a, b, h: (x + a * c - b * s_, y + a * s_ + b * c, z + h); lid = math.radians(-112); n = 16
-    def part(a, b, h, sx, sy, sz, mat, bevel=.003): o = box(0, 0, 0, sx, sy, sz, mat, bevel); o.location = at(a, b, h); o.rotation_euler = (0, 0, -.21)
+    import portrayed; (x, y, z), a = portrayed.bribe(S, area); before = set(S.collection.objects)
+    # The small box, with something in it that shines. It lies in the hands of whoever gives it, and is turned the way he stands.
+    c, s_ = math.cos(a), math.sin(a); at = lambda a, b, h: (x + a * c - b * s_, y + a * s_ + b * c, z + h); lid = math.radians(-112); n = 32
+    def part(a, b, h, sx, sy, sz, mat, bevel=.003): o = box(0, 0, 0, sx, sy, sz, mat, bevel); o.location = at(a, b, h); o.rotation_euler = (0, 0, math.atan2(s_, c))
     def bow(a0, a1, q0, q1, mat):
         """A piece of the arched lid, from its closed place turned open around the hinge at the back."""
         v = []
         for a in (a0, a1):
             for q in (q0, q1): v += [at(a, .083 + b * math.cos(lid) - h * math.sin(lid), .100 + b * math.sin(lid) + h * math.cos(lid)) for b, h in ((-.083 + q * math.cos(math.pi * i / n), q * math.sin(math.pi * i / n)) for i in range(n + 1))]
-        k = n + 1; solid("bow", v, [f for i in range(n) for f in ((i, i + 1, k + i + 1, k + i), (2 * k + i, 2 * k + i + 1, 3 * k + i + 1, 3 * k + i), (i, i + 1, 2 * k + i + 1, 2 * k + i), (k + i, k + i + 1, 3 * k + i + 1, 3 * k + i))] + [(0, k, 3 * k, 2 * k), (n, k + n, 3 * k + n, 2 * k + n)], mat)
+        k = n + 1; solid("bow", v, [f for i in range(n) for f in ((i, i + 1, k + i + 1, k + i), (2 * k + i, 2 * k + i + 1, 3 * k + i + 1, 3 * k + i), (i, i + 1, 2 * k + i + 1, 2 * k + i), (k + i, k + i + 1, 3 * k + i + 1, 3 * k + i))] + [(0, k, 3 * k, 2 * k), (n, k + n, 3 * k + n, 2 * k + n)], mat, True)
     part(0, 0, .006, .30, .166, .012, wood); bow(-.15, .15, .076, .083, wood)
     for e in (-1, 1):
         part(0, e * .078, .05, .30, .010, .10, wood); part(e * .145, 0, .05, .010, .166, .10, wood); bow(e * .15, e * .141, .001, .083, wood)
         part(e * .105, -.0845, .05, .020, .004, .104, gold, .001); bow(e * .095, e * .115, .074, .0855, gold)
-    part(0, 0, .098, .306, .172, .006, gold, .001); part(0, 0, .06, .28, .15, .07, plain("velvet", "3a0a14", .9), 0); part(0, -.086, .086, .034, .006, .034, gold)
-    coin = plain("coin", "ffb545", .28, 1, .35)
-    for i in range(150):
-        a, b = dice.uniform(-.128, .128), dice.uniform(-.066, .066); o = lathe(0, 0, [(.017, -.002), (.017, .002)], coin, 20); o.location = at(a, b, .100 + .052 * max(0, 1 - (a / .14) ** 2 - (b / .085) ** 2) * dice.uniform(.55, 1)); o.rotation_euler = (dice.uniform(-.6, .6), dice.uniform(-.6, .6), 0)
-    area(at(0, 0, .16), at(0, 0, 2), .24, .12, "ffb24a", 4); area(at(.12, 0, .16), (.62, -.12, 1.72), .10, .10, "ffb24a", 3); area((.35, -1.5, 1.62), at(0, 0, .05), .5, .4, "ffd2a0", 5.5); sun((-.50, -.66, -.42), "a9c4ff", 5, 1); area((6, -5, 4.5), (0, 0, 1.2), 3, 3, "8fb0f0", 150); area((-5, 6.6, 3.4), (-.4, 0, 1.4), 1.4, 2.4, "ffb468", 150)
-    air(.010, "a9bfe8", (-30, 30, -6, 30, 0, 12), .5); world("3a5488", .10); eye((.62, -4.9, 1.34), (-.14, 1, 1.40), 40)
+    part(0, 0, .098, .306, .172, .006, gold, .001); velvet = plain("velvet", "3a0a14", .9); part(0, 0, .06, .28, .15, .07, velvet, 0); bow(-.140, .140, .070, .0755, velvet); part(0, -.086, .086, .034, .006, .034, gold)
+    # Coins with a rim and the pyramid on both sides.
+    coin = plain("coin", "ffd070", .22, 1); m = lathe(0, 0, [(.0150, -.0007), (.0156, -.0014), (.0172, -.0012), (.0176, 0), (.0172, .0012), (.0156, .0014), (.0150, .0007)], coin, 40, smooth=False); v = [(q * math.sin(math.tau * i / 3), q * math.cos(math.tau * i / 3) - .001, h) for h, q in ((-.0014, .009), (.0014, .009)) for i in range(3)]; w = solid("sign", v, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], coin)
+    for i in range(210):
+        a, b = dice.uniform(-.128, .128), dice.uniform(-.066, .066); p = at(a, b, .092 + .060 * max(0, 1 - (a / .15) ** 2 - (b / .095) ** 2) * dice.uniform(.45, 1)); e = (dice.uniform(-.55, .55), dice.uniform(-.55, .55), dice.uniform(0, 6))
+        for q in (m, w): o = bpy.data.objects.new("coin", q.data); S.collection.objects.link(o); o.location = p; o.rotation_euler = e; o.scale = (1.22,) * 3
+    for o in (m, w): bpy.data.objects.remove(o)
+    small = folk.Matrix.Translation((x, y, z)) @ folk.Matrix.Scale(.84, 4) @ folk.Matrix.Translation((-x, -y, -z)); [o.__setattr__("matrix_basis", small @ o.matrix_basis) for o in set(S.collection.objects) - before]
+    area(at(0, -.03, .17), at(0, 0, 2), .20, .08, "ffc26a", 1.6); area(at(.05, -.35, .50), at(0, 0, .1), .25, .25, "fff0d4", 3); area(at(-.25, -1.1, .30), at(0, 0, .04), .3, .3, "ffd2a4", 3.2); sun((-.50, -.66, -.42), "a9c4ff", 5, 1); area((6, -5, 4.5), (0, 0, 1.2), 3, 3, "8fb0f0", 150); area((-5, 6.6, 3.4), (-.4, 0, 1.4), 1.4, 2.4, "ffb468", 150)
+    air(.010, "a9bfe8", (-30, 30, -6, 30, 0, 12), .5); world("3a5488", .10)
 
 def treaty():
     stone = marble("stone", "3b3a40", "2f2e34", "8d8676", .3, .22, .45, 3); floor = marble("floor", "2a2930", "201f25", "8a8170", .3, .10, .5, 2); top = marble("top", "141316", "1c1b20", "a08d5c", .7, .07, .5); lead = plain("lead", "17130f", .5, .7); wood = plain("wood", "3a2013", .4, 0, 0, .5); leather = plain("leather", "2a1512", .5); paper = plain("paper", "f3e9d2", .8); wax = plain("wax", "7a0f14", .35)
@@ -487,4 +487,4 @@ def calc(op, a, b=0): x = n.new("ShaderNodeMath"); x.operation = op; l.new(a, x.
 q = calc("DIVIDE", calc("LOGARITHM", calc("MULTIPLY", cam.outputs["View Distance"], 2), math.e), math.log(120000)); wave = calc("ABSOLUTE", calc("SUBTRACT", calc("MULTIPLY", calc("FRACT", calc("MULTIPLY", q, 16)), 2), 1)); mix = n.new("ShaderNodeCombineColor"); l.new(q, mix.inputs[0]); l.new(wave, mix.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(mix.outputs[0], e.inputs[0]); o = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o.inputs[0])
 for x in S.objects:
     if x.name.startswith(("air", "flame")) or x.type == "LIGHT": x.hide_render = True
-S.view_layers[0].material_override = m; S.world = None; S.view_settings.exposure = 0; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
+S.view_layers[0].material_override = m; S.world = None; S.camera.data.dof.use_dof = False; S.view_settings.exposure = 0; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
