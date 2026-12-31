@@ -188,7 +188,7 @@ public static class Hud
         if (d.Key is "truce" or "guest" && choice == 0) h.Relations[d.FromHouse] = Relation.Truce;
         foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[choice], h))
             if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
-            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
+            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Helium-3") h.Helium += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
     }
     /// <summary>What everybody hears about the hidden city, or nothing.</summary>
     public static string Rumor(PlayerView v) => !v.BaseStands || v.Rumor == 0 ? "" : $" Rumors tell of {v.Rumor switch { 1 => "a village of refugees", Balance.Town => "a whole town of refugees", Balance.Great => "a city of refugees", _ => "a great city of refugees" }} under Mars.{(v.Rumor >= Balance.Great ? " Near the end of the match it will come up into the light, if nobody finds it first." : "")}";

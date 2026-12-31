@@ -366,7 +366,7 @@ public sealed partial class Engine
         p.AddLoyalty(-Balance.BribePower(cunning, guard));
         if (!rng.Chance(Balance.BribeCaught(h.Id, cunning, guard, target.Has("quality"))))
         {
-            Tell(h, NewsKind.Info, p.Loyalty < 30 ? $"{p.Name} took your bribe, and is close to breaking." : $"{p.Name} took your bribe and said nothing.", tale: new("bribe") { On = target.Seat, Who = p.Name });
+            Tell(h, NewsKind.Info, p.Loyalty < (p.Trait == Trait.Devoted ? 5 : 30) ? $"{p.Name} took your bribe, and is close to breaking." : $"{p.Name} took your bribe and said nothing.", tale: new("bribe") { On = target.Seat, Who = p.Name });
             Tell(target, NewsKind.Bad, $"Someone has bribed {p.Name}, who trusts you less now. Nobody can say who paid.", tale: new("bribed") { Who = p.Name }); return;
         }
         double before = h.Standing; Shame(h, Balance.BribeShame); target.Cause[h.Seat] = true;

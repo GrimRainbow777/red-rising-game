@@ -67,10 +67,10 @@ public partial class HudTop : GamePanel
     }
     void Helium(double have, Income next, House then, List<(int, int, int, int)> land)
     {
-        var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
-        helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), next.Helium + bought, () => Hud.Ledger("Helium-3",
-            [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos")],
-            Hud.Points(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
+        var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), change = next.Helium + bought + then.Helium, full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
+        helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), change, () => Hud.Ledger("Helium-3",
+            [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos"), (then.Helium, "from your answers")],
+            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
