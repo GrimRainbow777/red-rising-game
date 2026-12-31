@@ -48,6 +48,18 @@ def shade(p, neutral, objs):
     P = head.fine_map(3).fine(neutral); r = np.concatenate(r); T = cKDTree(r[:: max(1, len(r) // 60000)]); near = head.fine_map(3).fine(np.isfinite(T.query(neutral[:base.BODY], distance_upper_bound=.045)[0]).astype(float)) > 0; q = np.full(len(P), 12.); d = T.query(P[near], k=6, distance_upper_bound=.012)[0]; q[near] = np.where(np.isfinite(d), d, .012).mean(1) * 1000; k = .55 * np.exp(-(q / 3.6) ** 2)
     return k, head.lin(people.TONE.get(p.wear.get("tone"), p.hair)) * .42
 
+def follow(h):
+    """Hair and beard go with the skin under them when the face changes for a mood, or a beard laid on the calm face covers the mouth."""
+    from scipy.spatial import cKDTree
+    a = h.neutral[:base.BODY]; b = h.co[:base.BODY] - a; hot = np.linalg.norm(b, axis=1) > 1e-4
+    if not hot.any(): return lambda q: q
+    tree = cKDTree(a); lo, hi = a[hot].min(0) - .06, a[hot].max(0) + .06                 # only the hair near what moves, a head has millions of points
+    def go(q):
+        on = np.flatnonzero(((q > lo) & (q < hi)).all(1)); out = np.array(q, float)
+        if len(on): d, i = tree.query(q[on], k=4, workers=3); w = 1 / (d + 1e-4); out[on] += (b[i] * w[..., None]).sum(1) / w.sum(1)[:, None] * np.exp(-(d[:, 0] / .03) ** 2)[:, None]
+        return out
+    return go
+
 CACHE = os.environ.get("RR_WARDROBE", "/tmp/v6_heads/wardrobe")     # 45 MB for everybody: the clothes of a try (name~3) are not kept
 class Kept:
     """What head.build() has to know about a dress that comes out of the wardrobe."""
@@ -64,7 +76,7 @@ def take(f):
 
 def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=24, bare=False, zoom=None, keep=False):
     """All pictures of one person: mood -> 8 bit RGBA."""
-    t = time.time(); studio.scene(); studio.lights(tone=float(head.lin(p.skin) @ [.3, .59, .11]), yaw=p.pose[1]); neutral = base.shape(head.face(p)); d, extra, cloth = None, [], []; f = None if bare or "~" in p.name else token(p, neutral); old = f is not None and os.path.exists(f + ".npz")
+    t = time.time(); studio.scene().render.use_persistent_data = False; studio.lights(tone=float(head.lin(p.skin) @ [.3, .59, .11]), yaw=p.pose[1]); neutral = base.shape(head.face(p)); d, extra, cloth = None, [], []; f = None if bare or "~" in p.name else token(p, neutral); old = f is not None and os.path.exists(f + ".npz")
     if old: extra, cloth, d, under = take(f); print(f"  from the wardrobe {time.time() - t:.0f}s", flush=True)
     elif not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
     if p.wear.get("helm"): import helm; extra += helm.build(p.seed)
@@ -75,7 +87,8 @@ def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., sample
     for m in moods:
         before = set(bpy.data.objects); h = head.build(p, m, dress=d, under=under); head.pose(h)
         if f and not old: old = True; keep_(f, extra, cloth, d, getattr(h, "gone", None), under)
-        for o, q in zip(extra, calm): put(o, head.bend(q, h.move))
+        go = follow(h)
+        for o, q in zip(extra, calm): put(o, head.bend(go(q) if o.type == "CURVES" and o not in cloth else q, h.move))
         if cloth: studio.valet(cloth, p.valet)
         studio.ember([o for o in extra if o.type == "CURVES"] + [o for o in h.objs if o.name.startswith("brow")], head.lin(people.TONE.get(p.wear.get("tone"), p.hair)))
         l = studio.catch([o for o in h.objs if o.name.startswith(("tears", "line"))])

@@ -148,6 +148,7 @@ def proportion(p, T):
             q = ratios(T); want = []
             for a, (lo, hi) in zip(q, R): mid, half = (lo + hi) / 2, (hi - lo) / 2; want.append(mid + half * np.tanh((a - mid) / half * .9))
             J = np.stack([(ratios(merge(T, pair(n, .25))) - q) / .25 for n in L], 1); w = np.linalg.lstsq(np.vstack([J, .02 * np.eye(len(L))]), np.r_[np.array(want) - q, np.zeros(len(L))], rcond=None)[0]; T = calm(merge(T, *[pair(n, float(np.clip(x, -.8, .8))) for n, x in zip(L, w)]), False, big, p.bred)      # not at any price: a lever stops where the feature it moves would break
+        for k, v in ("chin-bones-decr", .6), ("chin-cleft-incr", .15 if p.house != "bellona" else .45): T[k] = min(T.get(k, 0), v)      # deeper, and the chin casts a ragged shadow on itself
         _kept[key] = T
     return dict(_kept[key])
 
