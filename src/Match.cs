@@ -83,7 +83,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
         using (var f = FileAccess.Open(temp, FileAccess.ModeFlags.Write))
         {
             if (f == null) return "The save could not be written: " + FileAccess.GetOpenError();
-            f.StoreString($"{Save.Write(engine.S)[..^1]},\"{Memories}\":{JsonSerializer.Serialize(minds, Words)}}}");
+            f.StoreString($"{Save.Write(engine.S)[..^1]},\"{Memories}\":{{{string.Join(",", minds.Select(m => $"\"{m.Key}\":{m.Value.Write()}"))}}}}}");
         }
         var err = DirAccess.RenameAbsolute(temp, path);
         if (err != Error.Ok) return "The save could not be written: " + err;
@@ -105,7 +105,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     /// <summary>What every Politico at this computer remembers stands behind the match in the same file. A save from before there was any, or one with a damaged memory, begins with an empty one: the match itself is whole.</summary>
     static Dictionary<int, CounselMemory> Minds(string json)
     {
-        try { using var all = JsonDocument.Parse(json); return all.RootElement.TryGetProperty(Memories, out var x) && x.Deserialize<Dictionary<int, CounselMemory>>(new JsonSerializerOptions(Words) { RespectNullableAnnotations = true }) is { } m && m.Values.All(c => c != null) ? m : []; } catch (JsonException) { return []; }
+        try { using var all = JsonDocument.Parse(json); return all.RootElement.TryGetProperty(Memories, out var x) && x.ValueKind == JsonValueKind.Object ? x.EnumerateObject().Where(p => int.TryParse(p.Name, out _)).ToDictionary(p => int.Parse(p.Name), p => CounselMemory.Read(p.Value.GetRawText())) : []; } catch (JsonException) { return []; }
     }
     const string Memories = "Counsel";
     public static void Delete(string name) => DirAccess.RemoveAbsolute(PathOf(name));

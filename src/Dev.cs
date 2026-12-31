@@ -19,6 +19,7 @@ namespace RedRising;
 /// fleets [duel] (a match on the Solar System in which the fleets of two Houses at war lie over Mars, a third one over Luna, with captured ships and a lancer in waiting; with "duel" somebody has just been called out, and "oath" lets somebody kneel)
 /// truth N (plays N turns and prints where the top bar promised another number than came) | quiet N [edge [SEED]] (the same for goods, Colors, people and the Rising, on turns without surprises; with "edge" every Color starts each turn near 0 or 100, and the orders are random ones that move them) | repeat N COMMAND.. | tour (opens every window once)
 /// counsel (prints what the Politico says now: the card, the line above the orders, the council and every open matter) | counsel made [mute] [long] (made-up counsel speaks from now on, see DevCounsel.cs) | counsel off | counsel open | counsel card | counsel memory [WORD] (prints what they remember, or first puts something into it) | counsel check (saves and loads that memory, and opens saves without one or with a broken one) | alert KIND [Note|Warning|Critical] (adds a made-up matter, such as WarOnUs or LandWeak, and lets the Politico speak up) | alert clear | politico Always|Urgent|Asked (when they speak up) | notes on|off (Festus)
+/// advice short|long|critical|off [ANSWER] (made-up counsel of the Politico in the windows and dialogs, on its longest lines too; in a decision it names that answer, counted from 0, or none with -1) | faith N N N (loyalty of Imperator, Politico and Heir, -1 for an empty chair)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
@@ -109,6 +110,7 @@ public partial class Dev : Node
             if (c is Label { MaxLinesVisible: > 0 } m && m.GetLineCount() > m.MaxLinesVisible) Say($"lines cut: \"{say}\"");
             if (c is Label or RichTextLabel) words.Add((c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at, say, c));
         }
+        foreach (var s in Main.FindChildren("*", "ScrollContainer", true, false).OfType<ScrollContainer>().Where(s => s.IsVisibleInTree() && !(G is { } g && (g.Busy || g.Window != null) && g.Get<SidePanel>().IsAncestorOf(s)))) if (s.GetVScrollBar() is var bar && bar.MaxValue > bar.Page + .5) GD.Print($"fits {name}: scrolls {bar.MaxValue - bar.Page:0} of {bar.MaxValue:0}");
         for (int i = 0; i < words.Count; i++) for (int j = i + 1; j < words.Count; j++) if (words[i].At.Grow(-2).Intersects(words[j].At.Grow(-2)) && !words[i].C.IsAncestorOf(words[j].C)) Say($"over each other: \"{words[i].Say}\" {words[i].At} and \"{words[j].Say}\" {words[j].At}");
         GD.Print($"fits {name}: {words.Count} texts, {bad} problems, screen {screen.Size}, window {GetWindow().Size}");
         static Rect2 Ink(Label l) { var font = l.GetThemeFont("font"); int size = l.GetThemeFontSize("font_size"); if (l.AutowrapMode != TextServer.AutowrapMode.Off) return new(default, l.Size); float w = Math.Min(l.Size.X, font.GetStringSize(l.Text, fontSize: size).X), h = Math.Min(l.Size.Y, size * .8f); return new(l.HorizontalAlignment switch { HorizontalAlignment.Center => (l.Size.X - w) / 2, HorizontalAlignment.Right => l.Size.X - w, _ => 0 }, (l.Size.Y - h) / 2, w, h); }
@@ -308,7 +310,7 @@ public partial class Dev : Node
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "aside": G!.Aside = int.Parse(a[1]); break;   // the room that the card of the tutorial takes from a window
-            // faith N N N: the loyalty of the three offices from now on, and with -1 the chair is empty
+            case "advice": Advice.Made4Test = a[1] == "off" ? "" : a[1]; Advice.Option4Test = a.Length > 2 ? int.Parse(a[2]) : 0; G!.Refresh(); break;
             case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             // What the small HC costs: cast cost (its own code), cast off|on (with "jank" before and after)

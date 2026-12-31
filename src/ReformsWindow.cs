@@ -27,9 +27,11 @@ public sealed class ReformsWindow : GameWindow
 
     /// <summary>Beside the card of the tutorial there is less room.</summary>
     bool narrow;
+    /// <summary>The reform that the Politico would proclaim next, and why.</summary>
+    (string Key, CounselLine Line)? advice;
     public override void Build(Container body)
     {
-        narrow = Game.Aside > 0;
+        narrow = Game.Aside > 0; advice = Game.Law() is { } law ? (law.Key, new(Game, law.Said)) : null;
         var col = body.Add(Kit.Col(12)); Ruler(col);
         var grid = col.Add(new GridContainer { Columns = 3 }).Grow(true, true); grid.AddThemeConstantOverride("h_separation", narrow ? 10 : 16); grid.AddThemeConstantOverride("v_separation", 10);
         foreach (var p in Paths)
@@ -51,7 +53,8 @@ public sealed class ReformsWindow : GameWindow
     void Ruler(Container c)
     {
         var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), narrow ? 18 : 20, air: 2));
-        words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms {(V.Me.Reforms.Count == 1 ? "is" : "are")} in force." + (narrow ? " Each one is permanent, and you can proclaim one each turn." : ""), 15, Ui.Dim, wrap: true));
+        // How many are in force can be seen from the signs above the tablets, so the Politico may have that line.
+        if (advice is { } view) words.Add(view.Line); else words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms {(V.Me.Reforms.Count == 1 ? "is" : "are")} in force." + (narrow ? " Each one is permanent, and you can proclaim one each turn." : ""), 15, Ui.Dim, wrap: true));
         var colors = row.Add(Kit.Row(narrow ? 8 : 14)).Mid(); estates.Clear();
         foreach (var k in Enum.GetValues<Caste>())
         {
@@ -77,7 +80,7 @@ public sealed class ReformsWindow : GameWindow
     {
         bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law, IconOf(r) is var sign && sign != "reform" ? sign : Paths[n / 3].Icon);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
-        var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
+        var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)); if (advice?.Key == r.Key) head.Add(CounselLine.Mark()).Tip($"{CounselLine.Called(V)} would proclaim this."); head.Add(Kit.Spring()); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
         var text = c.Add(Prose(Lore.Paced(r.Text, V.Pace), 14, new("d4d5d8"), 1)); text.Resized += () => ((ShaderMaterial)p.Material).SetShaderParameter("words", 12 + 28 + text.Size.Y); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }

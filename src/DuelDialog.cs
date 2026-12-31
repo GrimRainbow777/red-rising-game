@@ -21,7 +21,7 @@ public static class DuelDialog
             var line = c.Add(Kit.Row(20)); var number = line.Add(Kit.Col(-8)).Mid().Min(108); chance = number.Add(Kit.Label("", 52, null, Ui.CondBold)).Right(); number.Add(Kit.Label("to win", 16, Ui.Dim, Ui.Cond)).Right(); stakes = line.Add(Kit.Label("", 15, new("dcdcda"), wrap: true)).Grow(); stakes.Min(60, 100);
         }));
         var body = col.Add(Kit.Pad(34, 18, 34, 18)).Add(Kit.Col(16)); var picker = body.Add(Kit.Col(0));
-        var foot = body.Add(Kit.Row(14)); foot.Add(Kit.Button("Back", back, tip: "Back\nEsc")).Min(90, 44); foot.Add(Kit.Spring()); var cost = foot.Add(Kit.Row(0)); var go = foot.Add(Kit.Button("", Send, look: Look.Primary, icon: "duel")).Min(220, 44); go.AddThemeFontSizeOverride("font_size", 17);
+        var foot = body.Add(Kit.Row(14)); foot.Add(Kit.Button("Back", back, tip: "Back\nEsc")).Min(90, 44).Mid(); var word = foot.Add(Kit.Row()).Grow(); var cost = foot.Add(Kit.Row(0)).Mid(); var go = foot.Add(Kit.Button("", Send, look: Look.Primary, icon: "duel")).Min(220, 44).Mid(); go.AddThemeFontSizeOverride("font_size", 17);
         var free = g.Orders.Where(o => o != planned).ToList(); Build();
         body.Add(new Keys(k => { if (k == Key.Escape) back(); else return false; return true; }));
 
@@ -34,7 +34,7 @@ public static class DuelDialog
         {
             double p = Balance.DuelChance(v.Me.Id, mine, r.Id, theirs, plan.Stances); chance.Text = Percent(p); chance.AddThemeColorOverride("font_color", Tone(p)); var s = Balance.Stakes(plan.Choice); bool spare = plan.Choice == Balance.ToTheDeath && plan.Mercy;
             stakes.Text = $"That is if {FirstName(theirs)} fights as usual. If you win, you gain {s.Fame + (spare ? Balance.MercyFame : 0):0} standing and {s.Influence:0} influence, and your Golds {(spare ? $"lose {Balance.MercyGold:0}" : $"gain {s.Gold:0}")} loyalty. If you lose, it costs you {Balance.Shame(v.Me.Id, s.Shame):0} standing" + (plan.Choice == Balance.ToTheDeath ? $", and probably {FirstName(mine)}." : ".");
-            string? no = Checker.Problem(v, free, plan); go.Text = planned == null ? "Throw the glove" : "Change the plan"; go.Disabled = no != null; go.TooltipText = "They answer next turn. Until then they do not know how your champion will fight." + (no == null ? "" : "\n!" + no); cost.Clear(); cost.Add(OrderRow.Bill(Balance.PriceOf(v.Me, plan), g)).Mid();
+            string? no = Checker.Problem(v, free, plan); go.Text = planned == null ? "Throw the glove" : "Change the plan"; go.Disabled = no != null; go.TooltipText = "They answer next turn. Until then they do not know how your champion will fight." + (no == null ? "" : "\n!" + no); cost.Clear(); cost.Add(OrderRow.Bill(Balance.PriceOf(v.Me, plan), g)).Mid(); word.Clear(); if (g.Before(plan) is { } said) word.Add(new CounselLine(g, said));
         }
         void Send() { if (planned != null) g.Orders.Remove(planned); g.Give(plan); back(); }
     }
