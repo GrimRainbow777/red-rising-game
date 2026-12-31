@@ -170,7 +170,7 @@ public partial class HcScreen : Control
         public override void _Draw()
         {
             string say = runs ? "Space stops here" : "Stopped. Space goes on"; int size = Hud.Fine(13); float w = Ui.Body.GetStringSize(say, fontSize: size).X, end = Size.X - w - 26, y = Size.Y / 2; DrawString(Ui.Body, new(Size.X - w, y + 4.5f), say, fontSize: size, modulate: Ui.Mute); float x = Size.X - w - 14;
-            if (runs) { DrawRect(new(x, y - 4, 2.5f, 8), Ui.Dim); DrawRect(new(x + 5, y - 4, 2.5f, 8), Ui.Dim); } else DrawColoredPolygon([new(x, y - 4.5f), new(x + 8, y), new(x, y + 4.5f)], Ui.Dim); DrawRect(new(0, y - .5f, end, 1), Ui.Faint); DrawRect(new(0, y - 1, end * part, 2), Ui.Silver);
+            if (runs) { DrawRect(new(x, y - 4, 2.5f, 8), Ui.Dim); DrawRect(new(x + 5, y - 4, 2.5f, 8), Ui.Dim); } else DrawColoredPolygon([new(x, y - 4.5f), new(x + 8, y), new(x, y + 4.5f)], Ui.Dim); DrawRect(new(0, y - .5f, end, Ui.Hair), Ui.Faint); DrawRect(new(0, y - 1, end * part, 2), Ui.Silver);
         }
     }
 }
@@ -221,7 +221,7 @@ public partial class HcRow : RichButton
         public override void _Draw()
         {
             if (s == null) return; var all = new Rect2(default, Size); DrawRect(all, new("050507")); if (t != null) DrawTextureRect(t, all, false, new(1.08f, 1.08f, 1.08f)); else HcSign.Paint(this, Channel.Society, Size / 2, 15, new(1, 1, 1, .6f)); for (float y = 1; y < Size.Y; y += 3) DrawRect(new(0, y, Size.X, 1), new(0, 0, 0, .16f));
-            DrawRect(new(0, Size.Y - 19, 45, 19), new(0, 0, 0, .72f)); HcSign.Paint(this, s.Channel, new(22.5f, Size.Y - 9.5f), 7.4f, Ui.Text); DrawRect(new(.5f, .5f, Size.X - 1, Size.Y - 1), new(1, 1, 1, .28f), false, 1);
+            DrawRect(new(0, Size.Y - 19, 45, 19), new(0, 0, 0, .72f)); HcSign.Paint(this, s.Channel, new(22.5f, Size.Y - 9.5f), 7.4f, Ui.Text); DrawRect(new(.5f, .5f, Size.X - 1, Size.Y - 1), new(1, 1, 1, .28f), false, Ui.Hair);
         }
     }
 }
@@ -232,7 +232,7 @@ public partial class HcDay : RichButton
     readonly int turn; readonly float load; readonly bool on;
     public HcDay() { }
     public HcDay(int turn, float load, bool on, string tip, Action pick) { (this.turn, this.load, this.on) = (turn, load, on); TooltipText = tip; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(18, 46); foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hcday {s} {on}", () => Ui.Box(on ? Ui.Silver : s is "hover" or "pressed" ? new Color(1, 1, 1, .12f) : Colors.Transparent))); }
-    public override void _Draw() { float h = 3 + 20 * MathF.Sqrt(load), y = 26, x = Size.X / 2; var ink = on ? Ui.Onyx : Ui.Text; if (load > 0) DrawRect(new(x - 4, y - h, 8, h), on ? ink : new(ink, .62f)); DrawRect(new(on ? 3 : 0, y, Size.X - (on ? 6 : 0), 1), new(ink, .35f)); DrawString(on ? Ui.CondBold : Ui.CondSemi, new(0, 41), $"{turn}", HorizontalAlignment.Center, Size.X, Hud.Fine(13), on ? ink : Ui.Dim); }
+    public override void _Draw() { float h = 3 + 20 * MathF.Sqrt(load), y = 26, x = Size.X / 2; var ink = on ? Ui.Onyx : Ui.Text; if (load > 0) DrawRect(new(x - 4, y - h, 8, h), on ? ink : new(ink, .62f)); DrawRect(new(on ? 3 : 0, y, Size.X - (on ? 6 : 0), Ui.Hair), new(ink, .35f)); DrawString(on ? Ui.CondBold : Ui.CondSemi, new(0, 41), $"{turn}", HorizontalAlignment.Center, Size.X, Hud.Fine(13), on ? ink : Ui.Dim); }
 }
 
 /// <summary>An order about the screens on one plate: what it is called and costs, and below it what it does, or why it cannot be given now.</summary>

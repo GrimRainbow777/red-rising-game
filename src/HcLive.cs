@@ -157,7 +157,7 @@ public partial class HcLive : Control
         bool own = form == Form.Own, gone = own && signal != Signal.Black; float dark = form == Form.Own ? 1 - power : power;   // the picture tube falls together to a line and is gone
         if (!gone)
         {
-            var line = taken ? Hc.Live with { A = .85f } : signal == Signal.Bought && !own ? Ui.Accent with { A = .8f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, 1); var o = p.Grow(5); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { const float l = 22, t = 2; var c = o.Position + o.Size * new Vector2(x, y); on.DrawRect(new(x == 0 ? c.X : c.X - l, y == 0 ? c.Y : c.Y - t, l, t), Colors.White); on.DrawRect(new(x == 0 ? c.X : c.X - t, y == 0 ? c.Y : c.Y - l, t, l), Colors.White); }   // the corners of the holoCan stand on its black rim
+            var line = taken ? Hc.Live with { A = .85f } : signal == Signal.Bought && !own ? Ui.Accent with { A = .8f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, Ui.Hair); var o = p.Grow(5); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { const float l = 22, t = 2; var c = o.Position + o.Size * new Vector2(x, y); on.DrawRect(new(x == 0 ? c.X : c.X - l, y == 0 ? c.Y : c.Y - t, l, t), Colors.White); on.DrawRect(new(x == 0 ? c.X : c.X - t, y == 0 ? c.Y : c.Y - l, t, l), Colors.White); }   // the corners of the holoCan stand on its black rim
             // A little shade under the words at the top.
             ((ShaderMaterial)glass.Material).SetShaderParameter("words", bar / Size.Y); if (!own) { if (bar == 0) Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
@@ -175,7 +175,7 @@ public partial class HcLive : Control
         on.DrawRect(new(x, y, w, 26), Hc.Live); on.DrawString(Ui.Semi, new(x + 10, y + 18.5f), live, fontSize: 15, modulate: Colors.White); if (bar > 0) return;
         // The place, and whoever has a part in it, the one who acts first. All of it on one dark strip, so that it can be read on any sky.
         string at = place == "" ? Hc.Name(channel) : place; var (sides, icon) = now is { } n ? Sides(n.What) : ([], ""); const float badge = 34, sign = 20; float px = Wide(Ui.Medium, at, 16) + 24, all = px + sides.Sum(i => badge + 8 + Wide(Ui.CondSemi, Called(i), 17)) + 16 + (sides.Length > 1 ? 24 + sign : 0) + (sides.Length > 0 ? 8 : -16); x += w; on.DrawRect(new(x, y, all, 26), new(0, 0, 0, .56f)); on.DrawString(Ui.Medium, new(x + 12, y + 18.7f), at, fontSize: 16, modulate: Ui.Text); if (sides.Length == 0) return;
-        x += px; on.DrawRect(new(x, y + 5, 1, 16), new(1, 1, 1, .3f)); x += 12; for (int i = 0; i < sides.Length; i++) { if (i > 0) { x += 12; on.DrawTextureRect(Ui.Icon(icon), new(x, y + 3, sign, sign), false, Ui.Text); x += sign + 12; } Side(on, sides[i], new(x + badge / 2, y + 13), badge); x += badge + 8; on.DrawString(Ui.CondSemi, new(x, y + 19), Called(sides[i]), fontSize: 17, modulate: Ui.Text); x += Wide(Ui.CondSemi, Called(sides[i]), 17); }
+        x += px; on.DrawRect(new(x, y + 5, Ui.Hair, 16), new(1, 1, 1, .3f)); x += 12; for (int i = 0; i < sides.Length; i++) { if (i > 0) { x += 12; on.DrawTextureRect(Ui.Icon(icon), new(x, y + 3, sign, sign), false, Ui.Text); x += sign + 12; } Side(on, sides[i], new(x + badge / 2, y + 13), badge); x += badge + 8; on.DrawString(Ui.CondSemi, new(x, y + 19), Called(sides[i]), fontSize: 17, modulate: Ui.Text); x += Wide(Ui.CondSemi, Called(sides[i]), 17); }
     }
     static float Wide(Font f, string s, int size) => MathF.Ceiling(f.GetStringSize(s, fontSize: size).X);
     /// <summary>What a side is called up there: short, without "House".</summary>
@@ -203,7 +203,7 @@ public partial class HcLive : Control
     /// <summary>What is still to come: one short bar for every story, at the end of the line below.</summary>
     void Steps(Control on, Rect2 p)
     {
-        const float room = Room; float x = p.End.X - room, y = p.End.Y - Foot; on.DrawRect(new(x, y, room, Foot), new("0a0b0d")); on.DrawRect(new(x, y, room, 1), Ui.Faint); string skip = film ? "Click to go on" : "Click to skip"; float s = Ui.Cond.GetStringSize(skip, fontSize: 15).X; on.DrawString(Ui.Cond, new(p.End.X - 16 - s, y + 24), skip, fontSize: 15, modulate: Ui.Dim);
+        const float room = Room; float x = p.End.X - room, y = p.End.Y - Foot; on.DrawRect(new(x, y, room, Foot), new("0a0b0d")); on.DrawRect(new(x, y, room, Ui.Hair), Ui.Faint); string skip = film ? "Click to go on" : "Click to skip"; float s = Ui.Cond.GetStringSize(skip, fontSize: 15).X; on.DrawString(Ui.Cond, new(p.End.X - 16 - s, y + 24), skip, fontSize: 15, modulate: Ui.Dim);
         float from = x + 16, wide = room - 48 - s, gap = steps > 10 ? 2 : 4, one = (wide - gap * (steps - 1)) / Math.Max(1, steps); for (int i = 0; i < steps; i++) { var r = new Rect2(from + i * (one + gap), y + Foot / 2 - 1.5f, one, 3); on.DrawRect(r, new(1, 1, 1, .24f)); float full = i < step ? 1 : i == step ? Math.Clamp(share, 0, 1) : 0; if (full > 0) on.DrawRect(new(r.Position, new(one * full, 3)), taken ? Hc.Live : Ui.Text); }
     }
     /// <summary>The sign of the channel in the corner, and at the beginning the one of the HC in the middle.</summary>
@@ -215,7 +215,7 @@ public partial class HcLive : Control
         if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black && bar == 0) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
         float t = ident, a = MapGeo.Smooth(.08f, .28f, t); var mid = new Vector2(Size.X / 2, Size.Y * .40f); HcSign.Paint(on, Channel.Society, mid, 78, Colors.White with { A = a }, Math.Clamp((t - .06f) / .62f, 0, 1)); if (signal == Signal.Stolen && t > Opening - .35f) return;
         void Mid(Font f, string s, int size, float y, Color c) => on.DrawString(f, new(Size.X / 2 - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: c); float b = MapGeo.Smooth(.26f, .50f, t), wide = 330 * MapGeo.Smooth(.24f, .7f, t); Mid(Ui.Title, "The HC", 58, mid.Y + 170, Colors.White with { A = b });
-        for (float x = -wide; x <= wide; x += 5) on.DrawRect(new(MathF.Round(Size.X / 2 + x), mid.Y + 190, 1, 7), new(1, 1, 1, .5f * b)); Mid(Ui.Medium, signal == Signal.Black ? "The screens in your lands are black" : $"Turn {Broadcast.Last(v!)}", 21, mid.Y + 230, Ui.Text with { A = b * .85f });
+        for (float x = -wide; x <= wide; x += 5) on.DrawRect(new(MathF.Round(Size.X / 2 + x), mid.Y + 190, Ui.Hair, 7), new(1, 1, 1, .5f * b)); Mid(Ui.Medium, signal == Signal.Black ? "The screens in your lands are black" : $"Turn {Broadcast.Last(v!)}", 21, mid.Y + 230, Ui.Text with { A = b * .85f });
     }
 }
 

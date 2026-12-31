@@ -64,7 +64,7 @@ public partial class TitlePage : MenuPage
     void Mark(int door) { if (door == at) return; at = door; slide?.Kill(); slide = CreateTween(); slide.TweenMethod(Callable.From<float>(x => { mark = x; rail.QueueRedraw(); }), mark < 0 ? 0 : mark, (float)door, .22f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic); }
     void Rail()
     {
-        float y = rail.Size.Y - 8, w = rail.Size.X / Math.Max(1, doors.Count), x = (Math.Max(0, mark) + .5f) * w; rail.DrawLine(new(0, y), new(rail.Size.X, y), Ui.Line, 1); for (float t = 0; t <= rail.Size.X; t += 4) rail.DrawLine(new(t + .5f, y + 3), new(t + .5f, y + 7), Ui.Faint, 1);
+        float y = rail.Size.Y - 8, w = rail.Size.X / Math.Max(1, doors.Count), x = (Math.Max(0, mark) + .5f) * w; rail.DrawLine(new(0, y), new(rail.Size.X, y), Ui.Line, Ui.Hair); for (float t = 0; t <= rail.Size.X; t += 4) rail.DrawLine(new(t + .5f, y + 3), new(t + .5f, y + 7), Ui.Faint, Ui.Hair);
         rail.DrawLine(new(x - w * .5f + 14, y), new(x + w * .5f - 14, y), Ui.Text, 2); rail.DrawColoredPolygon([new(x, y - 13), new(x + 8, y), new(x - 8, y)], Ui.Text);
     }
     /// <summary>The menu comes up while the drawing is still going on. It can be used from the first moment.</summary>

@@ -157,8 +157,8 @@ public partial class HudColors : GamePanel
         {
             const float top = 3; float high = Size.Y - 6; float X0(double p) => MathF.Round(Size.X * (float)Math.Clamp(p, 0, 100) / 100); void Bar(double from, double to, Color c) { float a = X0(from), b = X0(to); if (b > a) DrawRect(new Rect2(a, top, b - a, high), c); }
             Bar(0, 100, new(1, 1, 1, .11f)); double low = Math.Min(now.Loyalty, soon.Loyalty); Bar(0, low, hue); if (soon.Loyalty > now.Loyalty + .5) Bar(low, soon.Loyalty, new(hue, .45f)); else if (soon.Loyalty < now.Loyalty - .5) Bar(low, now.Loyalty, new(hue, .3f));
-            double most = Math.Max(now.Loyalty, soon.Loyalty), sure = Math.Min(now.Hold, soon.Hold), far = Math.Max(now.Hold, soon.Hold); for (float x = X0(most) + 2; x < X0(far); x += 3) DrawRect(new Rect2(x, top, 1, high), new(hue, x < X0(sure) ? .95f : .45f));
-            if (marks) foreach (int at in new[] { Mood.Striking, Mood.Slowing }) DrawRect(new Rect2(X0(at), 0, 1, Size.Y), new(1, 1, 1, .45f)); DrawRect(new Rect2(X0(Mood.Willing), 0, Hud.Tight ? 1.6f : 1, Size.Y), Ui.Text);
+            double most = Math.Max(now.Loyalty, soon.Loyalty), sure = Math.Min(now.Hold, soon.Hold), far = Math.Max(now.Hold, soon.Hold); for (float x = X0(most) + 2; x < X0(far); x += 3) DrawRect(new Rect2(x, top, Ui.Hair, high), new(hue, x < X0(sure) ? .95f : .45f));
+            if (marks) foreach (int at in new[] { Mood.Striking, Mood.Slowing }) DrawRect(new Rect2(X0(at), 0, Ui.Hair, Size.Y), new(1, 1, 1, .45f)); DrawRect(new Rect2(X0(Mood.Willing), 0, Hud.Tight ? 1.6f : Ui.Hair, Size.Y), Ui.Text);
         }
     }
     /// <summary>A small piece of the bar beside the word it stands for.</summary>
@@ -167,6 +167,6 @@ public partial class HudColors : GamePanel
         readonly Color hue; readonly bool fear;
         public Swatch() { }
         public Swatch(Color hue, bool fear) { (this.hue, this.fear) = (hue, fear); CustomMinimumSize = new(13, 10); MouseFilter = MouseFilterEnum.Ignore; }
-        public override void _Draw() { if (fear) for (int x = 0; x < 13; x += 3) DrawRect(new Rect2(x, 0, 1, Size.Y), hue); else DrawRect(new Rect2(default, Size), hue); }
+        public override void _Draw() { if (fear) for (int x = 0; x < 13; x += 3) DrawRect(new Rect2(x, 0, Ui.Hair, Size.Y), hue); else DrawRect(new Rect2(default, Size), hue); }
     }
 }

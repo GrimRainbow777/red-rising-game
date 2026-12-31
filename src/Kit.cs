@@ -321,6 +321,6 @@ public partial class Meter : Control
     public override void _Draw()
     {
         DrawRect(new Rect2(Vector2.Zero, Size), new(.55f, .56f, .58f, .3f)); float w = Size.X * (float)Math.Clamp(Value / 100, 0, 1); if (w > .5f) DrawRect(new Rect2(0, 0, w, Size.Y), Fill);
-        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, 1, Size.Y), new(1, 1, 1, .55f));
+        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, Ui.Hair, Size.Y), new(1, 1, 1, .55f));
     }
 }

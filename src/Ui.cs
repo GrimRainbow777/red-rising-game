@@ -87,9 +87,9 @@ public static class Ui
     /// Whether lines of one pixel are drawn with two. In a window smaller than 1600 x 900 a line of one is thinner than a pixel, and without smooth edges it falls between two of them now and then. A frame would stand open.
     /// </summary>
     public static bool Wide { get; private set; }
-    /// <summary>How thick a line of one pixel is at the moment.</summary>
-    public static float Hair => Wide ? 2 : 1;
-    public static void Widen(bool on) { if (on == Wide) return; Wide = on; foreach (var l in lines.ToArray()) if (l.TryGetTarget(out var o)) Widen(o); }
+    /// <summary>How thick a line has to be that a control draws by itself, so that it always meets a pixel and never more than one or two.</summary>
+    public static float Hair { get; private set; } = 1;
+    public static void Widen(float k) { bool on = k < .99f; Hair = on ? 1.02f / k : 1; if (on == Wide) return; Wide = on; foreach (var l in lines.ToArray()) if (l.TryGetTarget(out var o)) Widen(o); }
     /// <summary>A line that is a control of its own.</summary>
     public static T Thin<T>(T c) where T : Control { if (thin && c is ColorRect && (c.CustomMinimumSize.X == 1 || c.CustomMinimumSize.Y == 1)) { Keep(c); if (Wide) Widen(c); } return c; }
     static readonly bool thin = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility"; static readonly List<WeakReference<GodotObject>> lines = [];

@@ -65,7 +65,7 @@ public partial class HudGoal : GamePanel
     void Proclaim(Container row, HouseId? who, Color back, string title, string text, int left = 0, int all = 0, bool glow = true)
     {
         Low = GameScreen.GoalTop + Plate; var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back.Lightened(.3f)); }
-        t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, 1);
+        t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, Ui.Hair);
         var r = t.Body.Min(0, Plate).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Hud.Label(title, Fit(title, 23, Ui.Title), ink, Ui.Title)); words.Add(Hud.Label(text, Fit(text, 16, Ui.Medium), ink, Ui.Medium));
         // The plate hangs on the axis of the screen and must end before the panel on the right.
         int Fit(string say, int size, Font font) { float room = Math.Max(1600, Game.Size.X) - 2 * (GameScreen.RightWidth + 2 * GameScreen.Edge) - (who == null ? 56 : 144) - (all > 0 ? 136 : 0); while (size > 14 && font.GetStringSize(say, fontSize: size).X > room) size--; return size; }

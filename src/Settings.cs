@@ -53,7 +53,7 @@ public static class Settings
     /// </summary>
     public static void Fit()
     {
-        if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; Pointer.Fit(k); Ui.Airy(k < .99f); Letters((int)(k * 64)); bool even = Math.Abs(k - MathF.Round(k)) <= .01f; if (simple) { Ui.Widen(k < .99f); return; }
+        if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; Pointer.Fit(k); Ui.Airy(k < .99f); Letters((int)(k * 64)); bool even = Math.Abs(k - MathF.Round(k)) <= .01f; if (simple) { Ui.Widen(k); return; }
         var want = even ? Viewport.Msaa.Disabled : level != Quality.Low ? Viewport.Msaa.Msaa4X : k < 1 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; if (screen.Msaa2D != want) screen.Msaa2D = want;
     }
     static readonly bool simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
