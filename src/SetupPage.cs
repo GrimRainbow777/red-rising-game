@@ -91,7 +91,7 @@ public partial class SetupPage : MenuPage
         var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow().Min(0, 18); slide.ValueChanged += v => { m.Turns = (int)v; Length(); };
         hours = into.Add(Kit.Label("", 14, Ui.Dim)); into = all;
         Head(into, "Computer Houses"); into.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", PaceTip(Difficulty.Gentle)), (Difficulty.Fair, "Fair", PaceTip(Difficulty.Fair)), (Difficulty.Harsh, "Harsh", $"Harsh\nA House with as much land as you earns {(Balance.Edge(Difficulty.Harsh) - 1) * 100:0}% more than you do, and it may start a war with you on any turn.")], m.Difficulty, d => Set(() => m.Difficulty = d)));
-        Note(into, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $"They keep pace with you, and start no war with you for {Math.Floor(m.Turns * calm):0} turns while you are small." : "They keep pace with you, and play to win." });
+        Note(into, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $"They keep pace with you. For {Math.Floor(m.Turns * calm):0} turns they start no war, unless you have more land than they do." : "They keep pace with you, and play to win." });
     }
     /// <summary>A note under a choice. It keeps room for two lines, so that nothing moves when the choice changes.</summary>
     static void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 38); l.VerticalAlignment = VerticalAlignment.Top; l.AddThemeConstantOverride("line_spacing", 0); }
@@ -173,7 +173,7 @@ public partial class Banner : RichButton
     Control Inside(HouseInfo h, World home, string start)
     {
         var c = new Control().Quiet(); string film = $"place_{Lore.HomeOf(h.Id, MapSize.System)![0]}";
-        var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = view.OffsetRight = 2;
+        var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = 2; view.OffsetRight = -2;   // the frame of the banner lies around it
         if (Footage.Has(film)) { view.Add(new Still(film)).Fill(); view.Add(Shade()).Fill(); }
         var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 212)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         var people = left.Add(Kit.Row(8)); people.Alignment = BoxContainer.AlignmentMode.Center; people.Tip($"The people of House {h.Name}\nYou rule through an Imperator, a Politico and an Heir. Every match brings others."); int n = 0;

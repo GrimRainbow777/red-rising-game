@@ -41,7 +41,7 @@ public partial class Hints : Control
         new("rumor", g => g.V.BaseStands && g.V.Rumor >= 1, "They whisper about a hidden place under Mars where the frightened go. Every cruelty sends it more people, so be careful whom you frighten."),
         new("reforms", g => Left(g).Influence > 45 && g.V.Me.Reforms.Count == 0 && g.Orders.All(o => o.Kind != OrderKind.Reform), "You have influence to spare. A reform is a law that works for you until the match ends."),
         new("cause", g => g.V.Rivals.Any(r => r.Alive && r.HasCause && r.Relation == Relation.Peace), "You have a just cause against a rival. War would cost no standing now, but the cause does not last forever."),
-        new("ships", g => g.V.Worlds.Count() > 1 && g.V.Rivals.Any(r => r.Alive && r.Relation == Relation.War && r.Orbit == g.V.Me.Orbit), "Their fleet lies over the same world as ours. Pick one of their provinces there, and choose between guns, boarding and words."),
+        new("ships", g => g.V.Worlds.Count() > 1 && g.V.Me.RainReady <= g.V.Turn && g.V.Rivals.Any(r => r.Alive && r.Relation == Relation.War && r.Orbit == g.V.Me.Orbit), "Their fleet lies over the same world as ours. Pick one of their provinces there, and choose between guns, boarding and words."),
         new("guard", g => Balance.GuardOf(g.V) is { Heir: >= 0 } guard && guard.Master == g.V.Seat, "The Praetorians guard the office, dominus, not you. They have begun to look at somebody with a better name. Raise your standing before they decide."),
         new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line at the top, right below the number of the turn, to see what a claim still needs."),
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
@@ -82,10 +82,10 @@ public partial class Hints : Control
         var x = head.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks());
         var say = col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true)).Min(room); say.Size = new(room, 0); say.AddThemeConstantOverride("line_spacing", 3); card.Appear(.25f); Place();
     }
-    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it goes below the panel on the right, and only then into the middle, above the bottom row and above a question that was put aside.</summary>
+    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it goes below what the panel on the right shows, and only then beside the Colors, where it hides the least of the globe, above a question that was put aside.</summary>
     void Place()
     {
-        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y; var side = g.Get<SidePanel>().GetGlobalRect();
-        card.Position = corner ? new(GameScreen.Edge, y) : side.End.Y + 12 < y ? new(side.End.X - card.Size.X, y) : new(c.GetCenter().X - card.Size.X / 2, (g.Folded is { } bar ? Math.Min(c.End.Y, bar.Position.Y - 10) : c.End.Y) - card.Size.Y);
+        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; const int air = 7; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + air < y; var side = g.Get<SidePanel>().Lies;
+        card.Position = corner ? new(GameScreen.Edge, y) : side.End.Y + air < y ? new(side.End.X - card.Size.X, y) : new(c.Position.X, g.Folded is { } bar ? Math.Min(y, bar.Position.Y - 10 - card.Size.Y) : y);
     }
 }

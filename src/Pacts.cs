@@ -15,13 +15,18 @@ public static class Pacts
         return g.Order("war", "Break the truce", $"Standing −{shame:0}, Golds −{Balance.BreakGold(guest):0}", new Order(OrderKind.DeclareWar) { House = r.Seat, Choice = Balance.BreakTruce },
             $"You are at war with {name} at once, but your legions can only attack them from next turn on.{(guest ? "\nA guest sealed this truce, so it costs you more." : "")}\n{(r.Id == HouseId.Raa ? "House Raa will not make peace with you again in this match." : "They will not trust your word again for a long time.")}", Ui.Bad);
     }
+    /// <summary>Whether they have an offer of last turn before them. The news of the House remembers it.</summary>
+    static bool Asked(GameScreen g, RivalView r) => g.V.Me.News.Any(n => n.Turn == g.V.Turn - 1 && n.Tale is { Tag: "truce sent" } t && t.On == r.Seat);
+    /// <summary>What a truce brings, in one line and in a tooltip, for both places where one can be offered.</summary>
+    public static (string Effect, string Tip) Truce(this GameScreen g, RivalView r) => (Asked(g, r) ? Sent : "They answer next turn", (Asked(g, r) ? Again : "") + $"If they accept, neither side can attack the other for {Balance.TruceTurns(g.V.Turns)} turns. If they refuse, the war goes on and nothing else is lost.");
+    const string Sent = "They answer your offer this turn", Again = "They already have an offer from you, and they answer it when this turn ends. Another one costs the same again.\n";
     /// <summary>The row that offers a guest. It opens the question who goes, or takes the offer back. Null while a guest already lives with one of the two, or with somebody else.</summary>
     public static Control? Pledge(this GameScreen g, RivalView r)
     {
         const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("guest", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        return new ActionRow("guest", title, $"Until turn {Ends(g.V, r)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
+        return new ActionRow("guest", title, Asked(g, r) ? Sent : $"Until turn {Ends(g.V, r)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (Asked(g, r) ? Again : "") + "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
     }
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));

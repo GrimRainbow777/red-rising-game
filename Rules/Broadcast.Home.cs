@@ -102,6 +102,14 @@ The glove is on its way | From {Me}, for {D}, with a card. There are only two an
 Will {D} bend down? | {Me} has challenged them. The marble is being washed, the White has been sent for, and I have not slept, and I do not mean to.
 Mark the evening, darlings | {Me} has asked {D} for a dance, and I do not mean a waltz. I shall be in the first row, where one gets wet.
 
+[truce sent] Society treaty table,amarant 28 | A letter for {d}
+@
+{Me} holds out a hand | It is meant for {D}, and there is a pen in it. By tomorrow we shall know whether anybody takes it.
+The envoy has arrived | {D} has given him a chair, a glass of water and no answer. {Me} will have to wait until tomorrow.
+One night to think | {D} has the offer of {Me} on the table. The lamps are still on, and somebody is walking up and down.
+The good pen is out | {Me} has asked {D} for a truce. The ink is fresh, the table is long, and the guns have not been told.
+A long letter to {d} | {Me} has written it by hand. It says truce four times and please only once. The answer is expected tomorrow.
+
 [truce void] Society treaty table 26 | No truce with {d}
 @
 The pens stay dry | {Me} and {D} had nearly agreed. Then the word throne was said, and somebody screwed the cap back on the ink.

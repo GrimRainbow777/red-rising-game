@@ -316,6 +316,7 @@ public sealed partial class Engine
             case OrderKind.Buy: h.Helium += o.Amount; break;
             case OrderKind.OfferTruce:
                 S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "truce", FromHouse = h.Seat });
+                Tell(h, NewsKind.Politics, $"Your offer of a truce has reached {NameOf(S.Houses[o.House])}.", tale: new("truce sent") { On = o.House });
                 break;
             case OrderKind.Reform:
             {
