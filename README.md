@@ -89,7 +89,8 @@ The second line plays 200 matches on the Solar System map and shows how often ea
 A click should stay below 8 ms and a window below 30. `burn`, `jank` and `mem` tell about drawing, hitches and memory.
 
 - Pictures are never read on the main thread: `Still`, `Footage.Take`, `Portrait.Take` and `MapArt.Get` give them later. Icons and crests are read behind the title page (`Ui.Warm`).
-- A shader is a file in `assets/shaders`, never a string in the code, so that the export can bake it. `MapWarm` draws every shader once behind the title page, and `FilmWarm` prepares what films are made of. After a change to a film, the command `forms` of `tools/Films.tscn` says what is missing in its table.
+- A shader is a file in `assets/shaders`, never a string in the code, and `assets/shaders/bake.tres` names all of them, because the export only bakes what it finds in a material. After a new shader, run `python tools/make_bake.py`.
+- `MapWarm` draws every shader once behind the title page, and `FilmWarm` prepares what films are made of. After a change to a film, the command `forms` of `tools/Films.tscn` says what is missing in its table.
 - The export needs a screen, or Xvfb. With `--headless` it cannot bake the shaders.
 
 ## How it is built for online play

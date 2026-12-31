@@ -73,7 +73,7 @@ public partial class Actor : Node3D
     {
         figure = Wardrobe.Model(figure); var mesh = CityParts.Get(figure).Near; (tall, shoulder) = Build(figure, mesh); skin.Shader = Lead;
         skin.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); skin.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); skin.SetShaderParameter("paint", paint); skin.SetShaderParameter("self", own);
-        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = skin, CustomAabb = new(new(-3, -1, -3), new(6, 5, 6)) }); if (armed) { AddChild(hand); hand.AddChild(new MeshInstance3D { Mesh = razor ??= Razor(), MaterialOverride = steel }); } Take(Posture.Stands);
+        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = skin, CustomAabb = new(new(-3, -1, -3), new(6, 5, 6)) }); AddChild(hand); if (armed) hand.AddChild(new MeshInstance3D { Mesh = razor ??= Razor(), MaterialOverride = steel }); Take(Posture.Stands);
     }
     static (float, float) Build(string name, Mesh mesh)
     {
