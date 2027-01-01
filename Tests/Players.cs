@@ -1,22 +1,24 @@
 using RedRising.Rules;
 
 /// <summary>How well a pretended person plays.</summary>
-enum Player { Random, Beginner, Careful, Expert }
+enum Player { Random, Beginner, Careful, Expert, Best, Seer }
 
 /// <summary>People as the simulations imagine them. Like the computer Houses, they see nothing but their own view.</summary>
 static class Players
 {
     /// <summary>
     /// Random gives any allowed orders. A beginner reads the screen and follows the obvious hints, one province at a time, and does not think ahead.
-    /// Careful plays as well as a Fair computer House, and an expert as well as a Harsh one, but neither gets any of its extra income.
+    /// Careful and Expert play like the Fair and the Harsh computer Houses of version 0.8, Best like the best quick planner, and Seer looks ahead a little. None of them gets any extra income.
+    /// They have their own settings here, so that they stay the same measure when the levels change.
     /// </summary>
     public static List<Order> Decide(Player p, PlayerView v, ulong seed) => p switch
     {
         Player.Random => Any(v, new Rng(seed ^ (ulong)(v.Turn * 6007 + v.Seat * 911))),
         Player.Beginner => Beginner(v, new Rng(seed ^ (ulong)(v.Turn * 6007 + v.Seat * 911))),
-        Player.Careful => Ai.Decide(v, seed, Difficulty.Fair),
-        _ => Ai.Decide(v, seed, Difficulty.Harsh),
+        Player.Seer => Foresight.Decide(v, seed, seer),
+        _ => Ai.Decide(v, seed, p == Player.Careful ? careful : expert, p == Player.Best ? Leaning.Keen : Leaning.Plain),
     };
+    static readonly Level careful = new(Difficulty.Fair, "", "", "", null, Leaning.Plain, Wit.Sound) { Noise = .6, Together = 1.3 }, expert = new(Difficulty.Harsh, "", "", "", null, Leaning.Plain); static readonly Depth seer = new(60);
 
     /// <summary>One random order that could be meant seriously. It may still be refused.</summary>
     static Order Guess(PlayerView v, Rng rng)

@@ -12,7 +12,7 @@ static partial class Probe
         return (text == "" ? "as in the game" : text, (s, seat, seed) => Foresight.Decide(PlayerView.For(s, seat), seed, d));
     }
     /// <summary>The door for an earlier version of the rules in the same program: "old". Only an experiment fills it.</summary>
-    static Func<string, Func<GameState, int, ulong, List<Order>>>? Older;
+    static Func<string, Func<GameState, int, ulong, List<Order>>>? Older = null;
 
     /// <summary>
     /// Several ways to think plan the same turn of one House, in matches between Houses that look ahead. Its rivals do what they really would do, thinking in the way of rest, and the real match is played on many times from there by quick planners.

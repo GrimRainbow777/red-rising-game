@@ -93,8 +93,8 @@ public partial class SetupPage : MenuPage
         var all = into; into = Upper(all); length = Head(into, "Length").Add(Kit.Label("", 16, Ui.Text, Ui.CondBold)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
         var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow().Min(0, 18); slide.ValueChanged += v => { Sfx.Play("ui_tick", pitch: .85f + .4f * (float)v / MatchSetup.Longest, gap: .045f); m.Turns = (int)v; Length(); };
         hours = into.Add(Kit.Label("", 14, Ui.Dim)); into = all;
-        Head(into, "Computer Houses"); into.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", PaceTip(Difficulty.Gentle)), (Difficulty.Fair, "Fair", PaceTip(Difficulty.Fair)), (Difficulty.Harsh, "Harsh", $"Harsh\nA House with as much land as you earns {(Balance.Edge(Difficulty.Harsh) - 1) * 100:0}% more than you do, and it may start a war with you on any turn.")], m.Difficulty, d => Set(() => m.Difficulty = d)));
-        Note(into, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $"They keep pace with you. For {Math.Floor(m.Turns * calm):0} turns they start no war, unless you have more land than they do." : "They keep pace with you, and play to win." }); Opening(into);
+        Head(into, "Computer Houses"); into.Add(Kit.Choice(Level.All.Select(l => (l.Difficulty, l.Name, $"{l.Name}\n{About(l, m.Map, m.Turns)}")), m.Difficulty, d => Set(() => m.Difficulty = d), font: 14));
+        Note(into, Short(Level.Of(m.Difficulty))); Opening(into);
     }
     /// <summary>Festus's plan for the first turns. It is only for somebody who plays alone.</summary>
     void Opening(Container into)
@@ -103,7 +103,18 @@ public partial class SetupPage : MenuPage
     }
     /// <summary>A note under a choice. It keeps room for two lines, so that nothing moves when the choice changes.</summary>
     static void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 38); l.VerticalAlignment = VerticalAlignment.Top; l.AddThemeConstantOverride("line_spacing", 0); }
-    string PaceTip(Difficulty d) => $"{d}\nA House with as much land as you earns {(1 - Balance.Edge(d)) * 100:0}% less than you do. One that is larger earns even less, and one that has fallen behind you earns more." + (Balance.Welcome(d, m.Map) is > 0 and var calm ? $" For the first {Math.Floor(m.Turns * calm):0} turns no House starts a war with you{(d == Difficulty.Fair ? ", unless you have more land than they do" : "")}." : "");
+    /// <summary>A level in two lines: whom it is for, what they earn, and for how long they leave the player alone.</summary>
+    string Short(Level l)
+    {
+        int quiet = l.Quiet(m.Map, m.Turns); string calm = quiet == 0 ? "" : l.Patient ? $" and leave you alone for {quiet} turns" : $" and start no war for {quiet} turns";
+        return l.For + (l.Purse == null ? $" They earn what you earn, {l.Difficulty switch { Difficulty.Stern => "make mistakes, and spare nobody", Difficulty.Harsh => "and weigh several plans before they act", _ => "see what you see, and test every plan before they act" }}." : l.Edge() < .5 ? $" They earn far less than you{calm}." : $" They earn less than you{(calm == "" ? ", and misjudge a thing now and then" : calm)}.");
+    }
+    /// <summary>A level in full: whom it is for, how they think, what they earn, and for how long they leave the player alone.</summary>
+    public static string About(Level l, MapSize map, int turns)
+    {
+        string earn = l.Purse == null ? "They earn what you earn and see what you see." : $"A House with as much land as you earns {(1 - l.Edge()) * 100:0}% less than you do. One that is larger earns even less, and one that has fallen behind you earns more.";
+        return $"{l.For} {l.Mind}\n{earn}\n" + (l.Quiet(map, turns) is > 0 and var quiet ? $"For the first {quiet} turns no House starts a war with you, unless you claim the seat{(l.Patient ? "" : " or have more land than they do")}." : "They may start a war with you on any turn.");
+    }
 
     void Begin(Container into)
     {

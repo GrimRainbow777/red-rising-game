@@ -12,28 +12,11 @@ static class Measure
         c.Seats[0] = c.Seats[0] with { Human = true }; var e = Engine.NewMatch(c);
         while (!e.S.Over)
         {
-            var all = e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Seat == 0 ? Players.Decide(who, e.View(0), c.Seed) : Ai.Decide(e.View(h.Seat), c.Seed))).ToList();
+            var all = e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Seat == 0 ? Players.Decide(who, e.View(0), c.Seed) : Rivals.Decide(e.View(h.Seat), c.Seed))).ToList();
             var mine = all[0].ToList(); if (change != null && e.S.Houses[0].Alive) all[0] = mine = change(e, mine);
             each?.Invoke(e, mine); e.Resolve(all);
         }
         return e;
-    }
-
-    /// <summary>How often each kind of player wins against each kind of computer House, starting at home.</summary>
-    public static void Skills(int n, MapSize map, int turns, int houses)
-    {
-        Console.WriteLine($"\n{map} {turns} turns, {houses} Houses, {n} matches each: wins in % (an equal would win {100 / houses}), and matches lost to the Rising");
-        foreach (var who in Enum.GetValues<Player>())
-        {
-            string line = $"  {who,-9}";
-            foreach (var d in Enum.GetValues<Difficulty>())
-            {
-                int wins = 0, rising = 0, fell = 0;
-                Parallel.For(0, n, Threads, i => { var s = Person(Config((ulong)(20000 + i), turns, houses, d, map, true), who).S; if (s.Winner == 0) Interlocked.Increment(ref wins); if (s.Outcome == Outcome.Rising) Interlocked.Increment(ref rising); if (!s.Houses[0].Alive) Interlocked.Increment(ref fell); });
-                line += $"  {d}: {Pct(wins, n),3:0} (Rising {Pct(rising, n):0}, fallen {Pct(fell, n):0})";
-            }
-            Console.WriteLine(line);
-        }
     }
 
     /// <summary>What a person owns and how willing the Colors are as the match goes on.</summary>

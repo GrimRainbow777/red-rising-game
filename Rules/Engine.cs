@@ -687,7 +687,7 @@ public sealed partial class Engine
         foreach (var h in Alive)
         {
             var inc = Balance.IncomeOf(S, h, pace);
-            double edge = h.Human ? 1 : Balance.Edge(S.Config.Difficulty, person > 0 ? (double)person / Math.Max(1, Held(h).Count()) : Balance.NobodyLeads);
+            double edge = h.Human ? 1 : Level.Of(S).Edge(person > 0 ? (double)person / Math.Max(1, Held(h).Count()) : Level.NobodyLeads);
             h.Credits += inc.Credits * edge - inc.Upkeep; h.Helium += inc.Helium * edge; h.Influence += inc.Influence * edge;
             if (h.Credits < 0)
             {

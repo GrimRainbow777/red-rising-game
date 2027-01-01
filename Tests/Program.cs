@@ -9,8 +9,8 @@ using static Sim;
 // dotnet run --project Tests -c Release -- map 200 mars    who holds each province as the match goes on
 // dotnet run --project Tests -c Release -- neglect 100     shows what happens to Houses that ignore their Colors (same options)
 // dotnet run --project Tests -c Release -- skill 200 core  lets one difficulty play against another
-// dotnet run --project Tests -c Release -- players 200     how often random, beginning, careful and expert players win at each difficulty
-// dotnet run --project Tests -c Release -- curve 200       what such a player owns turn by turn (beginner, careful, ... and gentle, fair, harsh)
+// dotnet run --project Tests -c Release -- levels          the table by which the levels are set: pretended people against each level. Its options stand in Levels.cs
+// dotnet run --project Tests -c Release -- curve 200       what such a player owns turn by turn (beginner, careful, ... and gentle, fair, stern, ...)
 // dotnet run --project Tests -c Release -- drama 200       when matches are decided, and whether claims are fought over
 // dotnet run --project Tests -c Release -- odds 200        how often attacks succeed, compared with the forecast on the screen
 // dotnet run --project Tests -c Release -- uses 1000       what each choice is worth: orders, reforms, people or events
@@ -25,9 +25,10 @@ if (args.Length > 1 && args[0] == "export-worlds")
     return 0;
 }
 if (args.Length > 0 && Probe.Run(args)) return 0;
+if (args is ["levels", ..]) { Levels.Run(args[1..]); return 0; }
 if (args is ["hc", "watch", ..]) { BroadcastTests.Watch(args[2..]); return 0; } // hc watch Mars 40 4 5 Augustus [leads]: a whole match in front of the HC
 if (args is ["hc", var many, ..] && int.TryParse(many, out int shown)) { BroadcastTests.Print(shown, args.Length > 2 ? args[2] : ""); return 0; }
-if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses" or "claims")
+if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "curve" or "drama" or "odds" or "uses" or "claims")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
     int Number(string name) => args.FirstOrDefault(a => a.StartsWith(name)) is { } a ? int.Parse(a[name.Length..]) : 0;
@@ -37,7 +38,6 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     if (args[0] == "table") Sim.Table(n > 0 ? n : 200, map, turns, houses, args.Contains("home") ? true : args.Contains("random") ? false : null, Named<Difficulty>() ?? Difficulty.Fair, args.Contains("short"));
     if (args[0] == "map") Sim.Map(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 4, args.Contains("home"));
     if (args[0] == "skill") Sim.Skill(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
-    if (args[0] == "players") Measure.Skills(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "curve") Measure.Curve(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3, Named<Player>() ?? Player.Beginner, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "drama") foreach (var (m, t, h) in map is { } one && turns > 0 && houses > 0 ? [(one, turns, houses)] : Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "claims") Measure.Claims(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 20, houses > 0 ? houses : 4, Named<Player>() ?? Player.Careful, Named<Difficulty>() ?? Difficulty.Fair, Named<HouseId>() ?? HouseId.Augustus);
@@ -966,13 +966,13 @@ Check("Docks that a House has closed leave the road to the Rim open, and the tol
 
 Check("Computer Houses only give orders that are allowed, at every difficulty", () =>
 {
-    Parallel.For(0, 12, Threads, i => { var e = Engine.NewMatch(Config((ulong)(700 + i), 60, 4, (Difficulty)(i % 3), sizes[i % 4])); while (!e.S.Over) { foreach (var h in e.S.Houses) { var v = e.View(h.Seat); var q = new List<Order>(); foreach (var o in Ai.Decide(v, 9)) { if (Checker.Problem(v, q, o) is { } p) throw new Exception($"{o}: {p}"); q.Add(o); } } e.Resolve(AllAi(e)); } });
+    Parallel.For(0, 20, Threads, i => { var e = Engine.NewMatch(Config((ulong)(700 + i), 60, 4, Level.All[i % 5].Difficulty, sizes[i % 4])); while (!e.S.Over) { foreach (var h in e.S.Houses) { var v = e.View(h.Seat); var q = new List<Order>(); foreach (var o in Ai.Decide(v, 9)) { if (Checker.Problem(v, q, o) is { } p) throw new Exception($"{o}: {p}"); q.Add(o); } } e.Resolve(AllAi(e)); } });
     return true;
 });
 Check("A stronger difficulty plays better, not just richer", () =>
 {
     // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
-    // Harsh is only a little better than Fair at equal income, so a small number of matches would only measure luck.
+    // Only the quick planner of Harsh is asked here, because looking ahead takes too long for so many matches. A small number of them would only measure luck.
     int harsh = 0, gentle = 0; const int n = 1000;
     Parallel.For(0, 2 * n, Threads, i =>
     {
@@ -980,7 +980,46 @@ Check("A stronger difficulty plays better, not just richer", () =>
         while (!e.S.Over) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed, h.Seat == 0 ? one : Difficulty.Fair)).ToList());
         if (e.S.Winner == 0) { if (i % 2 == 0) Interlocked.Increment(ref harsh); else Interlocked.Increment(ref gentle); }
     });
-    return harsh > n * .25 && gentle < n * .15 ? true : throw new Exception($"Harsh wins {harsh} of {n}, Gentle {gentle} of {n}");
+    return harsh > n * .35 && gentle < n * .15 ? true : throw new Exception($"Harsh wins {harsh} of {n}, Gentle {gentle} of {n}");
+});
+Check("A match can be finished on every level, and goes on the same after loading", () =>
+{
+    // Here the Houses think as they do in the game, looking ahead where the level says so.
+    foreach (var l in Level.All)
+    {
+        var c = Config(77, 15, 3, l.Difficulty); c.Seats[0] = c.Seats[0] with { Human = true }; var e = Engine.NewMatch(c);
+        while (!e.S.Over)
+        {
+            List<IReadOnlyList<Order>> Turn(Engine x, int threads) => [.. x.S.Houses.Select(h => h.Human ? Players.Decide(Player.Careful, x.View(h.Seat), c.Seed) : Rivals.Decide(x.View(h.Seat), c.Seed, threads))];
+            var all = Turn(e, 4); foreach (var h in e.S.Houses) { var q = new List<Order>(); foreach (var o in all[h.Seat]) if (Checker.Problem(e.View(h.Seat), q, o) is { } p) throw new Exception($"{l.Name}: {o}: {p}"); else q.Add(o); }
+            if (e.S.Turn == 7) { string text = Save.Write(e.S); if (!text.Contains($"\"Difficulty\":\"{l.Name}\"")) throw new Exception($"{l.Name} is not in the save"); var again = Turn(new Engine(Save.Read(text)), 1); if (!all.Zip(again).All(x => x.First.SequenceEqual(x.Second))) throw new Exception($"{l.Name}: other orders after loading"); }
+            e.Resolve(all);
+        }
+        if (e.S.Winner < 0) throw new Exception($"{l.Name}: nobody won");
+    }
+    return true;
+});
+Check("From Stern upwards everybody earns the same, and nobody asks who is a person", () =>
+{
+    foreach (var l in Level.All) if (l.Purse == null != l.Difficulty is Difficulty.Stern or Difficulty.Harsh or Difficulty.Peerless) return false;
+    Parallel.For(0, 12, Threads, i =>
+    {
+        var l = Level.All[2 + i % 3]; var c = Config((ulong)(400 + i), 60, 4, l.Difficulty, sizes[i % 4]); var e = Engine.NewMatch(c);
+        while (!e.S.Over)
+        {
+            var other = Save.Read(Save.Write(e.S)); foreach (var h in other.Houses) h.Human = (h.Seat + e.S.Turn) % 2 == 0; var x = new Engine(other); var all = AllAi(e); bool deep = l.Deep != null && e.S.Turn == 9;
+            foreach (var h in e.S.Houses) if (!all[h.Seat].SequenceEqual(Ai.Decide(x.View(h.Seat), c.Seed)) || deep && h.Seat == 1 && !Foresight.Decide(e.View(1), 5, l.Deep! with { Rollouts = 40 }).SequenceEqual(Foresight.Decide(x.View(1), 5, l.Deep! with { Rollouts = 40 }))) throw new Exception($"{l.Name}, turn {e.S.Turn}: seat {h.Seat} plays otherwise against a person");
+            x.Resolve(all); e.Resolve(all); if (e.S.Houses.Zip(x.S.Houses).Any(p => p.First.Credits != p.Second.Credits || p.First.Helium != p.Second.Helium)) throw new Exception($"{l.Name}, turn {e.S.Turn}: a person earns something else");
+        }
+    });
+    return true;
+});
+Check("Matches of older versions keep their level", () =>
+{
+    // Their saves name the level, and the numbers behind the names have stayed the same as well.
+    string text = Save.Write(Engine.NewMatch(Config(5, d: Difficulty.Harsh)).S); if ((int)Difficulty.Gentle != 0 || (int)Difficulty.Fair != 1 || (int)Difficulty.Harsh != 2 || Level.All.Any(l => Level.Of(l.Difficulty) != l) || Level.All.Count != Enum.GetValues<Difficulty>().Length) return false;
+    foreach (var (said, means) in new[] { ("\"Gentle\"", Difficulty.Gentle), ("\"Fair\"", Difficulty.Fair), ("\"Harsh\"", Difficulty.Harsh), ("2", Difficulty.Harsh) }) if (Save.Read(text.Replace("\"Harsh\"", said)).Config.Difficulty != means) return false;
+    try { Save.Read(text.Replace("\"Harsh\"", "17")); return false; } catch (InvalidDataException) { return true; }
 });
 Check("A House that ignores its Colors almost never wins", () => Neglect(40, MapSize.Mars, 40, 3).Wins <= 5 && Neglect(40, MapSize.System, 80, 5).Wins <= 5);
 Check("On Gentle the Rising does not decide the match by itself", () =>
@@ -991,11 +1030,11 @@ Check("On Gentle the Rising does not decide the match by itself", () =>
 Check("One decision of the computer takes well under 5 ms on the System map", () => { Speed(20); var (mean, _) = Speed(); return mean < 5 ? true : throw new Exception($"{mean} ms"); });
 Check("Every size and House count plays to the end with sane numbers", () =>
 {
-    var plans = Standard().SelectMany(p => new[] { 0, 1, 2, 3, 4, 5 }.Select(k => (p.Map, p.Turns, p.Houses, K: k))).ToList();
+    var plans = Standard().SelectMany(p => Enumerable.Range(0, 2 * Level.All.Count).Select(k => (p.Map, p.Turns, p.Houses, K: k))).ToList();
     Parallel.For(0, plans.Count, Threads, i =>
     {
         var (map, turns, houses, k) = plans[i];
-        var end = Play(Config((ulong)(1000 + i), turns, houses, (Difficulty)(k % 3), map, k % 2 == 1), e =>
+        var end = Play(Config((ulong)(1000 + i), turns, houses, Level.All[k % Level.All.Count].Difficulty, map, k % 2 == 1), e =>
         {
             foreach (var r in e.S.Regions) if (r.Troops is < 0 or > 1000 || double.IsNaN(r.Rising) || r.Rising is < 0 or > 100 || r.Forts is < 0 or > 3 || r.Mines is < 0 or > 3 || r.Markets is < 0 or > 3 || r.Favor.Any(f => f is < 0 or >= 100)) throw new Exception($"{map} region {r.Id}: troops {r.Troops}, rising {r.Rising}");
             foreach (var h in e.S.Houses) if (h.Credits is < 0 or > 50000 || h.Helium < 0 || h.Influence < 0 || h.Standing is < 0 or > 100 || h.ClaimTurns < 0 || h.Moods.Any(m => m.Loyalty is < 0 or > 100 || m.Fear is < 0 or > 100) || h.Circle.Count != 3 || h.Circle.Select(p => p.Office).Distinct().Count() != 3 || h.Circle.Any(p => p.Loyalty is < 0 or > 100)) throw new Exception($"{map} house {h.Id}: credits {h.Credits}, helium {h.Helium}, influence {h.Influence}, standing {h.Standing}");
@@ -1019,7 +1058,7 @@ BroadcastTests.Run(Check);
     for (int t = 0; t < 60 && !e.S.Over; t++)
     {
         e.S.Lesson!.Step = steps[rng.Int(steps.Length)]; if (rng.Chance(.1)) Tutorial.CatchUp(e.S, rng.Int(9)); var foe = e.S.Houses[1]; var mine = new List<Order>();
-        if (seed % 4 > 0) { mine = Ai.Decide(e.View(0), seed, (Difficulty)(seed % 3)); if (seed % 4 > 1) mine.RemoveAll(_ => rng.Chance(.4)); if (!foe.Cause[0] && rng.Chance(.2)) mine.Insert(0, new(OrderKind.DeclareWar) { House = 1 }); }
+        if (seed % 4 > 0) { mine = Ai.Decide(e.View(0), seed, Level.All[(int)(seed % 5)].Difficulty); if (seed % 4 > 1) mine.RemoveAll(_ => rng.Chance(.4)); if (!foe.Cause[0] && rng.Chance(.2)) mine.Insert(0, new(OrderKind.DeclareWar) { House = 1 }); }
         if (rng.Chance(.3)) foreach (var r in e.View(0).Mine) if (r.Troops > 0) { mine.RemoveAll(o => o.From == r.Id); var to = e.View(0).Links(r.Id).FirstOrDefault(l => e.S.Regions[l].Owner == 0, -1); if (to >= 0) mine.Add(new(OrderKind.March) { From = r.Id, Region = to, Amount = r.Troops!.Value }); }
         e.Resolve([mine, Tutorial.Tame(e.S, foe, Ai.Decide(e.View(1), 7), mine)]); Tutorial.After(e.S); fewest = Math.Min(fewest, e.S.Regions.Count(r => r.Owner == 0));
     }

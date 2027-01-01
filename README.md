@@ -15,6 +15,16 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 
 **New to the game?** Choose **Tutorial** on the title page. It is a short match in which an old Copper named Festus explains one thing at a time. If you would rather begin with a real match, leave **Opening** on **Guided**: Festus then gives you a short plan for the first turns, and you play as you like.
 
+**How hard are the computer Houses?** You choose it for each match. The rules are the same for everybody on all five levels, and no House ever sees more than you would in its place.
+
+| Level | For whom | What they earn | How they think |
+| --- | --- | --- | --- |
+| Gentle | a first match | far less than you | simply, and they leave you alone for a while |
+| Fair | whoever knows the rules | less than you, but they keep pace when you run ahead | soundly, with a mistake now and then |
+| Stern | whoever wins on Fair | what you earn | soundly, and they spare nobody |
+| Harsh | the experienced | what you earn | they try several plans before each turn and look at the turn after it |
+| Peerless | the best | what you earn | they try hundreds of plans before each turn. Expect to lose |
+
 | Key | What it does |
 | --- | --- |
 | Enter | End the turn |
@@ -80,7 +90,8 @@ Good places to change things:
 - `Rules/Places.cs`: the buildings of a city and a line about each
 - `docs/LORE.md`: what the game says about its world, checked against the books
 - `Rules/Balance*.cs`: prices, income and battle odds, one file for each part of the game
-- `Rules/Ai*.cs`: how computer Houses think
+- `Rules/Level.cs`: the five levels of the computer Houses, everything that they change in one table
+- `Rules/Ai*.cs` and `Rules/Foresight.cs`: how computer Houses think, quickly and by looking ahead
 - `src/Film*.cs`: the films of a duel, a Triumph, a boarding and the ceremony before the Rain
 - `src/Tutorial*.cs`: the lessons of the tutorial. `src/Opening.cs`: the steps of the guided opening
 - `src/City*.cs`: how a city is planned, built and filled with people
@@ -94,8 +105,10 @@ Good places to change things:
     dotnet run --project Tests -c Release -- table 200 System turns=80
     dotnet run --project Tests -c Release -- hc 40
     dotnet run --project Tests -c Release -- claims 1500 Careful Mars Augustus
+    dotnet run --project Tests -c Release -- levels
 
 The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC. The fourth shows how often claims are made, how long they stand and why they break.
+The last one lets pretended people play against every level of the computer Houses and prints how often they win. By this table the levels are set.
 `tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
 `src/Dev.cs` can play the real game from a script and take pictures.
 

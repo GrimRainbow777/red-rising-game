@@ -45,7 +45,7 @@ public partial class LoadPage : MenuPage
     static string Tip(SaveInfo s)
     {
         string All(bool human) => string.Join(", ", s.Config!.Seats.Where(x => x.Human == human).Select(x => Lore.Of(x.House).Name)); if (s.Config is not { } c) return "";
-        return $"{NameOf(s)}\nPlayed by you{(c.Seats.Count(x => x.Human) > 1 ? " and friends" : "")}: {All(true)}.{(c.Seats.All(x => x.Human) ? "" : $"\nPlayed by the computer: {All(false)}.")}\nComputer Houses: {c.Difficulty}.";
+        return $"{NameOf(s)}\nPlayed by you{(c.Seats.Count(x => x.Human) > 1 ? " and friends" : "")}: {All(true)}.{(c.Seats.All(x => x.Human) ? "" : $"\nPlayed by the computer: {All(false)}.")}\nComputer Houses: {Level.Of(c.Difficulty).Name}.";
     }
     static string NameOf(SaveInfo s) => s.Name switch { LocalMatch.AutoSave => "Automatic save", LocalMatch.LessonSave => "Tutorial", _ => s.Name };
 

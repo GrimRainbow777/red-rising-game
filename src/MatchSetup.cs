@@ -82,10 +82,10 @@ public sealed class MatchSetup
     public const string File = "user://last_match.json";
     static readonly JsonSerializerOptions options = new() { WriteIndented = true, IgnoreReadOnlyProperties = true, Converters = { new JsonStringEnumConverter() } };
     public void Remember() { using var f = FileAccess.Open(File, FileAccess.ModeFlags.Write); f?.StoreString(JsonSerializer.Serialize(this, options)); }
-    /// <summary>The choices of the last match, or the usual ones when there are none or when they make no sense.</summary>
+    /// <summary>The choices of the last match, or the usual ones when there are none or when they make no sense. Whoever has never been here begins with gentle rivals.</summary>
     public static MatchSetup Last()
     {
-        if (!FileAccess.FileExists(File)) return new();
+        if (!FileAccess.FileExists(File)) return new() { Difficulty = LocalMatch.Saves().All(s => s.Name == LocalMatch.LessonSave) ? Difficulty.Gentle : Difficulty.Fair };
         try
         {
             var s = JsonSerializer.Deserialize<MatchSetup>(FileAccess.GetFileAsString(File), options);

@@ -102,7 +102,7 @@ public static class ClaimPlan
         int next = v.Me.Claiming ? v.Turn : v.Turn + 1; string truce = r.Relation == Relation.Truce ? $"The truce until turn {r.TruceEnds} ends with your claim. " : "";
         if (r.Relation == Relation.War) return "Already at war with you. The seat and any province that your claim needs become their first targets.";
         if (r.Human) return truce + "A person leads this House. The claim gives them the right to declare war for free.";
-        int late = v.ClaimHold / 2 - Math.Max(0, v.Me.ClaimTurns); if (v.Difficulty == Difficulty.Gentle && late > 0) return truce + $"Slow to act: expect war by turn {next + late}, or sooner if they see a good chance.";
+        int late = Level.Of(v.Difficulty).Dozes(v.ClaimHold) - Math.Max(0, v.Me.ClaimTurns); if (late > 0) return truce + $"Slow to act: expect war by turn {next + late}, or sooner if they see a good chance.";
         return truce + $"Expect war on turn {next}" + (near ? ", and an attack on the same turn." : ". Their legions need longer to get to you.");
     }
 }
