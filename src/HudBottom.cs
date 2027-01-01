@@ -53,8 +53,8 @@ public partial class HudOrders : GamePanel
     void Hint(Container col)
     {
         if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
-        var p = Game.Politico; if (p.First is { } best) { Line(col, p.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), p.Way(best) ?? p.Council, p.Brief(best)); return; }
-        if (p.Open.FirstOrDefault() is { } matter) { Line(col, "politico", Adviser.Tone(matter.Weight), Adviser.Words(matter.Title), Adviser.Words(matter.Text), p.Way(matter) ?? p.Council, "Click here to look at it."); return; }
+        var p = Game.Politico; var (best, matter) = p.Line; if (best != null) { Line(col, p.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), p.Way(best) ?? p.Council, p.Brief(best)); return; }
+        if (matter != null) { Line(col, "politico", Adviser.Tone(matter.Weight), Adviser.Words(matter.Title), Adviser.Words(matter.Text), p.Way(matter) ?? p.Council, matter is { Matter: Matter.LandWeak or Matter.SeatWeak } && !matter.Answers.Any(x => x.Problem == null) ? "We cannot spare what would hold it." : "Click here to look at it."); return; }
         var v = Game.V; var side = Game.Get<SidePanel>(); var home = v.Mine.OrderByDescending(r => r.Troops == 0).ThenByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null); (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
         if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         // Land without a fight comes before land that costs legions.

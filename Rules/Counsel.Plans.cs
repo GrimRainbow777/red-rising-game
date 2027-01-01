@@ -56,7 +56,7 @@ public static partial class Counsel
         {
             if (v.Turn == v.Turns || Planned(OrderKind.Recruit, region)) return null; int here = Threats.Garrison(v, plan, region), most = 0; while (most < Balance.MostRecruits && Checker.Problem(v, plan, new(OrderKind.Recruit) { Region = region, Amount = most + 1 }) == null) most++; if (most == 0) return null;
             var d = foe == null ? null : Threats.To(v, v.Regions[region], here, Ready()).Find(x => x.Foe.Seat == foe.Seat); if (foe != null && d == null) return null; double Odds(int more) => d == null ? Risk(region, here + more, false) : Balance.WinChance(d.Power, Threats.Walls(v, Ready(), v.Regions[region], here + more));
-            int n = 1; while (n < most && Odds(n) > .3) n++; double before = Odds(0), after = Odds(n); if (after > before - .25) return null; var o = new Order(OrderKind.Recruit) { Region = region, Amount = n };
+            int n = 1; while (n < most && Odds(n) > .3) n++; double before = Odds(0), after = Odds(n); if (after > before - .25 || foe == null && before >= .5 && after > .5) return null; var o = new Order(OrderKind.Recruit) { Region = region, Amount = n };
             // Why nobody marches there instead: because nobody is there, because they are needed where they are, or because it would not be enough.
             var next = v.Links(region).Where(v.IsMine).ToList(); string state = foe == null ? "war" : "peace", now = foe != null || before < .5 || Cover(region) != null ? "" : next.Sum(l => Checker.Free(v, plan, l)) == 0 ? " alone" : next.All(l => Spare(l) <= 0) ? " needed" : " few";
             return Propose($"raise {region}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(region)}", Say("why raise", Words(("P", Lore.InText(region)), ("A", foe == null ? "" : NameOf(foe.Id)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), state + now, state), [o], before, after, region, foe?.Seat ?? -1);
@@ -166,8 +166,8 @@ public static partial class Counsel
                 var made = new List<Order> { new(OrderKind.DeclareWar) { House = r.Seat } }; if (Fits(plan, made) != null) continue; double sum = 0, first = 0; RegionView? to = null;
                 for (int i = 0; i < 3 && Strikes(.85, 2, made, v.Turn == v.Turns, r.Seat).FirstOrDefault() is { To: { } at } x; i++) { made.AddRange(x.Orders); sum += x.Chance; if (to == null) (to, first) = (at, x.Chance); } if (to != null && sum > best.Worth) best = (sum, r, to, first, made);
             }
-            if (best.To == null) return null; var hit = best.Orders.Where(o => o.Kind == OrderKind.March).Select(o => Lore.InText(o.Region)).Distinct();
-            return Propose($"war {best.Foe.Seat}", Matter.LastTurn, $"Declare war on {NameOf(best.Foe.Id)}, and attack {List(hit)}", Say("why war", Words(("A", NameOf(best.Foe.Id)), ("P", Lore.InText(best.To.Id)), ("C", Percent(best.P)), ("N", $"{Balance.ScoreProvince}"))), best.Orders, after: best.P, region: best.To.Id, house: best.Foe.Seat, dear: true);
+            if (best is not { To: { } to1, Foe: { } foe, Orders: { } orders }) return null; var hit = orders.Where(o => o.Kind == OrderKind.March).Select(o => Lore.InText(o.Region)).Distinct();
+            return Propose($"war {foe.Seat}", Matter.LastTurn, $"Declare war on {NameOf(foe.Id)}, and attack {List(hit)}", Say("why war", Words(("A", NameOf(foe.Id)), ("P", Lore.InText(to1.Id)), ("C", Percent(best.P)), ("N", $"{Balance.ScoreProvince}"))), orders, after: best.P, region: to1.Id, house: foe.Seat, dear: true);
         }
         Proposal? Claim()
         {

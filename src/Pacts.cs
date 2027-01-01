@@ -24,7 +24,7 @@ public static class Pacts
         return (g.Asked(r) ? Sent : Would(mood, r.Human), (g.Asked(r) ? Again : "") + $"They answer on turn {g.V.Turn + 1}. If they accept, neither side can attack the other {(ends > g.V.Turns ? "for the rest of the match" : $"before turn {ends}")}. If they refuse, the war goes on and nothing else is lost.\n{Would(mood, r.Human)}. {why}\nThis is what {(Counsel.Speaker(g.V) == null ? "everybody expects" : "your Politico believes")}, not a promise.");
     }
     /// <summary>How they would answer, in a few words.</summary>
-    static string Would(Openness mood, bool human) => human && mood == Openness.Open ? "They answer next turn" : mood switch { Openness.Eager => "They would probably accept", Openness.Open => "They might accept", Openness.Doubtful => "They would probably refuse", _ => "They will refuse" };
+    static string Would(Openness mood, bool human) => human && mood == Openness.Open ? "They answer next turn" : mood switch { Openness.Eager => "They would probably accept", Openness.Open => "They might accept", Openness.Doubtful => "They would probably refuse", _ => "They should refuse" };
     /// <summary>What is agreed between the player and a rival, as a short text with its sign: what both may do now, and what can end it.</summary>
     public static Control Terms(this GameScreen g, RivalView r, float wide)
     {

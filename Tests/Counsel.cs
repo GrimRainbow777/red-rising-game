@@ -264,6 +264,13 @@ static class CounselTests
                 if (!double.IsNaN(p.Before)) Must(p.Matter == Matter.Cover ? p.After < p.Before : p.After > p.Before, $"{p.Text}: {p.Before:0.00} becomes {p.After:0.00}");
             }
         }, 4200); return true; });
+        check("Nobody hears that they are safe while an enemy stands next door or is strong enough, and land that nothing can hold comes before a gift", () => { Many(16, (v, m, _) =>
+        {
+            var ready = Threats.Ready(v, []); bool near = v.Mine.Any(r => v.Links(r.Id).Any(l => v.Rival(v.Regions[l].Owner) is { Relation: Relation.War })), weak = v.Mine.Any(r => Threats.Planned(v, [], ready, r.Id).Land >= .5); var c = Counsel.Hold(v, m, []);
+            if (c.Voice == Voice.Full) foreach (var p in c.Points.Where(p => p.Topic == "What threatens us")) { Must(!near || !p.Text.Contains("can reach us"), "an enemy is next door: " + p.Text); Must(!weak || p.Weight > Weight.Note, "one of ours can fall: " + p.Text); }
+            var (best, see) = Counsel.Above(v, m, [], c.Alerts); Must(best == null || see == null, "two things in one line"); if (best is { Matter: Matter.Favor or Matter.Visit or Matter.Reward }) Must(!c.Alerts.Any(a => a is { Matter: Matter.LandWeak or Matter.SeatWeak, Weight: > Weight.Note, Handled: false, Chance: >= .5 } && !a.Answers.Any(p => p.Problem == null)), "a kind word while land is lost");
+            if (c.Alerts.FirstOrDefault(a => a.Answers.Any(p => p.Problem == null)) is { } card) Must(Counsel.Above(v, m, [], c.Alerts, card) is var (other, more) && (other == null || card.Answers.All(p => p.Key != other.Key)) && more?.Key != card.Key, "the card and the line say the same");
+        }, 4250); return true; });
         check("The Politico knows nothing that the player could not know", () => { Many(8, (v, m, s) =>
         {
             if (v.Turn % 5 != 2) return; var other = Save.Read(Save.Write(s)); foreach (var h in other.Houses.Skip(1)) { h.Credits += 500; h.Helium += 300; h.Influence += 200; foreach (var x in h.Moods) (x.Loyalty, x.Fear) = (100 - x.Loyalty, 50); foreach (var p in h.Circle) p.Loyalty = 100 - p.Loyalty; } foreach (var r in v.Regions) if (r.Troops == null) other.Regions[r.Id].Troops += 7;
@@ -280,7 +287,8 @@ static class CounselTests
             {
                 if (v.Turn % 4 != 1 || Counsel.VoiceOf(v) != Voice.Full) return; int id = 900; foreach (var e in Events.All)
                 {
-                    var foe = v.Rivals.First(r => r.Alive); var two = v.Me.Circle.Where(p => p.GuestOf < 0).Take(2).ToList(); if (two.Count < 2) return; var d = new Decision { Id = id++, Key = e.Key, FromHouse = foe.Seat, Region = v.Mine.First().Id, Person = two[0].Id, Other = two[1].Id, Someone = two[1] }; if (Counsel.On(v, d) is not var (n, text)) continue; held[e.Key] = true; Must(!text.Contains('{') && text.Length <= Counsel.LongestText, text);
+                    var foe = v.Rivals.First(r => r.Alive); var two = v.Me.Circle.Where(p => p.GuestOf < 0).Take(2).ToList(); if (two.Count < 2) return; var d = new Decision { Id = id++, Key = e.Key, FromHouse = foe.Seat, Region = v.Mine.First().Id, Person = two[0].Id, Other = two[1].Id, Someone = two[1] }; var spent = new List<Order>(); foreach (var r in v.Mine.Take(2)) { var o = new Order(OrderKind.Recruit) { Region = r.Id, Amount = Balance.MostRecruits }; if (Checker.Problem(v, spent, o) == null) spent.Add(o); }
+                    var left = Checker.Left(v, spent); if (Counsel.On(v, d, spent) is var (late, _) && late >= 0 && e.Options[late].Price is var due) Must(due.Credits <= left.Credits && due.Helium <= left.Helium && due.Influence <= left.Influence, "the orders have spent what it costs"); if (Counsel.On(v, d) is not var (n, text)) continue; held[e.Key] = true; Must(!text.Contains('{') && text.Length <= Counsel.LongestText, text);
                     if (n < 0) continue; Must(n < e.Options.Length, "no such option"); var p = e.Options[n].Price; Must(p.Credits <= v.Me.Credits && p.Helium <= v.Me.Helium && p.Influence <= v.Me.Influence, "it cannot be paid: " + text); Must(e.Key is not ("base" or "refuge") || n != 1, "a bomb");
                 }
             }, 4500); var none = Events.All.Where(e => !held.ContainsKey(e.Key)).Select(e => e.Key).ToList(); return none.Count == 0 ? true : throw new Exception("never a word about " + string.Join(", ", none));

@@ -11,20 +11,24 @@ namespace RedRising;
 /// </summary>
 public sealed class Adviser(GameScreen game)
 {
-    readonly GameScreen g = game; PlayerView? seen, told; List<Alert>? alerts; IReadOnlyDictionary<Happening, Remark> stories = new Dictionary<Happening, Remark>(); (bool Known, Proposal? Best) first; Council? council; Popover? sheet;
+    readonly GameScreen g = game; PlayerView? seen, told; List<Alert>? alerts; IReadOnlyDictionary<Happening, Remark> stories = new Dictionary<Happening, Remark>(); (Proposal? Do, Alert? See)? line; Council? council; Popover? sheet;
     List<Order> plan = []; CounselMemory Memory => g.Match.Memory(g.Seat);
     /// <summary>The tutorial teaches everything by itself, and when the match is over there is nothing left to advise.</summary>
     public bool Here => g.Guide == null && !g.V.Over && g.V.Me.Alive;
 
     // ------------------------------------------------------------ what there is to say
 
-    void Look() { if (seen == g.V && plan.SequenceEqual(g.Orders)) return; (seen, plan, alerts, first, council) = (g.V, [.. g.Orders], null, default, null); }
+    void Look() { if (seen == g.V && plan.SequenceEqual(g.Orders)) return; (seen, plan, alerts, line, council) = (g.V, [.. g.Orders], null, null, null); }
     public IReadOnlyList<Alert> Alerts { get { Look(); return alerts ??= Here ? Counsel.Alerts(g.V, Memory, plan) : []; } }
     /// <summary>What should not wait, and is not taken care of by the orders of this turn.</summary>
     public IEnumerable<Alert> Open => Alerts.Where(a => a.Weight > Weight.Note && !a.Handled);
-    /// <summary>The first thing to do, for the line above the orders.</summary>
-    public Proposal? First { get { Look(); if (!first.Known) first = (true, Here ? Counsel.First(g.V, Memory, plan) : null); return first.Best; } }
+    /// <summary>What stands above the orders: something to do, or else a matter to look at. While the card is there it is something that the card does not say.</summary>
+    public (Proposal? Do, Alert? See) Line { get { Look(); return line ??= Here ? Counsel.Above(g.V, Memory, plan, Alerts, g.Card.Said) : default; } }
+    /// <summary>The card has come or gone.</summary>
+    public void Spoken() { line = null; g.Get<HudOrders>().Refresh(); }
     public Council Hold() { Look(); return council ??= Counsel.Hold(g.V, Memory, plan); }
+    /// <summary>The council stands open, so all of it has been said.</summary>
+    public void Heard(Council c) => Counsel.Heard(g.V, Memory, c);
     /// <summary>The one matter worth speaking up for on this turn, or null. It is said once Shown is called.</summary>
     public Alert? Card() => Here && Settings.Politico != Speaking.Asked ? Counsel.Card(g.V, Memory, Alerts, Settings.Politico == Speaking.Urgent) : null;
     public void Shown(Alert a) => Counsel.Shown(g.V, Memory, a);
@@ -107,16 +111,16 @@ public sealed class Adviser(GameScreen game)
     {
         string? problem = g.Hurdle(p); var price = p.Orders.Aggregate(default(Price), (sum, o) => Balance.PriceOf(g.V.Me, o) is var x ? new(sum.Command + x.Command, sum.Credits + x.Credits, sum.Helium + x.Helium, sum.Influence + x.Influence) : sum); bool odds = !double.IsNaN(p.After);
         var t = new Tile(() => g.Follow(p), $"{Words(p.Text)}\n{Words(p.Why)}{(Odds(p) is var change && change != "" ? "\n" + change : "")}{(p.Instead.Count > 0 ? $"\nInstead of: {string.Join(", ", p.Instead.Select(g.Describe))}" : "")}\nCost: {Kit.CostText(price)}{(problem != null ? "\n!" + problem : "")}", 9, why ? 6 : 3, new(1, 1, 1, .07f)) { Disabled = problem != null };
-        if (problem != null) t.Body.Modulate = new(1, 1, 1, .5f); var all = t.Body.Min(wide, 30).Add(Kit.Col(1)).Mid(); var row = all.Add(Kit.Row(9)); row.Add(Kit.Icon(Icon(p), 18, Ui.Accent)).Mid(); var cost = Kit.Cost(price); var gain = odds ? Hud.Label((double.IsNaN(p.Before) ? "" : $"{Math.Round(p.Before * 100)} ") + $"→ {WindowParts.Percent(p.After)}", 15, Ui.Good, Ui.CondSemi) : null; float Broad(Control? c) => c == null ? 0 : c.GetCombinedMinimumSize().X + 9; float room = wide - 18 - 18 - 9 - Broad(cost) - Broad(gain);
+        if (problem != null) t.Body.Modulate = new(1, 1, 1, .5f); var all = t.Body.Min(wide, 30).Add(Kit.Col(1)).Mid(); var row = all.Add(Kit.Row(9)); row.Add(Kit.Icon(Icon(p), 18, Ui.Accent)).Mid(); var cost = Kit.Cost(price); var gain = !odds ? null : p.Later ? Hud.Label($"next turn {WindowParts.Percent(p.After)}", 15, Ui.Dim, Ui.CondSemi) : Hud.Label((double.IsNaN(p.Before) ? "" : $"{Math.Round(p.Before * 100)} ") + $"→ {WindowParts.Percent(p.After)}", 15, Ui.Good, Ui.CondSemi); float Broad(Control? c) => c == null ? 0 : c.GetCombinedMinimumSize().X + 9; float room = wide - 18 - 18 - 9 - Broad(cost) - Broad(gain);
         row.Add(Fold(Hud.Label(Words(p.Text), 15, Ui.Text, Ui.Medium, true), room, 2)).Grow().Mid();
         if (gain != null) row.Add(gain).Mid(); row.Add(cost).Mid(); if (why) all.Add(Kit.Pad(27, 0, 0, 0)).Add(Fold(Hud.Label(Words(p.Why), 14, Ui.Dim, wrap: true), wide - 18 - 27, 4)); return t;
     }
     /// <summary>What a proposal does to the chance that it is about, or nothing.</summary>
-    public static string Odds(Proposal p) => double.IsNaN(p.Before) || double.IsNaN(p.After) ? "" : $"The chance goes from {WindowParts.Percent(p.Before)} to {WindowParts.Percent(p.After)}.";
+    public static string Odds(Proposal p) => double.IsNaN(p.Before) || double.IsNaN(p.After) ? "" : p.Later ? $"Nothing changes this turn. From the next one on the chance is {WindowParts.Percent(p.After)} instead of {WindowParts.Percent(p.Before)}." : $"The chance goes from {WindowParts.Percent(p.Before)} to {WindowParts.Percent(p.After)}.";
     /// <summary>The reason in a few words: the chance, or what comes of it. Empty when only the reason itself can tell it.</summary>
-    public string Brief(Proposal p) => Odds(p) is var odds && odds != "" ? odds : !double.IsNaN(p.After) ? $"It succeeds with a chance of {WindowParts.Percent(p.After)}." : p.Orders[0].Kind switch
+    public string Brief(Proposal p) => p.Later && !double.IsNaN(p.After) ? $"Ready next turn. The chance is then {WindowParts.Percent(p.After)}." : Odds(p) is var odds && odds != "" ? odds : !double.IsNaN(p.After) ? $"It succeeds with a chance of {WindowParts.Percent(p.After)}." : p.Orders[0].Kind switch
     {
-        OrderKind.Reform => "The earlier, the longer it works for us.", OrderKind.OfferTruce => "They would probably sign it.", OrderKind.PressClaim => "Everything for it is there.", OrderKind.Recruit => "They are ready when the next turn begins.",
+        OrderKind.Reform => "The earlier, the longer it works for us.", OrderKind.OfferTruce => "They would probably sign it.", OrderKind.PressClaim => "Everything for it is there.", OrderKind.Recruit => "They are ready when the next turn begins.", OrderKind.Build => "In time it pays for itself.",
         OrderKind.Court => Talks.Court(g.V, p.Region).Visits is > 1 and var n ? $"After {n} visits they join us." : "They join us after this visit.", _ => "",
     };
     public string Icon(Proposal p) => p.Orders.Count > 0 ? g.IconOf(p.Orders[0]) : "check";

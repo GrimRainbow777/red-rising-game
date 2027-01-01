@@ -148,6 +148,14 @@ public static partial class Counsel
         foreach (var key in plan.SelectMany(Keys)) memory.Offered.Remove(key); if (new Desk(v, memory, plan).Proposals(1).FirstOrDefault(p => !Stale(v, memory, p)) is not { } p) return null;
         memory.Offered[p.Key] = (memory.Offered.TryGetValue(p.Key, out var x) && x.Last >= v.Turn - 1 ? x.First : v.Turn, v.Turn); Advise(v, memory, [p]); return p;
     }
+    /// <summary>What stands above the orders: something to do, or else what worries them most. Land that no order can hold comes before a gift or a visit, because a pleasant word beside it would look as if nobody had seen it.</summary>
+    /// <param name="card">What the Politico says on the card just now. It is not said twice.</param>
+    public static (Proposal? Do, Alert? See) Above(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan, IReadOnlyList<Alert> alerts, Alert? card = null)
+    {
+        bool Said(Proposal p) => card != null && card.Answers.Any(x => x.Key == p.Key); var best = First(v, memory, plan); if (best != null && Said(best)) best = Hold(v, memory, plan).Proposals.FirstOrDefault(p => p.Problem == null && !Said(p));
+        var open = alerts.Where(a => a.Weight > Weight.Note && !a.Handled && a.Key != card?.Key).ToList(); if (open.Find(a => a.Matter is Matter.LandWeak or Matter.SeatWeak && a.Chance >= .5 && !a.Answers.Any(p => p.Problem == null)) is { } lost && best is null or { Matter: Matter.Visit or Matter.Law or Matter.Duel or Matter.Reward or Matter.Favor or Matter.Build }) return (null, lost);
+        return best != null ? (best, null) : (null, open.FirstOrDefault());
+    }
     /// <summary>For so many turns a proposal that was passed over twice stands behind all others.</summary>
     const int Rest = 5;
     static bool Stale(PlayerView v, CounselMemory memory, Proposal p) => p.Matter is not (Matter.ClaimMade or Matter.Claim or Matter.LastTurn or Matter.Pay) && memory.Offered.TryGetValue(p.Key, out var x) && x.Last < v.Turn && x.Last > x.First && v.Turn - x.Last <= Rest;
