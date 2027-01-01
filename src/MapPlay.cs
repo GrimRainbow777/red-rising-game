@@ -35,7 +35,7 @@ public partial class MapStage
     public Func<Happening, Remark?> Word = _ => null; public Action<Remark> Heard = _ => { }; const int Asides = 2;   // so many acts at most are only shown because the Politico has a word to say about them
     const float Budget = 17;   // seconds for what happens on the map, with the words that go with it
     const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
-    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean, noted; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
+    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean, noted; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; Stay homeAt; bool seized;   // seized: the player has moved the map, and it is theirs until this replay is over
     readonly List<Drop> drops = []; HcLive live = null!; int told; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
     readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, int Seed);
@@ -62,9 +62,9 @@ public partial class MapStage
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; } foreach (var a in chosen) a.Reels?.Reels[0].Ready();
-        after = then; heard = false; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
+        after = then; heard = false; home = Current; homeAt = Here; seized = false; peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
-        hover = Hot.None; grip = Grip.None; dragging = false; if (!Settings.Steady && (panX.X != 0 || panY.X != 0)) { panning = true; panX.To = panY.To = 0; } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
+        hover = Hot.None; LetGo(); if (!Settings.Steady) { framed = -1; if (Current == null) Return(default); else if (Pan != default) { panning = true; panX.To = panY.To = 0; } } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
@@ -143,13 +143,15 @@ public partial class MapStage
 
     // ------------------------------------------------------------ the run
 
+    bool Steady => Settings.Steady || seized;
     /// <summary>So many seconds a word of the Politico has to stand beside the HC before it counts as heard.</summary>
     const float Reads = 1.5f;
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
         EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film, act.Word); noted = 0;   // a film does not begin with its end
-        if (act.Placed && !Settings.Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
+        if (seized && act.World != Current) act = act with { Placed = false };   // nobody pulls the map out of the player's hand
+        if (act.Placed && !Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World, to: Facing(act.World!.Value) with { Near = 0, Shift = default }); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region, told: true); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
     {
@@ -163,7 +165,7 @@ public partial class MapStage
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (trip != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
             arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film && !Afar) Arm(act.What); Sound(act);
-            if (act.Placed && !Settings.Steady) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
+            if (act.Placed && !Steady) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
         actTime += dt * act.Pace; live.Clock(told, actTime / act.Length); story?.Go(actTime); if (act.Film) RunFilm(dt); if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
@@ -183,9 +185,13 @@ public partial class MapStage
     {
         if (story != null) { story.Stop(cut ? .15f : .5f, !cut); story = null; } EndFilm(cut); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         Unseen = cut ? 0 : unseen; live.End(cut, Small);
-        bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else AimAt(homeAt.Lon, homeAt.Lat); }
-        if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World && !Settings.Steady) Aim(best.What.Region);
-        ZoomTo = Current == home ? homeZoom : 1; dirty = true; then();
+        bool back = cut || best?.World == null, there = Current == home; if (!seized) LetGo(); if (!there) kept[Page(home)] = homeAt;
+        if (!seized)
+        {
+            if (back && there) Return(homeAt); else if (back) Go(home); else if (best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World && !Settings.Steady) Aim(best.What.Region, told: true);
+            if (!back) zoom.To = there ? homeAt.Near : 0;
+        }
+        seized = false; dirty = true; then();
     }
 
     /// <summary>Takes the frame of the HC away, because something more important opens over it.</summary>
@@ -193,22 +199,26 @@ public partial class MapStage
     /// <summary>How many stories of the last turn the replay has left out, and where the small HC hangs, into which the broadcast draws back at its end.</summary>
     public int Unseen { get; private set; } public Rect2? Small;
 
-    /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is.</summary>
+    /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is. A click skips. Dragging, the wheel and the keys that steer take over the camera instead, and the replay goes on.</summary>
     public override void _Input(InputEvent e)
     {
         if (!Playing) return; bool film = act is { Film: true } && actTime < Lead + act.Reels!.Length - .01f;   // in a film, and on the way to it, a click ends only the film, so that the player still sees on the map what came of it
         void Next() { if (film) NextReel(); else Skip(); }
-        if (e is InputEventMouseButton { Pressed: true } b)
+        if (e is InputEventMouse m) mouse = m.Position;
+        if (e is InputEventMouseMotion && grip != Grip.None) { GetViewport().SetInputAsHandled(); Move(); }
+        else if (e is InputEventMouseButton { Pressed: false } up) { if (!down.Contains(up.ButtonIndex)) return; GetViewport().SetInputAsHandled(); if (Release(up.ButtonIndex)) Next(); }
+        else if (e is InputEventMouseButton b)
         {
+            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && !filming) Wheel(b); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight) return; if (grip != Grip.None) { Press(b.ButtonIndex); return; }
             // The second half of a double click on End turn comes when the replay is already there, and does not mean it.
-            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight) return; bool late = b.DoubleClick && !heard; heard = true; if (!late) Next();
+            bool late = b.DoubleClick && !heard; heard = true; if (late) return; if (filming) Next(); else Press(b.ButtonIndex);
         }
         else if (e is InputEventKey { Pressed: true } k)
         {
             // A key that is held down repeats itself. It skips one thing and not everything after it, or whoever ends the turn with Enter would never see the replay.
             if (k.Echo) { GetViewport().SetInputAsHandled(); return; }
             // Other keys skip too, but then still do what they always do. In a film they only end the film, or a window would open while the replay goes on behind it.
-            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
+            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (!filming && Steering && Steers(k.Keycode)) { GetViewport().SetInputAsHandled(); Tap(k.Keycode); return; } if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
         }
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>

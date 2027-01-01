@@ -32,6 +32,10 @@ public partial class MapStage
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
 
+        /// <summary>How much is drawn so far, and a way to make everything since then fainter.</summary>
+        public (int Shapes, int Words) Here => (c.Count, words.Count);
+        public void Fade((int Shapes, int Words) from, float a) { for (int i = from.Shapes; i < c.Count; i++) c[i] = c[i].Alpha(c[i].A * a); for (int i = from.Words; i < words.Count; i++) words[i] = words[i] with { Tint = words[i].Tint.Alpha(words[i].Tint.A * a), Dark = words[i].Dark * a }; }
+
         // ------------------------------------------------------------ words
 
         /// <summary>Writes a word once everything else is drawn. At is the left end of its baseline, and dark the strength of the shadow around it.</summary>

@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.8: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, a tutorial match, and now sound and music.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.85: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, sound and music, a tutorial match, and now a mouse that holds what it takes and a Politico who speaks up.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -21,20 +21,28 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 | Esc | Close, deselect, go one level up, or open the pause menu |
 | C, R, F, N | Inner circle, Rival Houses, Reforms, the HC |
 | P | Ask your Politico for counsel |
-| 0, 1 to 8 | The Solar System, or one of its worlds |
-| Q, E or Tab | The world before or after this one |
-| W, A, S, D or arrows | Turn the globe, or move the view |
+| 0, 1 to 8 | The Solar System, or one of its worlds. A second 0 brings back the usual view |
+| Q, E or Tab | The world before or after this one. In a city Q and E turn the view |
+| W, A, S, D or arrows | Move the view |
+| + and - | Nearer or farther. At the end of the zoom short presses lead on to the next place, as the wheel does |
 | Home | Your home province |
 | V | Visit the city of the selected province, and leave it again |
+| Page Up, Page Down | In some cities: the next part of the city |
 | Backspace | One level up |
 | M | Globe or flat map |
 | F11 | Full screen |
 
-The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
-Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Medium or Low on the title page.
-Films, the map and the camera are set in the menu (Esc): a film for every turn, only for new scenes, or never; globe or flat map; and a camera that follows the news or stays where it is.
+**The mouse** works the same way everywhere:
+
+- **Left button:** hold it and drag. What you take hold of stays under the pointer: the ground of a world, the space between the worlds, or a street in a city.
+- **Right button:** hold it and drag to turn the view around the Sun, or around a place in a city. A globe turns with either button.
+- **Wheel:** nearer to what lies under the pointer, all the way from the Solar System to a world and down to a city, and back again. The third notch on a world in the Solar System flies there. At the end of a world or a city it takes two notches more to get out or in.
+- **Click:** selects a province, or flies to a world or along a lane. A double click goes one step nearer.
+
+**Mouse and view** on the title page and in the menu (Esc) sets the speed and the direction of the wheel, which way the view turns, whether the world rolls on when you throw it, how long flights take, and whether the camera follows the news in a replay.
+Films and the map are set in the menu: a film for every turn, only for new scenes, or never; and globe or flat map. If the game runs slowly, set Graphics to Medium or Low.
 **Sound** on the title page and in the menu sets how loud everything, the music, the effects and the ambience are.
-The match saves itself after every turn. Matches from version 0.5, 0.6 and 0.7 go on in 0.8. Older saves cannot be opened.
+The match saves itself after every turn. Matches from version 0.5, 0.6, 0.7 and 0.8 go on in 0.85. Older saves cannot be opened.
 
 ## Your Politico
 
@@ -44,6 +52,13 @@ The Politico of your House watches the others for you. They know what your House
 - **They give counsel:** press P. You hear where you stand, what threatens you, what every rival is up to, and what they would do now. One click gives those orders.
 - **They have a view:** in questions and windows a small portrait stands beside a line or two, and a small sign marks the answer that they would give.
 - **They are a person:** the less loyal they are, the less they tell you. While the office is empty, your steward tells you what everybody knows.
+
+## New in 0.85
+
+- **A hand on the worlds:** what you take hold of stays under the pointer, on a globe, between the worlds and in a city. The Solar System can be moved, turned and tilted.
+- **Shorter ways:** flights between worlds take about a second at most, the wheel leads from the Solar System down to a city and back without getting stuck, and a second click during a flight goes straight to the next world.
+- **Mouse and view:** a page of its own for the wheel, the turning of the view, rolling on and the length of flights.
+- **Your Politico speaks up:** they warn you of moves that threaten you, give counsel when you press P, and have a view on decisions, war, truces, bribes, reforms and your claim.
 
 ## New in 0.8
 
@@ -107,7 +122,7 @@ Good places to change things:
     dotnet run --project Tests -c Release -- claims 1500 Careful Mars Augustus
 
 The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC. The fourth shows how often claims are made, how long they stand and why they break.
-`tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
+`tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux), and `tools/check_mouse.sh` drags, throws and zooms on the map.
 `src/Dev.cs` can play the real game from a script and take pictures.
 
 ## Keep it fast

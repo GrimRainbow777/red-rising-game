@@ -58,12 +58,23 @@ public partial class TutorialTest : Node
         if (s.Done == null && guide.NowWay is not { Do: not "" }) { if (guide.Card.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree()) is { Text: not "" } next) await Click(next.GetGlobalRect().GetCenter()); else await Frames(4); return; }
         switch (s.Id)
         {
-            case "turn": { var c = G.Map.Clear.GetCenter(); await Drag(c, c + new Vector2(230, 20)); return; }
-            case "zoom": await Wheel(G.Map.Clear.GetCenter(), true, 4); return;
+            // Whatever moves the map counts for a lesson about moving it. Nothing does during a flight and in the moment after it.
+            case "turn":
+            {
+                var c = G.Map.Clear.GetCenter(); var by = new Vector2(45, 5); await Counts("a drag", 30, () => Drag(c, c + by)); await Counts("a drag with the right button", 30, () => Drag(c, c - by, MouseButton.Right)); await Counts("the key D", 10, () => Key(Godot.Key.D, 8)); if (Guide?.Now == s) await Drag(c, c + by); return;
+                async Task Counts(string what, float least, Func<Task> way) { if (!await Calm()) return; float was = G.Map.Strokes; await way(); if (G.Map.Strokes - was < least) GD.Print($"    BAD: {what} counts {G.Map.Strokes - was:0} px for the lesson"); }
+            }
+            case "zoom":
+            {
+                var c = G.Map.Clear.GetCenter(); await Counts("a notch of the wheel", () => Wheel(c, true, 1)); await Counts("two fingers", async () => { Input.ParseInputEvent(new InputEventMagnifyGesture { Position = GetViewport().GetScreenTransform() * c, Factor = 1.1f }); await Frames(3); }); await Counts("the key +", () => Key(Godot.Key.KpAdd, 3)); if (Guide?.Now == s) await Wheel(c, true, 1); return;
+                async Task Counts(string what, Func<Task> way) { if (!await Calm()) return; float was = G.Map.Notches; await way(); if (G.Map.Notches - was < .4f) GD.Print($"    BAD: {what} counts {G.Map.Notches - was:0.0} notches for the lesson"); }
+            }
             // The other ways that the card names: the wheel, a double click, and the key.
             case "worlds" when dice.Next(2) == 0 && !G.Map.Flying: await Wheel(G.Map.Clear.GetCenter(), false, 24); return;
-            case "visit" when dice.Next(2) == 0 && G.Map.Where(Tutorial.Argyre) is { } town && G.Selected == Tutorial.Argyre: await Click(town); await Click(town, true); await Frames(20); return;
-            case "visited" when dice.Next(2) == 0: await Key(Godot.Key.Backspace); await Frames(20); return;
+            case "back" when dice.Next(2) == 0 && !G.Map.Flying && G.Map.Sphere(World.Mars) is { } red: await Wheel(red.GetCenter(), true, 4); return;
+            case "visit" when dice.Next(2) == 0 && G.Selected == Tutorial.Argyre: for (int i = 0; i < 2 && G.City < 0 && G.Map.Where(Tutorial.Argyre) is { } town; i++) { await Click(town); await Click(town, true); await Frames(50); } return;
+            case "visited" when dice.Next(3) == 0: await Key(Godot.Key.Backspace); await Frames(20); return;
+            case "visited" when dice.Next(2) == 0: await Wheel(G.Map.Clear.GetCenter(), false, 30); await Frames(20); return;
         }
         if (guide.NowAt is { } at)
         {
@@ -80,12 +91,13 @@ public partial class TutorialTest : Node
     {
         Send(new InputEventMouseMotion(), at); await Frames(1); foreach (bool down in new[] { true, false }) { Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0, DoubleClick = twice && down }, at); await Frames(2); } await Frames(4);
     }
-    async Task Drag(Vector2 a, Vector2 b)
+    async Task Drag(Vector2 a, Vector2 b, MouseButton hand = MouseButton.Left)
     {
-        Send(new InputEventMouseMotion(), a); await Frames(1); Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ButtonMask = MouseButtonMask.Left }, a);
-        for (int i = 1; i <= 10; i++) { Send(new InputEventMouseMotion { Relative = (b - a) / 10, ButtonMask = MouseButtonMask.Left }, a.Lerp(b, i / 10f)); await Frames(1); } Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false }, b); await Frames(3);
+        var mask = hand == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right; Send(new InputEventMouseMotion(), a); await Frames(1); Send(new InputEventMouseButton { ButtonIndex = hand, Pressed = true, ButtonMask = mask }, a);
+        for (int i = 1; i <= 10; i++) { Send(new InputEventMouseMotion { Relative = (b - a) / 10, ButtonMask = mask }, a.Lerp(b, i / 10f)); await Frames(1); } Send(new InputEventMouseButton { ButtonIndex = hand, Pressed = false }, b); await Frames(3);
     }
-    async Task Key(Key k) { foreach (bool down in new[] { true, false }) { Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = down }); await Frames(2); } await Frames(2); }
+    async Task<bool> Calm() { var s = Guide?.Now; for (int i = 0; i < 200 && G.Map.Flying; i++) await Frames(1); await Frames(16); return !G.Busy && Guide?.Now == s; }
+    async Task Key(Key k, int frames = 2) { foreach (bool down in new[] { true, false }) { Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = down }); await Frames(frames); } await Frames(2); }
 
     // ------------------------------------------------------------ what it does not ask for
 
@@ -96,7 +108,7 @@ public partial class TutorialTest : Node
         switch (dice.Next(11))
         {
             case 0: await Key(new[] { Godot.Key.Escape, Godot.Key.Enter, Godot.Key.R, Godot.Key.C, Godot.Key.F, Godot.Key.N, Godot.Key.M, Godot.Key.S, Godot.Key.Key3, Godot.Key.Key4, Godot.Key.V, Godot.Key.Backspace, Godot.Key.Key0, Godot.Key.E, Godot.Key.Home }[dice.Next(15)]); break;
-            case 1: { var c = G.Map.Clear; await Drag(c.Position + new Vector2(dice.NextSingle(), dice.NextSingle()) * c.Size, c.GetCenter()); break; }
+            case 1: { var c = G.Map.Clear; await Drag(c.Position + new Vector2(dice.NextSingle(), dice.NextSingle()) * c.Size, c.GetCenter(), dice.Next(2) == 0 ? MouseButton.Left : MouseButton.Right); break; }
             case 2: if (G.V.Regions.Where(r => G.Map.Where(r.Id) != null).ToList() is { Count: > 0 } seen && !G.Busy) await Click(G.Map.Where(seen[dice.Next(seen.Count)].Id)!.Value); break;
             case 9: { var c = G.Map.Clear; await Wheel(c.Position + new Vector2(dice.NextSingle(), dice.NextSingle()) * c.Size, dice.Next(2) == 0, 2 + dice.Next(24)); break; }
             case 10: if (G.V.Regions.Where(r => G.Map.Where(r.Id) != null).ToList() is { Count: > 0 } near && !G.Busy) { var p = G.Map.Where(near[dice.Next(near.Count)].Id)!.Value; await Click(p); await Click(p, true); } break;

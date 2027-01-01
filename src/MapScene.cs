@@ -89,16 +89,16 @@ public partial class MapStage
     /// </summary>
     void Stages(float dt)
     {
-        foreach (var p in solar.Planets) if (p.World is { } w) p.Rest = WorldLens(w, w == built ? Unrolled : 0).Focal * MapGeo.LimbScale; solar.Look(here, lens);
+        foreach (var p in solar.Planets) if (p.World is { } w) p.Rest = WorldLens(w, w == built ? Unrolled : 0).Focal * MapGeo.LimbScale; solar.Look(here, lens, Current, trip != null ? built : null, dt);
         if (built is { } b && b != Current)
         {
             // It stays detailed for as long as it is large, unless another one needs its place.
-            if (Unrolled < .02f && (Current != null || solar.Of(b).Close < .34f)) hold = Math.Max(0, hold - dt / .26f); if (hold == 0 && Current is { } next) Build(next);
+            if (Unrolled < .02f && (Current != null || trip == null || solar.Of(b).Close < .34f)) hold = Math.Max(0, hold - dt / .26f); if (hold == 0 && Current is { } next) Build(next);
         }
         else if (Current is { } w) { Build(w); if (hold > 0 || trip == null || solar.Of(w).Ahead == 1) hold = Math.Min(1, hold + dt / .3f); }   // a flight can begin right beside its goal
         PreloadNext(); Sight(); SetTurn();
 
-        float close = built is { } k ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);
+        float close = built is { } k && (k == Current || trip != null) ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);
         solar.Show(dt, here, lens, built, seen, surface, light, want); solar.Visible = light > 0 || want > 0 || seen < 1; stage.Visible = moons.Visible = seen > 0; stage.Transform = here;
         if (seen > 0 && built is { } on) { var rest = Front(on, true); parked = new(new Basis(rest.Turn), rest.Camera); moons.Transform = parked; ShowStage(on, close, dt); }
         ShowBelt(dt); NameSights(dt);

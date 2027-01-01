@@ -40,7 +40,7 @@ public partial class MapStage
             {
                 fleet.Shine(MapGeo.Sun, MapArt.Of(built!.Value).Air.Darkened(.35f), surface ? new Vector3(0, 0, -1) : Vector3.Down); Fountains(); if (calm > .01f) { float seen = calm * ink; Standing(seen); Havens(seen); Traffic(seen); Squadrons(seen); } ShowBattle();
             }
-            else if (face == null) { fleet.Shine(MapGeo.Sun, Colors.Black, Vector3.Down); Highways(); FarHavens(); Squadrons(ink); }
+            else if (face == null) { fleet.Shine(MapGeo.Sun, Colors.Black, Vector3.Down); Highways(); FarHavens(dt); Squadrons(ink); }
         }
         fleet.Send();
     }

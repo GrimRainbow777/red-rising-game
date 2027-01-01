@@ -18,6 +18,8 @@ public sealed record Stop(string Name, Vector2 On, float Az, float Down, float A
     public float Lift { get; init; }
     /// <summary>The floor of this stop, where it is not the highest floor of the plan. Rooms above and below each other are told apart by it.</summary>
     public Func<Vector2, float>? Floor { get; init; }
+    /// <summary>A floor that lies lower than this is none. There is only air or space between the decks, and the camera keeps its height over it.</summary>
+    public float Gap { get; init; } = float.MinValue;
     /// <summary>Where the camera cannot be, such as rock. Asked in addition to roofs and floors.</summary>
     public Func<Vector3, bool>? Solid { get; init; }
     /// <summary>Another sky, for a place that is not under the same one, such as the surface above a mine. The camera goes there through mist.</summary>

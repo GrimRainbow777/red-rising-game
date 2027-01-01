@@ -23,7 +23,7 @@ public partial class MapStage : Control
     /// <summary>The world on the screen, or null for the Solar System.</summary>
     public World? Current { get; private set; }
     /// <summary>Unrolls the globe into a flat map.</summary>
-    public bool Flat { get; set; }
+    public bool Flat { get => flat; set { if (value == flat) return; Keep(); flat = value; Reshape(); } } bool flat;
     /// <summary>The part of this control that no panel covers. The planet is centred and sized to fit in it.</summary>
     public Rect2 Clear { get => clear; set => clear = value; }
     /// <summary>How far the orders reach to the right. Their list grows upwards into the free part, so nothing stands in its lower left corner. 0 without such a list.</summary>
@@ -82,7 +82,7 @@ public partial class MapStage : Control
         ClipContents = false; MouseFilter = MouseFilterEnum.Stop; FocusMode = FocusModeEnum.None;
         AddChild(space); space.AddChild(cam); cam.AddChild(sky); space.AddChild(solar); space.AddChild(stage); space.AddChild(moons); space.AddChild(moonsFar);
         space.AddChild(MapLight.Make());
-        MakeSights(); MakeLayers(); this.Add(cover).Fill(); VisibilityChanged += OnVisible; MouseExited += () => { mouseIn = false; if (grip == Grip.None) Hover(); dirty = true; }; MouseEntered += () => mouseIn = true;
+        this.Add(blink).Fill(); MakeSights(); MakeLayers(); this.Add(cover).Fill(); VisibilityChanged += OnVisible; MouseExited += () => { mouseIn = false; if (grip == Grip.None) Hover(); dirty = true; }; MouseEntered += () => mouseIn = true;
         foreach (var p in solar.Planets) { MapArt.Get<Texture2D>(MapArt.SmallPath(p.Body.Look.Art)); p.Body.Warm(); }
         MapWarm.Up(cam); Refresh();
     }
@@ -100,20 +100,19 @@ public partial class MapStage : Control
 
     // ------------------------------------------------------------ where to look
 
-    /// <summary>Flies to a world, or out to the Solar System when w is null. For the world on the screen it goes back to the widest view.</summary>
-    public void ShowWorld(World? w, bool instant = false) { Skip(); if (w == Current && diving < 0 && !instant) { ZoomTo = 1; panning = true; panX.To = panY.To = 0; } else Go(w, instant); }
+    /// <summary>Flies to a world, or out to the Solar System when w is null. For the world on the screen it goes back to the widest view, and for the Solar System to the composed one. The second half of a double click does not count for that.</summary>
+    public void ShowWorld(World? w, bool instant = false) { Skip(); if (w == Current && diving < 0 && !instant) { if (trip != null && !rising || clock - set < .6) return; other = null; Return(w == null ? default : new(lon.To, lat.To)); } else Go(w, instant); }
 
     /// <summary>Gives the map to a player. People who share the screen each come back to where they were looking, and never see what the one before them was looking at.</summary>
     public void Watch(int seat, World? start)
     {
-        if (watcher == seat) return; Skip(); if (watcher >= 0) looks[watcher] = (Current, new(kept)); watcher = seat;
-        var (at, old) = looks.GetValueOrDefault(seat, (start, [])); Go(null, true); kept.Clear(); foreach (var (w, look) in old) kept[w] = look; Go(at, true);
+        if (watcher == seat) return; Skip(); Keep(); if (watcher >= 0) looks[watcher] = (Current, new(kept)); watcher = seat;
+        var (at, old) = looks.GetValueOrDefault(seat, (start, [])); Go(null, true); kept.Clear(); foreach (var (w, look) in old) kept[w] = look; Stand(kept.GetValueOrDefault(Page(null))); if (at != null) Go(at, true); else Snap();
     }
-    int watcher = -1; readonly Dictionary<int, (World? At, Dictionary<World, (double Lon, double Lat)> Kept)> looks = [];
-    readonly Dictionary<World, (double Lon, double Lat)> kept = [];   // where each globe was left
+    int watcher = -1; readonly Dictionary<int, (World? At, Dictionary<(World? World, bool Flat), Stay> Kept)> looks = [];
 
-    /// <summary>Turns the globe so that a province faces the player, flying to its world first if needed. Close also moves nearer.</summary>
-    public void Focus(int region, bool close = false) { Skip(); Aim(region); if (close && Current == Lore.Regions[region].World) Approach(region); }
+    /// <summary>Brings a province to the middle of the picture, flying to its world first if needed. Close also moves nearer.</summary>
+    public void Focus(int region, bool close = false) { Skip(); Aim(region, close); }
 
     /// <summary>
     /// Dives from wherever the camera is to the city of a province. Once nothing but cloud can be seen, there is called.
@@ -121,19 +120,21 @@ public partial class MapStage : Control
     /// </summary>
     public void Dive(int region, Action there)
     {
-        Skip(); if (Lore.Regions[region].World is var w && !Open(w)) return; Go(w); diving = shroud = region; landed = there; FaceTown(region); Launch(Flight.Pace.Dive, .9f, 1.7f); WorldChanged?.Invoke();
+        Skip(); if (Lore.Regions[region].World is var w && !Open(w)) return; Go(w); Keep(); LetGo(); edge.Clear(); rising = false; diving = shroud = region; landed = there; FaceTown(region); Launch(Flight.Pace.Dive); WorldChanged?.Invoke();
     }
     /// <summary>The way back up. It begins in the clouds over the province.</summary>
     public void Climb(int region)
     {
-        var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; solar.Fit(solar.View(GetViewportRect().Size, room, 0, 0)); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To); now = before = Below(region); Launch(Flight.Pace.Climb, 1.1f, 1.1f);
-        kept[w] = (Projection.Wrap(lon.X), lat.X); hover = Hot.None; dirty = true; (over, spent, wheelAt) = (-1, true, clock);   // the turn of the wheel that left the city ends here
-        AimAt(lon.X, Math.Clamp(lat.X, -1, 1));
+        var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; Compose(); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To);
+        // A moon or a station comes back to where it stood in the picture.
+        var shift = Lore.Regions[region].Satellite ? Facing(w).Shift : default; panX.Set(shift.X); panY.Set(shift.Y); panning = false;
+        now = before = Below(region); edge.Clear(); (spun, spunAt) = (-1, clock + .16); rising = true; Launch(Flight.Pace.Climb);   // the wheel may still be turning, and for a moment the city takes its notches away
+        double most = Tilts(zoom.To, Flat ? 1 : 0); AimAt(lon.X, Math.Clamp(lat.X, -most, most)); hover = Hot.None; dirty = true;
     }
-    /// <summary>Breaks off a dive, or goes one level up: from a world to the Solar System. Returns false when there is nothing above.</summary>
+    /// <summary>Breaks off a dive, back to the view that it began with, or goes one level up: from a world to the Solar System. Returns false when there is nothing above.</summary>
     public bool Up()
     {
-        if (diving >= 0) { diving = -1; landed = null; AimAt(lon.X, Math.Clamp(lat.X, -1, 1)); Launch(); WorldChanged?.Invoke(); return true; }
+        if (diving >= 0) { diving = -1; landed = null; rising = true; Return(Facing(Current!.Value) with { Near = zoom.To }); Launch(); WorldChanged?.Invoke(); return true; }
         if (Current == null) return false; ShowWorld(null); return true;
     }
     /// <summary>The province the camera is diving to, or -1.</summary>

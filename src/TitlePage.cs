@@ -35,7 +35,7 @@ public partial class TitlePage : MenuPage
         void Small(string text, Action press, string note = "") => side.Add(new Aside(text, press, note));
         Small("How to play", () => Menu.Go(new HowToPage())); Small("Credits", () => Menu.Go(new CreditsPage()));
         var screen = side.Add(new Aside("Full screen", Main.ToggleFullScreen, "F11")); var window = GetWindow(); void Turn() => screen.Word = Settings.Full ? "Window" : "Full screen"; Turn(); window.SizeChanged += Turn; TreeExiting += () => window.SizeChanged -= Turn;   // the button says what a press brings, as in the menu of the match
-        Aside graphics = null!; graphics = side.Add(new Aside("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); }, "Medium")); Say(); Small("Sound", () => Menu.Go(new SoundPage())); Small("Quit", Main.Quit);
+        Aside graphics = null!; graphics = side.Add(new Aside("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); }, "Medium")); Say(); Small("Sound", () => Menu.Go(new SoundPage())); Small("Mouse and view", () => Menu.Go(new MousePage())); Small("Quit", Main.Quit);
         void Say() { var now = Settings.Graphics.First(x => x.Level == Settings.Level); graphics.Note = now.Name; graphics.TooltipText = now.Tip; }
 
         var foot = this.Add(Kit.Label($"Version {ProjectSettings.GetSetting("application/config/version")}. A private fan project.", 14, Ui.Mute)); foot.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 20);
