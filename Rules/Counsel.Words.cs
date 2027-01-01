@@ -167,6 +167,8 @@ The fleet of {A} lies over {W}, where we hold {Lands}. We are at peace, and a go
 The fleet of {A} is over {W}, and {P} could fall: {C}. Beat that fleet, and the danger is gone for a while.
 @war
 {A} is strong enough for an Iron Rain on {P}, and it would succeed with a chance of {C}. What counts then are the legions that stand there.
+If an Iron Rain of {A} fell on {P}, we would lose it with a chance of {C}. It would cost them a great deal of helium-3, so it is a worry and no certainty.
+Do not forget the sky over {P}. {A} could come from there, and their chance would be {C}.
 @war safe
 {P} is safe from the ground, but not from the sky. An Iron Rain of {A} could take {it} with a chance of {C}.
 @war proud
@@ -1844,6 +1846,24 @@ There is a blood feud between us and {A}. They will not hurry, and they will not
 {A}: {N} provinces, at war with us. {Host} at our border.
 @peace near raa
 {A}: {N} provinces, {S} standing. Peace, as long as it suits both.
+@war soft
+Of all the land of {A} that lies next to ours, {P} is the softest. Our chance there is {C}.
+{A} is at war with us, with {N} provinces behind them. If we go for one of these, {P} is the one: {C}.
+@war massed
+{A} has {Host} along our border, and we have fewer there. That is no parade.
+@war
+Our war with {A} goes on. They have {N} provinces and {S} standing, and neither of us looks tired of it.
+{A} has {N} provinces and {S} standing, and every one of their captains knows the way to us.
+@truce
+Until {Until} there is a truce with {A}. They have {N} provinces and {S} standing, and time to grow.
+@peace soft
+{A} has left {P} thin, right beside us. It would take a declaration of war, and then our chance would be {C}.
+@peace near
+We have a border and a peace with {A}, and nothing that is written down. They have {N} provinces and {S} standing.
+{A} lives next door, with {N} provinces and {S} standing. As long as others worry them more than we do, it will stay quiet.
+@peace far
+{A} is far from our borders, with {N} provinces and {S} standing. What they do there reaches us only through the Senate.
+There is a lot of land between us and {A}. They have {N} provinces and {S} standing, so count them and do not fear them.
 [rival human]
 @any
 {A} has {N} provinces and {S} standing. A person leads them, so watch what they do and trust nothing that I guess.
@@ -1853,6 +1873,9 @@ There is a blood feud between us and {A}. They will not hurry, and they will not
 [rival soon]
 @any
 {A} has {N} provinces and lacks {Lack} for a claim. Whatever they do next will be about that.
+@any
+{A} could claim {Seat} soon. They have {N} provinces, and lack only {Lack}.
+Watch {A}. With {N} provinces, all that stands between them and a claim is {Lack}.
 
 [heeded]
 @any
