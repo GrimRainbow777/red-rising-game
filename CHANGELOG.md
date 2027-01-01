@@ -10,7 +10,7 @@ Branch `versions/0.85`. Two wishes from playing: moving between the worlds felt 
 
 - **The left button holds what is under the pointer,** everywhere: the ground of a globe, the space between the worlds, the flat map and the streets of a city. In the Solar System and in the cities the buttons have changed places: left moves, right turns
 - **The Solar System is a place to move in:** drag it, turn it around the Sun, tilt it, and zoom towards any world. It stays as you left it, and 0 brings the usual view back
-- **The wheel** leads from the Solar System to a world and down to a city and back, always towards the pointer, slowly or quickly turned alike
+- **The wheel** leads from the Solar System to a world and down to a city and back, always towards the pointer, slowly or quickly turned alike. One turn of it leads to one place and never straight through to the next, and the small steps of a touchpad count as well
 - **Flights** take half a second to about one second, can be sent elsewhere on the way, and can be made quick or left out
 - **In a replay** you can take over the camera without ending it
 - **Mouse and view,** a new page on the title page and in the menu: speed and direction of the wheel, the way the view turns, rolling on, flights, and whether the camera follows the news
