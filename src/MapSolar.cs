@@ -70,7 +70,9 @@ public partial class MapSolar : Node3D
     }
 
     /// <summary>The composed view, chosen so that every playable world fits into the free part of the screen. The player moves the camera away from here, but its lens stays the same.</summary>
-    public Pose View(Vector2 view, Rect2 clear)
+    /// <param name="left">What a note covers on the left side. The picture gets smaller and moves away from it, but everything stands where it always does.</param>
+    /// <param name="right">The same on the right side.</param>
+    public Pose View(Vector2 view, Rect2 clear, float left = 0, float right = 0)
     {
         float aspect = clear.Size.X / Math.Max(clear.Size.Y, 1), tilt = Mathf.Lerp(.95f, .56f, MapGeo.Smooth(.8f, 2.2f, aspect)), far = 44; narrow = MapGeo.Smooth(1.75f, 1.15f, aspect); broad = MapGeo.Smooth(1.9f, 2.4f, aspect);
         var facing = Basis.FromEuler(new Vector3(-tilt, 0, 0)); var pose = new Pose { Tilt = tilt, At = facing.Z * far };
@@ -84,7 +86,7 @@ public partial class MapSolar : Node3D
         }
         lo.Y = Math.Min(lo.Y, top * 1.03f);   // the outer planets as well
         // Room for the names under the planets.
-        var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y));
+        var room = new Rect2(clear.Position + new Vector2(left + 46, 26), (clear.Size - new Vector2(left + right + 92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y));
         pose.Lens = new Lens { View = view, Focal = focal, Centre = room.GetCenter() - (lo + hi) / 2 * focal }; return pose;
     }
     public float Narrow => narrow; float narrow, broad;   // 0 to 1: how much the free space is too narrow, or too low, for the usual places

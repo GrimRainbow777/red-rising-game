@@ -100,8 +100,8 @@ public partial class MapStage : Control
 
     // ------------------------------------------------------------ where to look
 
-    /// <summary>Flies to a world, or out to the Solar System when w is null. For the world on the screen it goes back to the widest view, and for the Solar System to the composed one.</summary>
-    public void ShowWorld(World? w, bool instant = false) { Skip(); if (w == Current && diving < 0 && !instant) { other = null; Return(w == null ? default : new(lon.To, lat.To)); } else Go(w, instant); }
+    /// <summary>Flies to a world, or out to the Solar System when w is null. For the world on the screen it goes back to the widest view, and for the Solar System to the composed one. The second half of a double click does not count for that.</summary>
+    public void ShowWorld(World? w, bool instant = false) { Skip(); if (w == Current && diving < 0 && !instant) { if (trip != null && !rising || clock - set < .6) return; other = null; Return(w == null ? default : new(lon.To, lat.To)); } else Go(w, instant); }
 
     /// <summary>Gives the map to a player. People who share the screen each come back to where they were looking, and never see what the one before them was looking at.</summary>
     public void Watch(int seat, World? start)
@@ -125,7 +125,10 @@ public partial class MapStage : Control
     /// <summary>The way back up. It begins in the clouds over the province.</summary>
     public void Climb(int region)
     {
-        var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; Compose(); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To); panX.Set(0); panY.Set(0); now = before = Below(region); edge.Clear(); rising = true; Launch(Flight.Pace.Climb);
+        var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; Compose(); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To);
+        // A moon or a station comes back to where it stood in the picture.
+        var shift = Lore.Regions[region].Satellite ? Facing(w).Shift : default; panX.Set(shift.X); panY.Set(shift.Y); panning = false;
+        now = before = Below(region); edge.Clear(); (spun, spunAt) = (-1, clock + .16); rising = true; Launch(Flight.Pace.Climb);   // the wheel may still be turning, and for a moment the city takes its notches away
         double most = Tilts(zoom.To, Flat ? 1 : 0); AimAt(lon.X, Math.Clamp(lat.X, -most, most)); hover = Hot.None; dirty = true;
     }
     /// <summary>Breaks off a dive, back to the view that it began with, or goes one level up: from a world to the Solar System. Returns false when there is nothing above.</summary>

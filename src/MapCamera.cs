@@ -10,11 +10,12 @@ namespace RedRising;
 public partial class MapStage
 {
     Spring roomX, roomY, roomW, roomH; Rect2 room;               // Clear, on its way to its new value, in canvas coordinates
+    Spring berthL, berthR;                                       // what a note beside the map takes from the Solar System on the left and on the right
     Spring lon, lat; bool aiming; double lonWas, latWas;          // where the globe on the screen points, in radians, and whether it turns to a goal by itself
     Spring zoom, panX, panY; bool panning; (Vector2 At, bool Sky)? pin;   // the lens: logarithm of the zoom, a shift in pixels, and what stays in place while zooming: a canvas point, with or without ground below it, or a place on the plane of the orbits
     Spring swing, tilt, offX, offZ;                               // the Solar System: how far the camera has gone round the Sun and up or down, and the place on the plane of the orbits that it looks at, measured from the Sun
     Spring unroll; float Unrolled => (float)unroll.X;             // from 0, a globe, to 1, a flat map
-    Shot now, before; float lastDt; Flight? trip; Spring haste = new() { X = 1, To = 1 }; World? left; bool rising;   // haste: the wheel drives a flight on or brakes it. Left: where it began. Rising: it comes up from a city
+    Shot now, before; float lastDt; Flight? trip; Spring haste = new() { X = 1, To = 1 }; World? left; bool rising; double set = -9;   // haste: the wheel drives a flight on or brakes it. Left: the last place where the camera really was. Rising: it comes up from a city. Set: when it has set out for another place
     int diving = -1, shroud = -1; Action? landed;                 // the province whose city the camera is going to, and the one whose clouds are on the screen
     Lens lens; Vector3 ball; float ballSize = 1; Transform3D here = Transform3D.Identity, parked = Transform3D.Identity;   // the world on the screen as the camera sees it; the camera now; and the camera at rest before this world
     Basis skyBase = Basis.FromEuler(new(.25f, .7f, 0)), skyDrift = Basis.Identity;
@@ -39,7 +40,7 @@ public partial class MapStage
     bool elsewhere, turning; double lastMove = -9;
     void Notice(bool moves) { if (moved = moves) lastMove = clock; elsewhere = Math.Abs(Projection.Wrap(swing.X)) + Math.Abs(tilt.X) + Math.Abs(zoom.X) + Off.Length() > 1e-3; turning = elsewhere && clock - lastMove < .3; }
     /// <summary>Composes the Solar System for the room that there is now.</summary>
-    void Compose() => solar.Fit(wide = solar.View(GetViewportRect().Size, room));
+    void Compose() => solar.Fit(wide = solar.View(GetViewportRect().Size, room, (float)berthL.X, (float)berthR.X));
     /// <summary>The camera at rest over the Solar System. The composed lens stays, and the camera itself moves: over the plane of the orbits, round the Sun, up and down, and nearer.</summary>
     Shot Whole() => new()
     {
@@ -74,7 +75,7 @@ public partial class MapStage
     {
         if (w is { } x && !Open(x)) return;
         everShown = true; if (w == Current && diving < 0) return;
-        Keep(); LetGo(); left = Current; diving = -1; landed = null; Current = w; hover = Hot.None; tip.Visible = false; dirty = true; edge.Clear(); toward = null; other = null; framed = -1; pin = null; panning = aiming = rising = false; Stop();
+        Keep(); LetGo(); if (trip == null || rising) left = Current; if (!instant) set = clock; diving = -1; landed = null; Current = w; hover = Hot.None; tip.Visible = false; dirty = true; edge.Clear(); toward = null; other = null; framed = -1; pin = null; panning = aiming = rising = false; Stop();
         var stay = w is { } on ? to ?? Facing(on) : kept.GetValueOrDefault(Page(null)); zoom.Set(stay.Near); panX.Set(stay.Shift.X); panY.Set(stay.Shift.Y); if (w == null) Stand(stay);
         if (w is { } next)
         {
@@ -86,15 +87,15 @@ public partial class MapStage
     }
     void Launch(Flight.Pace pace = Flight.Pace.Glide)
     {
-        drift = rising || Current == null ? -1 : 1; haste.Set(1); SoundFlight(pace); if (Settings.Flights == Trips.None && !showcase) { Snap(); blink.Color = Night; return; }
+        drift = rising || Current == null ? -1 : 1; haste.Set(1); if (Settings.Flights == Trips.None && !showcase) { Snap(); blink.Color = Night; return; }
         // The replay and the menu keep their own calm pace.
-        var time = showcase ? new Flight.Time(.50f, .27f, .80f, 1.60f) : Playing ? new(.50f, .27f, .64f, .95f) : Settings.Flights == Trips.Quick ? new(.15f, .095f, .25f, .55f) : new(.30f, .19f, .50f, 1.10f); trip = placed ? new Flight(now, before, lastDt, Goal, built == Current, pace, time) : null;
+        var time = showcase ? new Flight.Time(.50f, .27f, .80f, 1.60f) : Playing ? new(.50f, .27f, .64f, .95f) : Settings.Flights == Trips.Quick ? new(.15f, .095f, .25f, .55f) : new(.30f, .19f, .50f, 1.10f); trip = placed ? new Flight(now, before, lastDt, Goal, built == Current, pace, time) : null; SoundFlight(pace);
     }
     readonly ColorRect blink = new() { Color = Colors.Transparent, MouseFilter = MouseFilterEnum.Ignore };   // covers the cut from one place to the next for a moment, when the player wants no flights
     /// <summary>Puts everything where it belongs at once.</summary>
     void Snap()
     {
-        trip = null; deaf = clock + .2; if (face != Current) ink = 0;   // without a flight the names of the last place have no time to fade
+        trip = null; deaf = clock + .2; spent = true; if (face != Current) ink = 0;   // without a flight the names of the last place have no time to fade
         if (Current is { } w) { Build(w); hold = 1; lon.Set(lon.To); lat.Set(lat.To); (lonWas, latWas) = (lon.X, lat.X); aiming = false; unroll.Set(Flat && !showcase && surface ? 1 : 0); foreach (var s in sats) s.Pop = 1; }
         else { hold = 0; unroll.Set(0); }
         if (placed) { Compose(); now = before = Goal; }
@@ -156,7 +157,7 @@ public partial class MapStage
         var (ground, picture) = ((lon.X, lat.X), Picture); Listen(dt); Unroll(dt); Zoom(dt); Handle(); Roll(dt); SetTurn(); solar.Turn((float)(swing.X - picture.Swing), (float)tilt.X); Notice(ground != (lon.X, lat.X) || picture != Picture);
         if (trip != null || grip != Grip.None || moved && (Unrolls || picture != Picture)) Calm(); if (blink.Color.A > 0) blink.Color = blink.Color with { A = MapGeo.Damp(blink.Color.A, 0, 14, dt) };   // a gas giant that turns by itself is no reason to close a card
 
-        var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste.To = 1 + (haste.To - 1) * Math.Exp(-1.5 * dt); haste.Step(10, dt); trip.Step(dt * (float)haste.X); now = trip.Show(goal); if (trip.T >= 1) { trip = null; rising = false; deaf = clock + .2; before = before.Onto(goal); } }
+        var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste.To = 1 + (haste.To - 1) * Math.Exp(-1.5 * dt); haste.Step(10, dt); trip.Step(dt * (float)haste.X); now = trip.Show(goal); if (trip.T >= 1) { trip = null; rising = false; deaf = clock + .2; spent = true; before = before.Onto(goal); } }
         lens = now.Lens(GetViewportRect().Size); here = new(new Basis(now.Turn), now.Camera); cam.Transform = here; Sight(); if (act != null) lens.Centre += Shaken;
         lens.Apply(cam, Math.Min(.02f, now.High * .2f)); Stages(dt); Clouds(dt);
 
@@ -180,6 +181,9 @@ public partial class MapStage
         var c = want.GetCenter(); if (!placed) { roomX.Set(c.X); roomY.Set(c.Y); roomW.Set(want.Size.X); roomH.Set(want.Size.Y); }
         (roomX.To, roomY.To, roomW.To, roomH.To) = (c.X, c.Y, want.Size.X, want.Size.Y); roomX.Step(9, dt, .01); roomY.Step(9, dt, .01); roomW.Step(9, dt, .01); roomH.Step(9, dt, .01);
         var size = new Vector2((float)roomW.X, (float)roomH.X); room = new(new Vector2((float)roomX.X, (float)roomY.X) - size / 2, size);
+        // No world may lie hidden under a note. That is settled before the camera comes to the Solar System, and there the picture stands still, whatever notes come and go.
+        if (Current != null || !placed) { var n = Aside; bool left = n.GetCenter().X < c.X; float takes = n.Size.X < 2 || Playing ? 0 : Math.Min((left ? n.End.X - want.Position.X : want.End.X - n.Position.X) - 30, want.Size.X * .3f); berthL.To = left ? Math.Max(0, takes) : 0; berthR.To = left ? 0 : Math.Max(0, takes); if (!placed) { berthL.Set(berthL.To); berthR.Set(berthR.To); } }
+        berthL.Step(9, dt, .01); berthR.Step(9, dt, .01);
     }
     /// <summary>Works out how the camera sees the world on the screen.</summary>
     void Sight()
@@ -203,8 +207,8 @@ public partial class MapStage
     /// <summary>The lens moves towards the wanted zoom, and what lies under the pointer stays there. At both ends the picture gives way a little to the wheel.</summary>
     void Zoom(float dt)
     {
-        edge.Step(dt); double most = Math.Log(Most), was = Math.Clamp(zoom.X, 0, most), to = zoom.To = Math.Clamp(zoom.To, 0, most); if (edge.Lean < 0 && to == 0 || edge.Lean > 0 && to == most) zoom.To += .1 * edge.Lean;
-        zoom.Step(showcase ? 6 : 19, dt); zoom.To = to; double now = Math.Clamp(zoom.X, 0, most); if (now == was || trip != null) return;
+        edge.Step(dt); double most = Math.Log(Most), top = Current == null ? most : most + .1, was = Math.Clamp(zoom.X, 0, top), to = zoom.To = Math.Clamp(zoom.To, 0, most); if (edge.Lean < 0 && to == 0 || edge.Lean > 0 && to == most) zoom.To += .1 * edge.Lean;
+        zoom.Step(showcase ? 6 : 19, dt); zoom.To = to; double now = Math.Clamp(zoom.X, 0, top); if (now == was || trip != null) return;
         if (Current == null) { if (!panning && grip != Grip.Plane) { var off = Nearer(was, now); offX.X = offX.To = off.X; offZ.X = offZ.To = off.Y; } } else if (pin is { } p && !Dragging) Near(p.At, p.Sky, (float)Math.Exp(now - was));
     }
 

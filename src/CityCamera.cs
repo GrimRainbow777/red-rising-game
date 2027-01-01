@@ -118,10 +118,10 @@ public partial class CityCamera : Camera3D
         var (free, up) = Way(); if (dt == 0) close = free / away; else if (!into || free < close * away) close = MapGeo.Damp(close, free / away, free < close * away ? 10 : 4, dt); var p = Eye(away * close); float least = Floor(Flat(p)) + Mathf.Lerp(StreetEye - .15f, 6, MapGeo.Smooth(110, 260, away));
         up = Math.Max(up, least - p.Y); if (Roofed) up = Math.Min(up, Plan.Roof(Flat(p)) - 12 - p.Y); lift = dt == 0 ? up : MapGeo.Damp(lift, up, up - lift > 6 ? 10 : 5, dt);
     }
-    /// <summary>Some notches of the wheel, as a part of the distance. Where a wall holds the eye they count from there. On the way out they lead up from the street and over the roofs, higher if there is no other way, so that none of them is without effect.</summary>
+    /// <summary>Some notches of the wheel, as a part of the distance. Near the ground each of them is longer, or the way between a street and the whole city would be endless. Where a wall holds the eye they count from there. On the way out they lead up from the street and over the roofs, higher if there is no other way, so that none of them is without effect.</summary>
     public void Notches(float notches)
     {
-        float k = MathF.Exp(-notches), to = Away * k, here = away * close; if (close < .9f && notches > 0) to = Math.Min(Away, here) * k; else if (notches < 0) { Down = Math.Max(Down, Math.Min(At.Down, 24) * MapGeo.Smooth(20, 200, to)); if (close < .9f) (to, Down) = Out(to, here * 1.12f); } Away = Math.Clamp(to, Nearest, Widest);
+        float k = MathF.Exp(-notches * (1 + 1.2f * MapGeo.Smooth(260, 30, Away) * MapGeo.Smooth(100, 600, Widest))), to = Away * k, here = away * close; if (close < .9f && notches > 0) to = Math.Min(Away, here) * k; else if (notches < 0) { Down = Math.Max(Down, Math.Min(At.Down, 24) * MapGeo.Smooth(12, 120, to)); if (close < .9f) (to, Down) = Out(to, here * 1.12f); } Away = Math.Clamp(to, Nearest, Widest);
     }
     (float Away, float Down) Out(float to, float more)
     {

@@ -229,7 +229,7 @@ public partial class Guide : Control
     {
         var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = (aim is { Size.X: < 90 } small && !pin ? small.GrowIndividual(-1, 4, -1, 4) : aim?.Grow(pin ? 0 : 4))?.Intersection(new Rect2(default, g.Size).Grow(-6));   // something at the edge of the screen keeps a whole frame, and a narrow button leaves the words beside it alone
         if (hole is { } h && (shade.Hole == null || shade.Hole.Value.GetCenter().DistanceTo(h.GetCenter()) > 90)) shade.Jump(h);
-        shade.Hole = hole; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && aim == null ? 0 : Strict ? .58f : .22f;
+        shade.Hole = hole; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && (aim == null || g.Map.Current == null) ? 0 : Strict ? .58f : .22f;
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
         if (hole is { } f) { sinceSide += dt; if (sinceSide > .3f || f.GetCenter().DistanceTo(aside.GetCenter()) > 60) (sinceSide, aside, side) = (0, f, Free(f)); }
         ring.Lie(shade.Frame, shade.Ring, side, dt);

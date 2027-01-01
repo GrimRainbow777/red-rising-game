@@ -185,7 +185,7 @@ public partial class MapStage
     {
         if (story != null) { story.Stop(cut ? .15f : .5f, !cut); story = null; } EndFilm(cut); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         Unseen = cut ? 0 : unseen; live.End(cut, Small);
-        bool back = cut || best?.World == null, there = Current == home; LetGo(); if (!there) kept[Page(home)] = homeAt;
+        bool back = cut || best?.World == null, there = Current == home; if (!seized) LetGo(); if (!there) kept[Page(home)] = homeAt;
         if (!seized)
         {
             if (back && there) Return(homeAt); else if (back) Go(home); else if (best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World && !Settings.Steady) Aim(best.What.Region, told: true);
@@ -206,10 +206,10 @@ public partial class MapStage
         void Next() { if (film) NextReel(); else Skip(); }
         if (e is InputEventMouse m) mouse = m.Position;
         if (e is InputEventMouseMotion && grip != Grip.None) { GetViewport().SetInputAsHandled(); Move(); }
-        else if (e is InputEventMouseButton { Pressed: false } up) { if (grip == Grip.None || up.ButtonIndex != button) return; GetViewport().SetInputAsHandled(); if (Release()) Next(); }
+        else if (e is InputEventMouseButton { Pressed: false } up) { if (!down.Contains(up.ButtonIndex)) return; GetViewport().SetInputAsHandled(); if (Release(up.ButtonIndex)) Next(); }
         else if (e is InputEventMouseButton b)
         {
-            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && !filming) Wheel(b); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight || grip != Grip.None) return;
+            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && !filming) Wheel(b); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight) return; if (grip != Grip.None) { Press(b.ButtonIndex); return; }
             // The second half of a double click on End turn comes when the replay is already there, and does not mean it.
             bool late = b.DoubleClick && !heard; heard = true; if (late) return; if (filming) Next(); else Press(b.ButtonIndex);
         }
@@ -218,7 +218,7 @@ public partial class MapStage
             // A key that is held down repeats itself. It skips one thing and not everything after it, or whoever ends the turn with Enter would never see the replay.
             if (k.Echo) { GetViewport().SetInputAsHandled(); return; }
             // Other keys skip too, but then still do what they always do. In a film they only end the film, or a window would open while the replay goes on behind it.
-            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (!filming && Steering && Steers(k.Keycode)) { GetViewport().SetInputAsHandled(); return; } if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
+            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (!filming && Steering && Steers(k.Keycode)) { GetViewport().SetInputAsHandled(); Tap(k.Keycode); return; } if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
         }
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>

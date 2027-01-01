@@ -24,7 +24,7 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 | 0, 1 to 8 | The Solar System, or one of its worlds. A second 0 brings back the usual view |
 | Q, E or Tab | The world before or after this one. In a city Q and E turn the view |
 | W, A, S, D or arrows | Move the view |
-| + and - | Nearer or farther |
+| + and - | Nearer or farther. At the end of the zoom short presses lead on to the next place, as the wheel does |
 | Home | Your home province |
 | V | Visit the city of the selected province, and leave it again |
 | Page Up, Page Down | In some cities: the next part of the city |
@@ -36,7 +36,7 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 
 - **Left button:** hold it and drag. What you take hold of stays under the pointer: the ground of a world, the space between the worlds, or a street in a city.
 - **Right button:** hold it and drag to turn the view around the Sun, or around a place in a city. A globe turns with either button.
-- **Wheel:** nearer to what lies under the pointer, all the way from the Solar System to a world and down to a city, and back again.
+- **Wheel:** nearer to what lies under the pointer, all the way from the Solar System to a world and down to a city, and back again. The third notch on a world in the Solar System flies there. At the end of a world or a city it takes two notches more to get out or in.
 - **Click:** selects a province, or flies to a world or along a lane. A double click goes one step nearer.
 
 **Mouse and view** on the title page and in the menu (Esc) sets the speed and the direction of the wheel, which way the view turns, whether the world rolls on when you throw it, how long flights take, and whether the camera follows the news in a replay.

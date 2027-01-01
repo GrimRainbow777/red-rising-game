@@ -12,7 +12,7 @@ public partial class MapStage
 {
     /// <summary>What the hand does. Waits: a button is down, but nothing has been dragged yet. Plane: the plane of the orbits. Orbit: the view goes round the middle of the picture, and nothing is held.</summary>
     enum Grip { None, Waits, Globe, Flat, Picture, Plane, Orbit }
-    Grip grip; MouseButton button; Vector2 pressed, carried; bool far, caught; Throw thrown;   // far: the pointer has left the place where the button went down. Caught: the button has stopped something that was rolling
+    Grip grip; readonly List<MouseButton> down = []; Vector2 pressed, carried; bool far, caught; double stood; Throw thrown;   // down: the button that was pressed last counts, and the one before it goes on when that comes up. Far: the pointer has left the place where the button went down, and stood says until when it was there. Caught: this press is no click, because it has stopped something that was rolling or is not the only one
     bool Dragging => grip > Grip.Waits;
     /// <summary>A flight cannot be steered by hand until it has nearly arrived, and a dive leads to its city.</summary>
     bool Steerable => diving < 0 && (trip == null || trip.T >= .6f);
@@ -20,15 +20,18 @@ public partial class MapStage
     /// <summary>A button goes down. That alone changes nothing, except that a hand on something that rolls stops it.</summary>
     void Press(MouseButton b)
     {
-        grip = Grip.Waits; button = b; pressed = mouse; far = caught = false; if (trip != null || aiming || panning) return;
+        down.Remove(b); down.Add(b); if (grip != Grip.None) { caught = true; if (Dragging) Take(mouse); return; }
+        grip = Grip.Waits; pressed = mouse; stood = clock; far = caught = false; if (trip != null || aiming || panning) return;
         double fast = Current == null ? Math.Sqrt(offX.V * offX.V + offZ.V * offZ.V) * PerUnit + Math.Sqrt(swing.V * swing.V + tilt.V * tilt.V) / Round : Math.Sqrt(panX.V * panX.V + panY.V * panY.V); if (Unrolls) fast += Math.Sqrt(lon.V * lon.V + lat.V * lat.V) * PerTurn; if (fast > 0) { caught = fast > 40; Stop(); }
     }
     /// <summary>The button comes up. True if that was a click: the pointer has stayed where it was, and nothing was caught.</summary>
-    bool Release()
+    bool Release(MouseButton b)
     {
-        bool click = !far && !caught; if (Dragging) { Pull(); if (Settings.Rolls) Speed = thrown.Speed(clock, PerHeld); } LetGo(); return click;
+        // What the hand has done since the last frame counts too. A short flick may be over before there was a frame at all.
+        bool click = !far && !caught, last = down[^1] == b; if (grip == Grip.Waits && far && last && Steerable) Take(trip == null ? pressed : mouse); down.Remove(b); if (down.Count > 0) { if (last && Dragging) Take(mouse); return false; }
+        if (Dragging) { double end = clock + lastDt; if (mouse != carried) { Pull(); thrown.Note(end, Held.X, Held.Y, true); } if (Settings.Rolls) Speed = thrown.Speed(end, PerHeld, most: grip == Grip.Orbit ? 420 : 2400); } LetGo(); return click;
     }
-    void LetGo() { if (grip == Grip.None) return; grip = Grip.None; dirty = true; MouseDefaultCursorShape = CursorShape.Arrow; }
+    void LetGo() { down.Clear(); if (grip == Grip.None) return; grip = Grip.None; dirty = true; MouseDefaultCursorShape = CursorShape.Arrow; }
     void Stop() => lon.V = lat.V = panX.V = panY.V = swing.V = tilt.V = offX.V = offZ.V = 0;
     /// <summary>The player moves the map. Whatever it was still doing by itself ends here.</summary>
     void Yield() { aiming = panning = false; framed = -1; other = null; pin = null; toward = null; lon.To = lon.X; lat.To = lat.X; panX.To = panX.X; panY.To = panY.X; swing.To = swing.X; tilt.To = tilt.X; offX.To = offX.X; offZ.To = offZ.X; if (Playing) seized = true; }
@@ -36,16 +39,16 @@ public partial class MapStage
     /// <summary>Called in every frame. The hand takes hold as soon as the pointer has really moved, and from then on everything follows it.</summary>
     void Handle()
     {
-        if (grip == Grip.None) return; if (!Input.IsMouseButtonPressed(button)) { Release(); return; }   // the button came up where nobody has seen it
-        if (grip == Grip.Waits) { if (!far || !Steerable) return; Take(trip == null ? pressed : mouse); }
+        for (int i = down.Count - 1; i >= 0; i--) if (!Input.IsMouseButtonPressed(down[i])) Release(down[i]); if (grip == Grip.None) return;   // a button came up where nobody has seen it
+        if (grip == Grip.Waits) { if (!far || !Steerable) { stood = clock; return; } Take(trip == null ? pressed : mouse); }
         bool moves = mouse != carried; Strokes += mouse.DistanceTo(carried); Pull(); thrown.Note(clock, Held.X, Held.Y, moves);
     }
     void Take(Vector2 at)
     {
-        Yield(); Stop(); tip.Visible = false; dirty = true; carried = at;
-        grip = Current == null ? button == MouseButton.Left ? Grip.Plane : Grip.Orbit : !Unrolls || (zoom.X > .05 || Pan.Length() > 4) && Skies(at) ? Grip.Picture : unroll.X > .5 ? Grip.Flat : Grip.Globe;
+        double from = grip == Grip.Waits ? stood : clock; Yield(); Stop(); tip.Visible = false; dirty = true; carried = at;
+        grip = Current == null ? down[^1] == MouseButton.Left ? Grip.Plane : Grip.Orbit : !Unrolls || (zoom.X > .05 || Pan.Length() > 4) && Skies(at) ? Grip.Picture : unroll.X > .5 ? Grip.Flat : Grip.Globe;
         switch (grip) { case Grip.Globe: TakeGlobe(at); break; case Grip.Flat: TakeFlat(at); break; case Grip.Picture: TakePicture(at); break; case Grip.Plane: hook = Floor(at); break; }
-        thrown.Clear(clock, Held.X, Held.Y); MouseDefaultCursorShape = grip == Grip.Orbit ? CursorShape.Move : CursorShape.Drag;
+        thrown.Clear(from, Held.X, Held.Y); MouseDefaultCursorShape = grip == Grip.Orbit ? CursorShape.Move : CursorShape.Drag;
     }
     void Pull() { switch (grip) { case Grip.Globe: PullGlobe(); break; case Grip.Flat: PullFlat(); break; case Grip.Picture: PullPicture(); break; case Grip.Plane: PullPlane(); break; case Grip.Orbit: PullOrbit(mouse - carried); break; } carried = mouse; }
     /// <summary>One frame without a hand: things go where they are aimed, follow the keys, or roll on.</summary>
@@ -114,7 +117,7 @@ public partial class MapStage
         if (framed >= 0 && Framed(framed, zoom.To) is var to && to.DistanceTo(Pan) > .5f) { panning = true; (panX.To, panY.To) = (to.X, to.Y); }
         if (panning) { panX.Step(7, dt, .01); panY.Step(7, dt, .01); panning = panX.X != panX.To || panY.X != panY.To; return; }
         if (steer != default && !Unrolls) { panX.Coast(steer.X * -640, 6, dt); panY.Coast(steer.Y * 640, 6, dt); } else if (Pan == default) return; else Fade(ref panX, ref panY, dt, 1);
-        var (lo, hi) = Shifts(); panX.Keep(lo.X, hi.X, dt); panY.Keep(lo.Y, hi.Y, dt);
+        if (trip != null || unroll.X != unroll.To) return; var (lo, hi) = Shifts(); panX.Keep(lo.X, hi.X, dt); panY.Keep(lo.Y, hi.Y, dt);
     }
     /// <summary>How far the picture may be shifted: as far as it is larger than its frame, a little more where there is no globe to turn, and far enough to bring every moon to the middle and to look around there, once the camera is near.</summary>
     (Vector2 Lo, Vector2 Hi) Shifts()
@@ -172,6 +175,6 @@ public partial class MapStage
     void RollOrbit(float dt)
     {
         if (aiming) { swing.Step(6, dt); tilt.Step(6, dt); aiming = swing.X != swing.To || tilt.X != tilt.To; return; }
-        Fade(ref swing, ref tilt, dt, 1 / Round); double to = Math.Clamp(tilt.X, Lowest - wide.Tilt, Highest - wide.Tilt); if (to != tilt.X) { tilt.X = tilt.To = to; tilt.V = 0; }
+        if (swing.V == 0 && tilt.V == 0) return; Fade(ref swing, ref tilt, dt, 1 / Round); double to = Math.Clamp(tilt.X, Lowest - wide.Tilt, Highest - wide.Tilt); if (to != tilt.X) { tilt.X = tilt.To = to; tilt.V = 0; }
     }
 }
