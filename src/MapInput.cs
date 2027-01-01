@@ -76,9 +76,11 @@ public partial class MapStage
         // Nobody can want to go beyond an end that the picture has not come near to.
         bool seen = way < 0 ? zoom.X < .2 : zoom.X > most - .2, shut = Playing || spent || !seen || (way < 0 ? Current == null : town < 0);
         if (goal != null ? edge.Push(way, by, Full + 1) : beyond > 1e-6 && edge.Push(way, (float)Math.Min(by, beyond / step), shut: shut, notches: Full)) { if (goal != null) { Go(goal); kept[Page(null)] = whence; } else if (way < 0) Go(null); else Visit?.Invoke(town); return; }
-        to = Math.Clamp(to, 0, most); if (to == zoom.To) { if (Current == null && way < 0 && Off != default && edge.Over > .9f) { panning = true; offX.To = offZ.To = 0; } return; }
+        // What lies under the pointer stays there, also where the picture only gives way.
+        void Hold() { Yield(); toward = goal; if (steer == default) Stop(); pin = keys || !mouseIn ? null : Current == null ? (Hub(mouse), true) : (mouse, Skies(mouse)); }
+        to = Math.Clamp(to, 0, most); if (to == zoom.To) { if (way > 0 && zoom.X < most + .002) Hold(); else if (Current == null && way < 0 && Off != default && edge.Over > .9f) { panning = true; offX.To = offZ.To = 0; } return; }
         if ((ticked += (float)Math.Abs(to - zoom.To)) >= (by < .5f ? .1f : .02f)) { ticked = 0; Sfx.Play("map_zoom", pitch: way > 0 ? 1.06f : .94f, gap: .07f); }   // a touchpad ticks like a wheel, and not with every small step
-        zoom.To = to; other = null; if (keys && (aiming || panning)) return; Yield(); toward = goal; if (steer == default) Stop(); pin = keys || !mouseIn ? null : Current == null ? (Hub(mouse), true) : (mouse, Skies(mouse));
+        zoom.To = to; other = null; if (!keys || !aiming && !panning) Hold();
     }
     const float Full = Border.Notches - .25f;   // a last bit of zoom before the end does not cost a whole notch
 

@@ -207,8 +207,8 @@ public partial class MapStage
     /// <summary>The lens moves towards the wanted zoom, and what lies under the pointer stays there. At both ends the picture gives way a little to the wheel.</summary>
     void Zoom(float dt)
     {
-        edge.Step(dt); double most = Math.Log(Most), was = Math.Clamp(zoom.X, 0, most), to = zoom.To = Math.Clamp(zoom.To, 0, most); if (edge.Lean < 0 && to == 0 || edge.Lean > 0 && to == most) zoom.To += .1 * edge.Lean;
-        zoom.Step(showcase ? 6 : 19, dt); zoom.To = to; double now = Math.Clamp(zoom.X, 0, most); if (now == was || trip != null) return;
+        edge.Step(dt); double most = Math.Log(Most), top = Current == null ? most : most + .1, was = Math.Clamp(zoom.X, 0, top), to = zoom.To = Math.Clamp(zoom.To, 0, most); if (edge.Lean < 0 && to == 0 || edge.Lean > 0 && to == most) zoom.To += .1 * edge.Lean;
+        zoom.Step(showcase ? 6 : 19, dt); zoom.To = to; double now = Math.Clamp(zoom.X, 0, top); if (now == was || trip != null) return;
         if (Current == null) { if (!panning && grip != Grip.Plane) { var off = Nearer(was, now); offX.X = offX.To = off.X; offZ.X = offZ.To = off.Y; } } else if (pin is { } p && !Dragging) Near(p.At, p.Sky, (float)Math.Exp(now - was));
     }
 

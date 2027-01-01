@@ -175,6 +175,6 @@ public partial class MapStage
     void RollOrbit(float dt)
     {
         if (aiming) { swing.Step(6, dt); tilt.Step(6, dt); aiming = swing.X != swing.To || tilt.X != tilt.To; return; }
-        Fade(ref swing, ref tilt, dt, 1 / Round); double to = Math.Clamp(tilt.X, Lowest - wide.Tilt, Highest - wide.Tilt); if (to != tilt.X) { tilt.X = tilt.To = to; tilt.V = 0; }
+        if (swing.V == 0 && tilt.V == 0) return; Fade(ref swing, ref tilt, dt, 1 / Round); double to = Math.Clamp(tilt.X, Lowest - wide.Tilt, Highest - wide.Tilt); if (to != tilt.X) { tilt.X = tilt.To = to; tilt.V = 0; }
     }
 }

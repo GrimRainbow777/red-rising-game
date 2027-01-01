@@ -28,7 +28,7 @@ public struct Hand
         // Where the ground cannot follow, near a pole, the globe turns like a plain ball instead.
         double free = Math.Max(Smooth(MapGeo.Rad(58), MapGeo.Rad(70), Math.Abs(la)), strict ? Smooth(.96, 1, Math.Abs(side)) : Smooth(.80, .98, Math.Abs(side))), k = (Per(q) + Per(was)) / 2;
         dlon += (-(q.X - was.X) * k / Math.Max(Math.Cos(lat), .45) - dlon) * free; dlat += ((q.Y - was.Y) * k - dlat) * free;
-        double l1 = Math.Clamp(dlon, -2.4 * step, 2.4 * step), l2 = Math.Clamp(dlat, -1.4 * step, 1.4 * step); bool holds = free == 0 && l1 == dlon && l2 == dlat; if (l2 * lat > 0 && 1 - Smooth(most - .23, most, Math.Abs(lat)) is < 1 and var wall) { l2 *= wall; holds = false; }
+        double l1 = Math.Clamp(dlon, -2.4 * step, 2.4 * step), l2 = Math.Clamp(dlat, -1.4 * step, 1.4 * step); bool holds = free == 0 && l1 == dlon && l2 == dlat; if (l2 * lat > 0 && 1 - Smooth(most - .10, most, Math.Abs(lat)) is < 1 and var wall) { l2 *= wall; holds = false; }
         lon += l1; double to = Math.Clamp(lat + l2, -most, most); lat = to; was = q; if (!holds) Take(q, lon, lat, strict); return holds;
         static double Per(Vector2 p) { double r = Math.Max(p.Length(), 1e-6f); return Bow(r) / r; }
     }
