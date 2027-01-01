@@ -45,7 +45,7 @@ public partial class CityStage : Control
     /// <summary>Starts to build a city before it is seen, in small steps. The dive of the map takes longer than that, so the city is ready when the clouds part.</summary>
     public void Prepare(PlayerView v, IReadOnlyList<Order> orders, int region)
     {
-        Close(); Region = region; seen = v; Feast(v, orders); leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
+        Close(); Region = region; seen = v; Feast(v, orders); end.Clear(); leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; Warm(); warm?.Dive(true); work = Behind.Run(() => made.Prepare(region, low));
     }
@@ -82,7 +82,7 @@ public partial class CityStage : Control
         if (work is { IsCompleted: true } && (!CityWarm.Simple || warm is not { Done: false }) && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
-        if (cam != null) { if (Flying) { if (!Muffled()) Steer(dt); Hand(dt); } if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); } else Through(dt); cam.Follow(dt, arrive < 1 ? 9 : calm > 0 ? 2.4f : Quick, arrive < 1 || calm > 0); city!.Show(cam, dt, clock); if (!leaving) sound.Step(dt, city, cam, Stop, feast, !Muffled()); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
+        end.Step(frame = dt); if (cam != null) { if (Flying) { if (!Muffled()) Steer(dt); Hand(dt); } if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); } else Through(dt); cam.Follow(dt, arrive < 1 ? 9 : calm > 0 ? 2.4f : Quick, arrive < 1 || calm > 0); city!.Show(cam, dt, clock); if (!leaving) sound.Step(dt, city, cam, Stop, feast, !Muffled()); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
         cover = leaving || next >= 0 ? cover + dt / .55f : cam != null ? Math.Max(0, cover - dt / 1.5f) : 1; near = MapGeo.Damp(near, end.Give, 10, dt); mist.SetShaderParameter("cover", Math.Clamp(Math.Max(cover, near * .34f), 0, 1)); mist.SetShaderParameter("rush", rush); clouds.Visible = cover > 0 || near > .02f;
         if (leaving && cover >= 1.05f) { leaving = false; cover = 1; Left?.Invoke(); }
     }
@@ -134,7 +134,7 @@ public partial class CityStage : Control
     // ------------------------------------------------------------ the mouse
 
     // Left holds the ground, right and middle turn the view. The button that was pressed last counts, and the one before it goes on when that is let go.
-    enum Grip { None, Hold, Turn } Grip grip, rolls; readonly List<MouseButton> down = []; bool dragged, spent, moved; Vector2 mouse, pressed, at, scale = Vector2.One; Vector2? stood; Throw thrown; double vx, vy; Border end; float near, pushed;
+    enum Grip { None, Hold, Turn } Grip grip, rolls; readonly List<MouseButton> down = []; bool dragged, spent, moved; Vector2 mouse, pressed, at, scale = Vector2.One; Vector2? stood; Throw thrown; double vx, vy; Border end; float near, pushed, frame;
     /// <summary>How fast the camera goes to where the wheel and the keys want it.</summary>
     const float Quick = 10;
     /// <summary>A dialog lies over the city, which stays in sight and only steps back a little.</summary>
@@ -165,7 +165,7 @@ public partial class CityStage : Control
     void Release(MouseButton b)
     {
         if (!down.Remove(b)) return; if (down.Count > 0) { grip = Of(down[^1]); pressed = mouse; if (dragged) Take(); return; }
-        bool click = !dragged && !spent && b == MouseButton.Left && Flying; var was = grip; if (dragged && Settings.Rolls && Flying) { (vx, vy) = thrown.Speed(now, 1, 160, was == Grip.Hold ? 1400 : 900); if (vx != 0 || vy != 0) rolls = was; } LetGo(); if (click) { Own(); Point(mouse); hud.Click(); }
+        bool click = !dragged && !spent && b == MouseButton.Left && Flying; var was = grip; if (dragged && Settings.Rolls && Flying) { if (mouse != at) thrown.Note(now + frame, mouse.X, mouse.Y, true); (vx, vy) = thrown.Speed(now + frame, 1, 160, was == Grip.Hold ? 1400 : 900); if (vx != 0 || vy != 0) rolls = was; } LetGo(); if (click) { Own(); Point(mouse); hud.Click(); }
     }
     /// <summary>Nothing is held any more. What was thrown rolls on, unless everything has to stop.</summary>
     void LetGo(bool still = false) { if (still) Still(); if (dragged) { stood = mouse; MouseDefaultCursorShape = CursorShape.Arrow; if (rolls != Grip.Hold) cam?.Let(); } down.Clear(); grip = Grip.None; dragged = spent = false; }
@@ -211,7 +211,7 @@ public partial class CityStage : Control
     /// <summary>WASD and the arrow keys move over the city while no dialog has the keyboard, Q and E turn the view, and plus and minus go on for as long as they are held.</summary>
     void Steer(float dt)
     {
-        end.Step(dt); float far = cam!.Widest * (1 + .07f * end.Give); if (arrive >= 1 && (end.Give > 0 || cam.Away > far)) cam.Away = Math.Max(far, MapGeo.Damp(cam.Away, far, 4, dt));
+        float far = cam!.Widest * (1 + .07f * end.Give); if (arrive >= 1 && (end.Give > 0 || cam.Away > far)) cam.Away = Math.Max(far, MapGeo.Damp(cam.Away, far, 4, dt));
         if (GetViewport().GuiGetFocusOwner() is LineEdit || Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Alt) || !Input.IsAnythingPressed()) return; float On(Key a, Key b) => Input.IsKeyPressed(a) || Input.IsKeyPressed(b) ? 1 : 0;
         var way = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)); float turn = On(Key.E, Key.E) - On(Key.Q, Key.Q), zoom = On(Key.Plus, Key.Equal) + On(Key.KpAdd, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (zoom != 0 && (pushed += dt) > .3f) Zoom(Math.Sign(zoom) * 7 * dt, null, false); if (way == default && turn == 0) return;
         Own(); hud.Gone(); if (turn != 0 && grip != Grip.Hold) cam!.Let(); cam!.Az += turn * 90 * dt; if (way == default || grip == Grip.Hold && dragged) return; Still(); var (right, ahead) = cam.Axes; way = way.LimitLength(1) * Pace * dt; cam.Move(right * way.X + ahead * way.Y);

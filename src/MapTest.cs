@@ -58,6 +58,7 @@ public partial class MapStage
     /// <summary>What the hand holds and how it lies. Slip: how many pixels the thing that was grabbed is away from the pointer in this frame, and Edge: how far the pointer is from the middle of the globe, in radii.</summary>
     public (string Holds, float Slip, float Edge) Hand4Test { get; private set; }
     public (World? World, double Lon, double Lat, double Zoom, Vector2 Pan, float Flat) View4Test => Current == null ? (null, Projection.Wrap(swing.X), tilt.X, Math.Exp(zoom.X), Off, 0) : (Current, Projection.Wrap(lon.X), lat.X, Math.Exp(zoom.X), Pan, Unrolled);
+    public string Speeds4Test => $"seen {IsVisibleInTree()} {space.Visible} ready {Ready4Test} grip {grip} {down.Count} {far} steer {steer}, aiming {aiming}, panning {panning}, lon {lon.V} lat {lat.V} swing {swing.V} tilt {tilt.V} off {offX.V} {offZ.V} pan {panX.V} {panY.V} {panX.X} {panY.X} zoom {zoom.X - zoom.To}, framed {framed}";
     public bool Rests4Test => IsVisibleInTree() && trip == null && !aiming && !panning && (!Unrolls || lon.V == 0 && lat.V == 0) && swing.V == 0 && tilt.V == 0 && offX.V == 0 && offZ.V == 0 && panX.V == 0 && panY.V == 0 && Math.Abs(zoom.X - zoom.To) < 1e-4 && (unroll.X == unroll.To) && Ready4Test;
     public (float Length, float T, int Diving) Trip4Test => (trip?.Length ?? 0, trip?.T ?? 1, diving);
     /// <summary>Holds the Solar System at a moment, so that two versions of the game show the same picture, and says where every world stands on it.</summary>

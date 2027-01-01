@@ -184,7 +184,7 @@ public partial class GameScreen : Control
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
     public void Select(int region, bool focus = false)
     {
-        if (region != Selected && !Map.Playing) SaySelect(region); Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
+        if (region != Selected && !Map.Playing) SaySelect(region); Selected = region; if (focus && region >= 0 && region != (inside ? town : Map.Diving)) { if (inside || Map.Diving >= 0) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
         // No other panel cares which province is chosen, and a click must not cost more than it has to.
         ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
@@ -294,7 +294,7 @@ public partial class GameScreen : Control
     /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
     public void Visit(World? w) => LeaveCity(() => Map.ShowWorld(w));
     /// <summary>The next world on the chart.</summary>
-    void Next(int way) { var all = Hud.Chart.Where(V.Worlds.Contains).ToList(); int at = Map.Current is { } w ? all.IndexOf(w) : way > 0 ? -1 : all.Count; Visit(all[(at + way + all.Count) % all.Count]); }
+    void Next(int way) { var all = Hud.Chart.Where(V.Worlds.Contains).ToList(); if (all.Count == 1 && Map.Current == all[0]) return; int at = Map.Current is { } w ? all.IndexOf(w) : way > 0 ? -1 : all.Count; Visit(all[(at + way + all.Count) % all.Count]); }
     /// <summary>The province that the player rules from: the first one of the House's home that is still theirs, or else the one with the most legions. -1 without land.</summary>
     public int Capital => Lore.HomeOf(V.Me.Id, V.Map)?.Cast<int?>().FirstOrDefault(r => V.IsMine(r!.Value)) ?? V.Mine.MaxBy(r => r.Troops ?? 0)?.Id ?? -1;
     static GameWindow? WindowFor(Key k) => k switch { Key.C => new CircleWindow(), Key.R => new RivalsWindow(), Key.F => new ReformsWindow(), Key.N => new NewsWindow(), _ => null };

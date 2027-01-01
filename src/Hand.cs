@@ -64,16 +64,17 @@ public struct Throw
 /// </summary>
 public struct Border
 {
-    public const float Notches = 2; const float Memory = 1.4f; float over, rest; int side;
+    public const float Notches = 2; const float Memory = 1.4f; float over, rest; int side; bool shut;
     /// <summary>How far the wheel has gone beyond the end, from 0 to 1, for the picture that gives way a little. It is positive on both ends, and it comes back softly while the wheel rests.</summary>
     public readonly float Give { get { float t = rest / Memory; return Math.Min(1, over / Notches) * (1 - t * t * (3 - 2 * t)); } }
     /// <summary>The same with the end it belongs to: below 0 at the far one.</summary>
     public readonly float Lean => Give * side;
-    /// <summary>Whether the wheel has been turned against the end a moment ago.</summary>
-    public readonly bool Any => over > 0;
+    /// <summary>How many notches the wheel has been turned against the end a moment ago.</summary>
+    public readonly float Over => over;
     /// <summary>One more turn of the wheel against the end. True when the way beyond is open.</summary>
     /// <param name="way">1 for nearer and -1 for farther.</param>
-    public bool Push(int way, float by, float notches = Notches) { if (way != side) { over = 0; side = way; } over += by; rest = 0; if (over < notches - .01f) return false; Clear(); return true; }
+    /// <param name="shut">There is no way on from here, or not yet. The picture gives way all the same, but these notches do not count for the next place.</param>
+    public bool Push(int way, float by, float notches = Notches, bool shut = false) { if (way != side || shut != this.shut) (over, side, this.shut) = (0, way, shut); over += by; rest = 0; if (shut || over < notches - .01f) return false; Clear(); return true; }
     public void Step(float dt) { if (over > 0 && (rest += dt) > Memory) Clear(); }
     public void Clear() { over = rest = 0; side = 0; }
 }
