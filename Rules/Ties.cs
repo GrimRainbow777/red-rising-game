@@ -56,14 +56,15 @@ public static partial class Balance
     /// <summary>What time does to it each turn: envy eats away at it, and those who want nothing from each other grow closer.</summary>
     public static double TieGrowth(Person a, Person b, double tie, double pace) => a.GuestOf >= 0 || b.GuestOf >= 0 ? 0 : Rivals(a, b) ? tie > -70 ? -1.5 * pace : 0 : tie < 60 ? pace : 0;
     /// <summary>The ties of a House as they will be when this turn is over, if nobody does anything about them. Whoever lives elsewhere as a guest is out of it.</summary>
-    public static List<Tie> Grown(House h, double pace) => [.. h.Ties.Select(t =>
+    public static double Grown(House h, Tie t, double pace)
     {
-        var x = t.Copy(); if (h.Circle.Find(p => p.Id == t.A) is { GuestOf: < 0 } a && h.Circle.Find(p => p.Id == t.B) is { GuestOf: < 0 } b) x.Value += TieGrowth(a, b, t.Value, pace); return x;
-    })];
+        Person? a = null, b = null; foreach (var p in h.Circle) if (p.Id == t.A) a ??= p; else if (p.Id == t.B) b ??= p;
+        return a is { GuestOf: < 0 } && b is { GuestOf: < 0 } ? t.Value + TieGrowth(a, b, t.Value, pace) : t.Value;
+    }
     /// <summary>Loyalty that a quarrel at the table takes from each of the two every turn, and what a friend there gives.</summary>
     public const double RiftDrift = .3, FriendDrift = .25;
     /// <summary>The same for one person, over all the ties they have. In House Telemanus loyalty does not wear away.</summary>
-    public static double TieDrift(HouseId h, IEnumerable<Tie> ties, int person, double pace)
+    public static double TieDrift(HouseId h, List<Tie> ties, int person, double pace)
     {
         double d = 0; foreach (var t in ties) if (t.Joins(person)) d += Between(t.Value) switch { Bond.Rift => -RiftDrift, Bond.Friends => FriendDrift, _ => 0 };
         return (h == HouseId.Telemanus ? Math.Max(0, d) : d) * pace;

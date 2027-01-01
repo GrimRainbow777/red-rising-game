@@ -114,7 +114,11 @@ public sealed class Person
 public static class Circles
 {
     /// <summary>Whoever serves in this office now. Somebody who lives elsewhere as a guest does not.</summary>
-    public static Person? Serving(this IEnumerable<Person> circle, Office o) => circle.FirstOrDefault(p => p.Office == o && p.GuestOf < 0);
+    public static Person? Serving(this IEnumerable<Person> circle, Office o)
+    {
+        if (circle is List<Person> list) { foreach (var p in list) if (p.Office == o && p.GuestOf < 0) return p; return null; }
+        return circle.FirstOrDefault(p => p.Office == o && p.GuestOf < 0);
+    }
 }
 
 public sealed class Region
@@ -279,7 +283,7 @@ public sealed class House
     [JsonIgnore] public IEnumerable<Person> Everyone => Lancer == null ? Circle : Circle.Append(Lancer);
     /// <summary>What lies between the people of the circle, one for each two of them. Empty in matches that began before version 0.7, until they go on.</summary>
     public List<Tie> Ties { get; set; } = [];
-    public Tie? Tie(int a, int b) => Ties.Find(t => t.Joins(a) && t.Joins(b));
+    public Tie? Tie(int a, int b) { foreach (var t in Ties) if (t.Joins(a) && t.Joins(b)) return t; return null; }
     /// <summary>Answers that will come back. No player may know which, and when.</summary>
     public List<Echo> Echoes { get; set; } = [];
     /// <summary>What lies between this House and the others, by seat. Empty in matches that began before version 0.7, until they go on.</summary>

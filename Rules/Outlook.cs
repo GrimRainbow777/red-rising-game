@@ -45,7 +45,7 @@ public static partial class Outlook
             if (!h.Alive) continue; int i = h.Seat; var y = x.Slice(i * f, f); int hold = Balance.ClaimHold(s.Config, s.Scepter == i); bool can = y[2] > 0 && land[i] >= need && s.Turn + hold <= s.Config.Turns;
             y[0] = land[i] * (double)houses / n; y[1] = Math.Min(1, (double)land[i] / need); y[3] = can && !h.Claiming ? 1 : 0; y[4] = h.Claiming ? 1 : 0; y[5] = h.Claiming ? (double)Math.Max(0, h.ClaimTurns) / hold : 0; y[6] = h.Claiming ? Math.Clamp(land[i] - need, 0, 4) / 4.0 : 0;
             y[9] = legions[i] * quality[i] * alive / Math.Max(1, army); y[10] = Math.Log(1 + legions[i] / (double)Math.Max(1, land[i])); y[11] = works[i] / 10.0;
-            var income = Income(s, h, pace); y[12] = (income.Credits - income.Upkeep) / 40; y[13] = Math.Log(1 + h.Credits / 40); y[14] = Math.Log(1 + h.Helium / 20); y[15] = Math.Log(1 + h.Influence / 20); y[16] = h.Standing / 50; y[17] = Math.Clamp((h.Standing - Balance.ClaimStanding) / 5, -1, 1);
+            var income = Balance.IncomeOf(s, h, pace); y[12] = (income.Credits - income.Upkeep) / 40; y[13] = Math.Log(1 + h.Credits / 40); y[14] = Math.Log(1 + h.Helium / 20); y[15] = Math.Log(1 + h.Influence / 20); y[16] = h.Standing / 50; y[17] = Math.Clamp((h.Standing - Balance.ClaimStanding) / 5, -1, 1);
             double sum = 0, sullen = 0; foreach (var m in h.Moods) { sum += m.Loyalty; sullen += Math.Max(0, 66 - m.Hold); } y[18] = Math.Clamp((h.Mood(Color.Gold).Hold - 60) / 5, -1, 1); y[19] = sum / 600; y[20] = sullen / 60;
             y[21] = h.Worlds.Count; y[22] = h.Reforms.Count / 3.0; y[23] = land[i] == 0 ? 0 : rising[i] / land[i] / 50; y[24] = land[i] == 0 ? 0 : (double)hot[i] / land[i]; int wars = 0, truces = 0; for (int o = 0; o < houses; o++) if (o != i && s.Houses[o].Alive) { if (h.Relations[o] == Relation.War) wars++; else if (h.Relations[o] == Relation.Truce) truces++; }
             y[25] = wars; y[26] = pressure[i] / Math.Max(1, Math.Sqrt(land[i])); y[27] = score[i] / 50; y[28] = Math.Clamp((score[i] - (score[i] >= top ? second : top)) / 25, -2, 2); double skill = 0; foreach (var p in h.Circle) if (p.GuestOf < 0) skill += p.Office switch { Office.Imperator => p.Command, Office.Politico => p.Cunning, _ => p.Blade }; y[29] = skill / 20;
@@ -104,10 +104,6 @@ public static partial class Outlook
     /// <summary>The cells with zeros at the end, so that eight numbers always fit. In a class of its own, because the numbers are in another file and have to be there first.</summary>
     static class Table { public static readonly float[][] Cells = [.. Outlook.Cells.Select(c => { var p = new float[2 + ((Count + 7) & ~7)]; c.CopyTo(p, 0); return p; })]; }
     static readonly int[] Tops = [27, 1, 5, 4, 9, 2, 0, 50];
-    static Income Income(GameState s, House h, double pace)
-    {
-        var list = new List<(int, int, int, int)>(); foreach (var r in s.Regions) if (r.Owner == h.Seat) list.Add((r.Id, r.Mines, r.Markets, r.Troops)); return Balance.IncomeOf(h, list, pace);
-    }
     /// <summary>Steps from the nearest province of a House to the throne, at most 6.</summary>
     static int Way(GameState s, int seat, int throne)
     {

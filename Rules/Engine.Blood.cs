@@ -30,7 +30,7 @@ public sealed partial class Engine
     static string First(Person p) => p.Name.Split(' ')[0];
 
     /// <summary>Time does its work between those who sit at the same table.</summary>
-    void AgeTies(House h) { Remember(h); h.Ties = Balance.Grown(h, pace); }
+    void AgeTies(House h) { Remember(h); foreach (var t in h.Ties) t.Value = Balance.Grown(h, t, pace); }
     /// <summary>Whoever loses a friend asks what it was for.</summary>
     void Mourn(House h, Person gone, bool dead)
     {
@@ -56,7 +56,8 @@ public sealed partial class Engine
     /// <summary>Two people of the circle who hate each other enough to say so in front of the House, and the turn on which they may do it again is set.</summary>
     bool Quarrels(House h)
     {
-        var t = h.Ties.Where(t => t.Value <= Balance.RiftAt && t.Quiet <= S.Turn && h.Circle.Any(p => p.Id == t.A && p.GuestOf < 0) && h.Circle.Any(p => p.Id == t.B && p.GuestOf < 0)).MinBy(t => t.Value);
+        bool Here(int id) { foreach (var p in h.Circle) if (p.Id == id) return p.GuestOf < 0; return false; }
+        Tie? t = null; foreach (var x in h.Ties) if (x.Value <= Balance.RiftAt && x.Quiet <= S.Turn && (t == null || x.Value < t.Value) && Here(x.A) && Here(x.B)) t = x;
         if (t == null || !rng.Chance(Balance.QuarrelChance(pace))) return false;
         t.Quiet = S.Turn + Balance.QuarrelRest(pace); h.Decisions.Add(new Decision { Id = S.NextId++, Key = "quarrel", Person = t.A, Other = t.B }); return true;
     }
@@ -80,15 +81,12 @@ public sealed partial class Engine
     void Feuds()
     {
         if (S.Lesson != null) return;
-        foreach (var a in Alive) foreach (var b in Alive.Where(b => b.Seat > a.Seat))
-        {
-            if (a.Relations[b.Seat] != Relation.War && a.Heat(b.Seat) > 0) Blood(a, b, -Balance.BloodCools(pace));
-        }
+        foreach (var a in Alive) foreach (var b in Alive) if (b.Seat > a.Seat && a.Relations[b.Seat] != Relation.War && a.Heat(b.Seat) > 0) Blood(a, b, -Balance.BloodCools(pace));
     }
     /// <summary>Somebody comes between two Houses with a feud and asks one of them to end it. That can happen in the middle of a war, and it does not end the war.</summary>
     bool Peacemaker(House h)
     {
-        var foe = Alive.Where(x => x != h && h.Heat(x.Seat) >= Balance.BloodFeud && h.Feuds[x.Seat].Quiet <= S.Turn).MaxBy(x => h.Heat(x.Seat));
+        House? foe = null; foreach (var x in Alive) if (x != h && h.Heat(x.Seat) >= Balance.BloodFeud && h.Feuds[x.Seat].Quiet <= S.Turn && (foe == null || h.Heat(x.Seat) > h.Heat(foe.Seat))) foe = x;
         if (foe == null || !rng.Chance(Balance.FeudChance(pace))) return false;
         h.Feuds[foe.Seat].Quiet = foe.Feuds[h.Seat].Quiet = S.Turn + Balance.FeudRest(pace); h.Decisions.Add(new Decision { Id = S.NextId++, Key = "feud", FromHouse = foe.Seat }); return true;
     }
@@ -113,7 +111,7 @@ public sealed partial class Engine
     bool Recalls(House h)
     {
         if (S.Lesson != null) return false;
-        while (h.Echoes.Find(x => x.Due <= S.Turn) is { } x)
+        while (h.Echoes.Count > 0 && h.Echoes.Find(x => x.Due <= S.Turn) is { } x)
         {
             h.Echoes.Remove(x); var ev = Events.Of(x.Key); if (ev.When != null && !ev.When(S, h)) continue;
             h.Decisions.Add(new Decision { Id = S.NextId++, Key = x.Key }); return true;

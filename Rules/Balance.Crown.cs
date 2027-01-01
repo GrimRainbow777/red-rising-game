@@ -39,9 +39,9 @@ public static partial class Balance
     public const double GuardLead = 8, GuardLeast = SenateStanding;
     /// <summary>The last turns of a match, in which the Guard thinks of the day after.</summary>
     public static int GuardTurns(int turns) => Math.Max(3, turns / 10);
-    static Guard GuardOf(int master, double standing, bool claiming, bool scepter, int turnsLeft, int turns, IEnumerable<(int Seat, double Standing)> others)
+    static Guard GuardOf(int master, double standing, bool claiming, bool scepter, int turnsLeft, int turns, int heir, double best)
     {
-        bool season = claiming || turnsLeft < GuardTurns(turns); var (heir, best) = others.OrderByDescending(x => x.Standing).ThenBy(x => x.Seat).Append((-1, 0)).First();
+        bool season = claiming || turnsLeft < GuardTurns(turns);
         if (standing >= GuardPatience(scepter) || best < GuardLeast || best < standing + GuardLead) return new(master, -1, 0, season);
         return new(master, heir, season ? Math.Clamp(.20 + .012 * (best - standing - GuardLead), .20, .50) : 0, season);
     }
@@ -49,13 +49,15 @@ public static partial class Balance
     public static Guard? GuardOf(PlayerView v)
     {
         if (v.Regions.Count <= Lore.Citadel || v.Over || v.Regions[Lore.Citadel].Owner is var at && at < 0) return null;
-        var all = v.Rivals.Where(r => r.Alive).Select(r => (r.Seat, r.Standing, r.Claiming)).Append((v.Seat, v.Me.Standing, v.Me.Claiming)).ToList(); var (_, standing, claiming) = all.Find(x => x.Item1 == at);
-        return GuardOf(at, standing, claiming, v.Scepter == at, v.Turns - v.Turn, v.Turns, all.Where(x => x.Item1 != at).Select(x => (x.Item1, x.Item2)));
+        double standing = 0, best = -1; bool claiming = false; int heir = -1; See(v.Seat, v.Me.Standing, v.Me.Claiming); foreach (var r in v.Rivals) if (r.Alive) See(r.Seat, r.Standing, r.Claiming);
+        void See(int seat, double fame, bool claims) { if (seat == at) (standing, claiming) = (fame, claims); else if (fame > best || fame == best && seat < heir) (heir, best) = (seat, fame); }
+        return GuardOf(at, standing, claiming, v.Scepter == at, v.Turns - v.Turn, v.Turns, heir, Math.Max(0, best));
     }
     public static Guard? GuardOf(GameState s)
     {
         if (s.Regions.Count <= Lore.Citadel || s.Regions[Lore.Citadel].Owner is var at && at < 0) return null; var h = s.Houses[at];
-        return GuardOf(at, h.Standing, h.Claiming, s.Scepter == at, s.Config.Turns - s.Turn, s.Config.Turns, s.Houses.Where(o => o.Alive && o != h).Select(o => (o.Seat, o.Standing)));
+        House? heir = null; foreach (var o in s.Houses) if (o.Alive && o != h && (heir == null || o.Standing > heir.Standing)) heir = o;
+        return GuardOf(at, h.Standing, h.Claiming, s.Scepter == at, s.Config.Turns - s.Turn, s.Config.Turns, heir?.Seat ?? -1, heir?.Standing ?? 0);
     }
 
     // ---------------------------------------------------------------- the screens
