@@ -17,11 +17,11 @@ public sealed class Thinking
 #else
     static readonly int Cores = System.Environment.ProcessorCount;
 #endif
-    readonly CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Behind.End); readonly Crew crew = new(); readonly Level level; readonly ulong seed; readonly Task<IReadOnlyList<Order>>[] plans;
+    readonly CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Behind.End); readonly CancellationToken stopped; readonly Crew crew = new(); readonly Level level; readonly ulong seed; readonly Task<IReadOnlyList<Order>>[] plans;
 
     public Thinking(GameState s)
     {
-        level = Level.Of(s.Config.Difficulty); seed = s.Config.Seed;
+        stopped = stop.Token; level = Level.Of(s.Config.Difficulty); seed = s.Config.Seed;
         // The quick planner needs less than a millisecond, so it answers at once. That also keeps the tutorial in step.
         plans = [.. s.Houses.Select(h => { if (h.Human || !h.Alive) return Task.FromResult<IReadOnlyList<Order>>([]); var v = PlayerView.For(s, h.Seat); return level.Deep == null ? Task.FromResult(Plan(v)) : Behind.Run(() => Plan(v), crew); })];
         if (level.Deep != null) { crew.Hire(Few); Task.WhenAll(plans).ContinueWith(_ => crew.Close(), TaskScheduler.Default); }
@@ -30,17 +30,17 @@ public sealed class Thinking
     IReadOnlyList<Order> Plan(PlayerView v)
     {
         foreach (var way in new[] { level, level with { Deep = null } })
-            try { return Rivals.Decide(v, seed, way, Many, stop.Token); }
-            catch (Exception) when (stop.IsCancellationRequested) { break; }
+            try { return Rivals.Decide(v, seed, way, Many, stopped); }
+            catch (Exception) when (stopped.IsCancellationRequested) { break; }
             catch (Exception e) { GD.PushError($"House {v.Me.Id} failed to decide on turn {v.Turn}: {e}"); }
         return [];
     }
     /// <summary>Whether this House has decided.</summary>
     public bool Done(int seat) => plans[seat].IsCompleted;
     /// <summary>The orders of all computer Houses, by seat. Whoever asks is waiting for them, so the rest gets all threads that this computer can spare. Ends as canceled when the match is left before that.</summary>
-    public async Task<IReadOnlyList<Order>[]> Plans() { var all = Task.WhenAll(plans); if (!all.IsCompleted) crew.Hire(Many); var orders = await all; stop.Token.ThrowIfCancellationRequested(); return orders; }
+    public async Task<IReadOnlyList<Order>[]> Plans() { var all = Task.WhenAll(plans); if (!all.IsCompleted) crew.Hire(Many); var orders = await all; stopped.ThrowIfCancellationRequested(); return orders; }
     /// <summary>Nobody needs the answer any more.</summary>
-    public void Stop() { if (stop.IsCancellationRequested) return; stop.Cancel(); stop.Dispose(); }
+    public void Stop() { stop.Cancel(); stop.Dispose(); }
 
     /// <summary>Threads of their own, so that nobody has to feel this work: they give way to the picture, and they leave those alone that build cities and read sounds.</summary>
     sealed class Crew : TaskScheduler
