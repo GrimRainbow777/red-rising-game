@@ -61,7 +61,7 @@ public partial class GameScreen : Control
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
         layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
-        if (Match.Lesson != null) Guide = new Guide(this);
+        if (Match.Lesson != null) Guide = new Guide(this); Politico = new(this); Map.Word = Politico.OnAir; Map.Heard = Politico.Heard; Card = this.Add(new CounselCard(this));
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
         if (Guide != null) this.Add(Guide); else if (Opening.Wanted(this)) this.Add(new Opening(this)); else Annotate();
     }
@@ -134,7 +134,7 @@ public partial class GameScreen : Control
         // Behind a hand-over the panels still show what only the player before may know. They fade in again with the numbers of this one.
         if (Seat != who) layer.Modulate = new(1, 1, 1, 0);
         Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; Music.Hush("city", 1); city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
-        Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
+        Politico.Turn(); Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
         // The last turn of a match that went on without the player is not theirs to watch.
@@ -193,18 +193,25 @@ public partial class GameScreen : Control
     public void Give(Order o) { if (Why(o) != null) return; if (o.Kind != OrderKind.Answer) Say(SoundOf(o), WeightOf(o)); Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); Refresh(); }
     /// <summary>The planned orders that this one brings to nothing.</summary>
     public List<Order> Ended(Order o) { List<Order> all = [.. Orders, o]; return o.Kind == OrderKind.Answer ? Orders.FindAll(x => Checker.Signing(V, all, x) != null) : []; }
-    public void Cancel(Order o)
+    public void Cancel(Order o) { Say("ui_undo", 2); Drop([o]); Refresh(); }
+    /// <summary>Taking one order back can make a later one impossible, so the rest is checked again.</summary>
+    void Drop(IReadOnlyList<Order> some) { var rest = Orders.ToList(); foreach (var o in some) rest.Remove(o); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); }
+    /// <summary>Plans everything that a proposal asks for, and takes back what has to give way for it. Afterwards these are orders like all others. Returns why it cannot be done, and then nothing has changed.</summary>
+    string? Plan(Proposal p)
     {
-        // Taking one order back can make a later one impossible, so check the rest again.
-        Say("ui_undo", 2); Orders.Remove(o); var rest = Orders.ToList(); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); Refresh();
+        if (p.Problem != null) return p.Problem; var was = Orders.ToList(); if (p.Instead.Count > 0) Drop(p.Instead);
+        foreach (var o in p.Orders) { if (Why(o) is { } problem) { Orders.Clear(); Orders.AddRange(was); return problem; } Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); }
+        return null;
     }
+    public string? Hurdle(Proposal p) { var was = Orders.ToList(); var problem = Plan(p); Orders.Clear(); Orders.AddRange(was); return problem; }
+    public void Follow(Proposal p) { if (p.Orders.Count == 0 || Plan(p) != null) return; var o = p.Orders.MaxBy(WeightOf)!; Say(SoundOf(o), WeightOf(o)); Refresh(); }
 
     void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
     public void Refresh()
     {
         Hud.Forget(); ShowMap(); if (Map.Playing) return;
         foreach (var p in panels) p.Refresh(); Room(); if (inside) city.Refresh(V, Orders);
-        if (window != null) FillWindow();
+        if (window != null) FillWindow(); Politico.Again();
     }
 
     // ------------------------------------------------------------ windows and dialogs
@@ -272,7 +279,7 @@ public partial class GameScreen : Control
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
-        if (window != null) { if (k.Keycode == Key.Escape) CloseWindow(); else if (WindowFor(k.Keycode) is { } other) Toggle(other); else return; }
+        if (window != null) { if (k.Keycode == Key.Escape) CloseWindow(); else if (WindowFor(k.Keycode) is { } other) Toggle(other); else if (k.Keycode == Key.P && Politico.Here) Politico.Council(); else return; }
         else if (modal.Visible) return;
         else if (k.Keycode == Key.Escape) { if (inside || Map.Diving >= 0) LeaveCity(); else if (Selected >= 0) Select(-1); else if (!Map.Up()) Dialogs.Pause(this); }
         else if (k.Keycode == Key.Backspace) Rise();
@@ -284,6 +291,7 @@ public partial class GameScreen : Control
         else if (k.Keycode is >= Key.Key1 and <= Key.Key8 or >= Key.Kp1 and <= Key.Kp8) { int n = (int)(k.Keycode - (k.Keycode >= Key.Kp1 ? Key.Kp1 : Key.Key1)) + 1; foreach (var w in V.Worlds) if (Hud.KeyOf(V, w) == n) { Visit(w); break; } }
         else if (k.Keycode is Key.Q or Key.E or Key.Tab) Next(k.Keycode == Key.Q || k.ShiftPressed ? -1 : 1);
         else if (WindowFor(k.Keycode) is { } w) Toggle(w);
+        else if (k.Keycode == Key.P) Politico.Council();
         else return;
         GetViewport().SetInputAsHandled();
     }
@@ -351,6 +359,9 @@ public partial class GameScreen : Control
     {
         NewsKind.Good => ("good", Ui.Good), NewsKind.Bad => ("bad", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
     };
+
+    /// <summary>Whoever gives counsel to this player, and the card on which they speak up.</summary>
+    public Adviser Politico { get; private set; } = null!; public CounselCard Card { get; private set; } = null!;
 
     // ------------------------------------------------------------ the tutorial
 

@@ -240,6 +240,11 @@ public static partial class HelpDialog
         var v = g.V; Lead(c, "You rule through three people. They are very good at their work, and that is exactly the danger.");
         var f = Facts(c); foreach (var o in Enum.GetValues<Office>()) Fact(f, o.ToString().ToLowerInvariant(), o.ToString(), Lore.OfficeText(o));
         Fact(f, "betray", "Betrayal", $"Below {Balance.Breaking:0} loyalty, anybody who is not devoted may turn. An Imperator leaves with legions, a Politico sells your secrets, an Heir denounces you in public.", Ui.Bad);
+        Part(c, "What your Politico tells you", "politico"); f = Facts(c);
+        Fact(f, "warning", "They warn you", "When the news of a turn is over, your Politico brings you one matter, if there is a serious one: a claim, a weak province, a fleet over your world, a bribe in your circle. In the menu you choose when they speak up.");
+        Fact(f, "cunning", "Ask for counsel", "Press P, or click the portrait above your orders. You hear where you stand, what threatens you and what every rival is up to, and then what your Politico would do now. One click gives those orders.");
+        Fact(f, "politico", "A word beside it", "In questions and windows their portrait stands beside a line or two, and this sign marks the answer that they would give. You are the one who decides.");
+        Fact(f, "loyalty", "Their loyalty counts", "They know what your House can see, and nothing more. The less loyal they are, the less they tell you. While the office is empty, your steward tells you what everybody knows.");
         Part(c, "Keeping them, and taking theirs", "circle"); f = Facts(c); var a = new Order(OrderKind.Reward);
         Fact(f, "reward", "Reward", $"+{Balance.RewardMood(new Person(), true):0} loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");
@@ -344,7 +349,7 @@ public static partial class HelpDialog
         Lead(c, "Everything can be done with the mouse. These are for people in a hurry."); int worlds = g.V.Worlds.Count(); var grid = Facts(c);
         void K(string what, params string[] keys) { var r = grid.Add(Kit.Row(6)).Grow().Min(0, 32); var caps = r.Add(Kit.Row(5)).Min(150); foreach (var k in keys) caps.Add(k is "to" or "or" ? Kit.Label(k, 15, Ui.Dim) : HowToPage.Cap(k, 16)); r.Add(Kit.Label(what, 16, Ui.Text)).Grow(); }
         K("End the turn", "Enter"); K("Close, one level up, or pause", "Esc"); K("One level up", "Backspace"); K("Globe or flat map", "M"); K("Turn or move the view", "W", "A", "S", "D");
-        if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("The HC", "N"); K("Full screen", "F11");
+        if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("The HC", "N"); K("Ask your Politico", "P"); K("Full screen", "F11");
         Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "click", "Click", "Selects a province, or flies to a world or along a lane. A double click moves closer, and a second one leads into the city."); Fact(f, "globe", "Drag", "Turns the world under you. With the right button you move the picture once you are closer."); Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back.");
     }
     /// <summary>A step of the introduction, to click on: a small pyramid.</summary>

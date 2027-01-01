@@ -221,7 +221,7 @@ static class MemoryTests
                 }
             });
             double Share(Openness o) => signed.TryGetValue(o, out var x) ? (double)x.Yes / x.All : double.NaN; string all = string.Join(", ", signed.OrderBy(x => x.Key).Select(x => $"{x.Key} {x.Value.Yes} of {x.Value.All}")); Console.WriteLine("      " + all);
-            Must(!(Share(Openness.Eager) < .7) && !(Share(Openness.Closed) > .2) && !(Share(Openness.Open) <= Share(Openness.Doubtful)), all); return true;
+            Must(!(Share(Openness.Eager) < .85) && !(Share(Openness.Closed) > .1) && !(Share(Openness.Doubtful) > .35) && !(Share(Openness.Open) < .5), all); return true;
         });
     }
 }

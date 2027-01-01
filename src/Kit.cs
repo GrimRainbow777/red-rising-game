@@ -209,6 +209,7 @@ public static class RichTip
         if (text[0] == '^') { int end = text.IndexOf('\n'); if (end < 0) end = text.Length; col.Add(Kit.Label(text[1..end], 16, Ui.Text, Ui.Title)); col.Add(Kit.Ticks(5, new(Ui.Onyx, .55f))); text = text[end..]; first = false; }
         foreach (var line in text.Split('\n').Where(l => l.Trim() != ""))
         {
+            if (CounselLine.Tipped(line) is { } said) { col.Add(said); continue; }
             bool no = line.StartsWith('!'); var l = Kit.Label(no ? line[1..] : line, first && !no ? 16 : 15, no ? Ui.Bad : first ? Ui.Text : Ui.Dim, first && !no ? Ui.Semi : Ui.Body);
             float w = l.GetThemeFont("font").GetStringSize(l.Text, fontSize: 16).X; if (w > 330) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new(330, 0); }
             col.Add(l); first = false;

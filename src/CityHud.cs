@@ -170,7 +170,7 @@ public partial class CityHud : Control
     /// <summary>What lies over the picture for a while: the ribbon and what Festus says.</summary>
     IEnumerable<Rect2> Plates()
     {
-        if (hint.Visible && hinted > .5f) yield return hint.GetRect(); if (game?.Guide is { Visible: true } g && g.Card.IsVisibleInTree()) yield return g.CardAt; else if (game?.GetChildren().OfType<NoteCard>().FirstOrDefault() is { Lies: { Size.Y: > 0 } note }) yield return note;
+        if (hint.Visible && hinted > .5f) yield return hint.GetRect(); if (game?.Guide is { Visible: true } g && g.Card.IsVisibleInTree()) yield return g.CardAt; else if (game?.GetChildren().OfType<NoteCard>().Select(n => n.Lies).FirstOrDefault(r => r.Size.Y > 0) is { Size.Y: > 0 } note) yield return note;
     }
     static Vector2 Beside(Vector2 p, Vector2 size, Rect2 room, float off, float back = 0) { var q = p + new Vector2(off, -size.Y / 2); if (q.X + size.X > room.End.X) q.X = p.X - (back > 0 ? back : off) - size.X; return q.Clamp(room.Position, (room.End - size).Max(room.Position)).Round(); }
 

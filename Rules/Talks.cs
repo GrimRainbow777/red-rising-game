@@ -54,13 +54,16 @@ public static class Talks
         if (r.Human) return (Openness.Open, "A person leads this House. Ask them.");
         if (r.Broken > 1) return (Openness.Closed, "They have seen what your word is worth. They will not sign again.");
         if (v.Rivals.FirstOrDefault(x => x.Alive && x.Claiming) is { } crown) return (Openness.Eager, $"The claim of House {Lore.Of(crown.Id).Name} worries them more than you do.");
-        if (!v.Regions.Any(x => x.Owner == v.Seat && v.Links(x.Id).Any(l => v.Regions[l].Owner == r.Seat))) return (Openness.Eager, "You share no border, so this war brings them nothing.");
+        if (!v.Regions.Any(x => x.Owner == v.Seat && v.Links(x.Id).Any(l => v.Regions[l].Owner == r.Seat))) return r.Feud ? (Openness.Open, "You share no border, but there is blood between you.") : (Openness.Eager, "You share no border, so this war brings them nothing.");
         // The same comparison that they make: their legions against what your land could throw at them.
         int houses = 1 + v.Rivals.Count(x => x.Alive), mine = v.Mine.Count(), all = mine + v.Rivals.Where(x => x.Alive).Sum(x => x.Regions);
-        if (v.Difficulty == Difficulty.Fair && houses > 2 && mine * houses > 1.3 * all && r.Regions * houses <= all && v.Rivals.All(x => x.Regions <= mine)) return (Openness.Closed, "You are too far ahead. The smaller Houses stand together against you.");
-        double legions = v.Regions.Where(x => x.Owner == r.Seat).Sum(x => (double)(x.Troops ?? Threats.HiddenGarrison)), strength = share / .85 * legions * Balance.KnownQuality(r) / Math.Max(1, mine * 5 * Balance.TroopQuality(v.Me)) / Character.Of(r.Id).Trust;
-        int wars = r.Relation == Relation.War ? 1 : 0; string blood = r.Feud ? " The feud between you can still spoil it." : "";
-        return strength < .6 ? (Openness.Eager, "They are weaker than you, and they know it." + blood) : strength < .85 ? (Openness.Open, "Neither of you is clearly stronger. It can go either way." + blood) : strength < 1.15 && wars > 0 ? (Openness.Doubtful, "They feel strong enough to go on. Tired people or a second war could change that.") : (Openness.Doubtful, "They think that they are winning.");
+        bool gentle = v.Difficulty == Difficulty.Gentle; double ahead = (double)mine * houses / all;
+        if (v.Difficulty == Difficulty.Fair && houses > 2 && ahead > 1.15 && r.Regions * houses <= all && v.Rivals.All(x => x.Regions <= mine)) return (ahead > 1.5 ? Openness.Closed : Openness.Doubtful, "You are too far ahead. The smaller Houses stand together against you.");
+        // Where the line is depends on how well they play, and a House with two wars draws it much later. What they see of our troops is what everybody sees: our Golds and Grays are not part of it.
+        int wars = (r.Relation == Relation.War ? 1 : 0) + v.Pacts.Count(p => p.Relation == Relation.War && (p.A == r.Seat || p.B == r.Seat)); double line = Character.Of(r.Id).Trust * (gentle ? .6 : wars > 1 ? 1.1 : .75), seen = gentle ? 1 : .96 * Balance.TroopQuality(v.Me) / Balance.Willingness(v.Me);
+        double strength = share * v.Regions.Where(x => x.Owner == r.Seat).Sum(x => (double)(x.Troops ?? Threats.HiddenGarrison)) * Balance.KnownQuality(r) / Math.Max(1, mine * 5 * seen) / line;
+        return strength < .8 ? (r.Feud ? Openness.Open : Openness.Eager, "They are weaker than you, and they know it." + (r.Feud ? " The feud between you can still spoil it." : "")) : strength < 1.05 ? (r.Feud ? Openness.Doubtful : Openness.Open, "Neither of you is clearly stronger. It can go either way.")
+            : strength < 2 ? (Openness.Doubtful, "They feel strong enough to go on. Tired people or a second war could change that.") : (Openness.Closed, "They think that they are winning.");
     }
 
     /// <summary>Where the courtship of a minor House stands.</summary>

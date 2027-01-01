@@ -87,9 +87,11 @@ public static partial class Balance
     public const double PerCommand = .04;
     public static double TroopQuality(House h) =>
         (1 + PerCommand * ((h.Holder(Office.Imperator)?.Command ?? 3) - 5))
-        * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
+        * Willingness(h)
         * (h.Holder(Office.Imperator)?.Trait == Trait.Ruthless ? 1.08 : 1)
         * (h.Id == HouseId.Bellona ? 1.12 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.15 : 1) * Obsidians(h.Obsidians, h.Freed);
+    /// <summary>What the mood of the Golds and the Grays does to the troops. Nobody outside the House can see it.</summary>
+    public static double Willingness(House h) => (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output);
     /// <summary>The same for a rival, from what everybody knows: their Imperator, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
     public static double KnownQuality(RivalView r)
     {
@@ -398,6 +400,8 @@ public sealed record Tally(int Provinces, int Worlds, bool Seat, double Standing
     }
     /// <summary>The same for the player's own House on a turn of the match.</summary>
     public static Tally Of(PlayerView v) => new(v.Mine.Count(), v.Me.Worlds.Count, v.IsMine(v.Throne), v.Me.Standing, v.Me.Moods.Average(m => m.Loyalty), v.Me.Reforms.Count);
+    /// <summary>A rival, counted only from what everybody can see. The loyalty of their Colors comes on top.</summary>
+    public static Tally Seen(PlayerView v, RivalView r) => new(r.Regions, r.Worlds.Count, v.Regions[v.Throne].Owner == r.Seat, r.Standing, 0, r.Reforms.Count);
     /// <summary>The score: every part in points, rounded only at the end.</summary>
     public double Total => Math.Round(Provinces * Balance.ScoreProvince + (Seat ? Balance.ScoreThrone : 0) + Worlds * Balance.ScoreWorld + Standing * Balance.ScoreStanding + Loyalty * Balance.ScoreLoyalty + Reforms * Balance.ScoreReform);
     /// <summary>The parts in whole points. What rounding leaves over goes to the Colors, so that the parts always add up to the total.</summary>
@@ -423,6 +427,17 @@ public static partial class Checker
     }
     public static int Free(PlayerView v, IEnumerable<Order> queued, int region) =>
         (v.Regions[region].Troops ?? 0) - queued.Where(q => q.From == region && (q.Kind is OrderKind.March or OrderKind.IronRain)).Sum(q => q.Amount);
+
+    /// <summary>One column from every province next door with everything that is free there, as far as the helium-3 and the commands that are left will go. The shortest roads are paid first.</summary>
+    public static List<Order> Columns(PlayerView v, IReadOnlyList<Order> queued, int region)
+    {
+        var (hands, _, fuel, _) = Left(v, queued); var all = new List<Order>(); Order March(int from, int n) => new(OrderKind.March) { From = from, Region = region, Amount = n }; double Burn(int from, int n) => Balance.PriceOf(v.Me, March(from, n)).Helium; int Idle(int from) => Free(v, queued, from);
+        foreach (int from in v.Links(region).Where(x => v.IsMine(x) && Idle(x) > 0).OrderBy(x => Burn(x, Idle(x)) / Idle(x)).ThenByDescending(Idle).Take(hands > 0 ? hands : int.MaxValue))
+        {
+            int go = Enumerable.Range(1, Idle(from)).LastOrDefault(n => Burn(from, n) <= fuel); if (go > 0) { fuel -= Burn(from, go); all.Add(March(from, go)); }
+        }
+        return all;
+    }
 
     /// <summary>Returns null when the order is fine, or a sentence that says why not.</summary>
     public static string? Problem(PlayerView v, IReadOnlyList<Order> queued, Order o)

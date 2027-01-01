@@ -21,7 +21,7 @@ public static class DuelDialog
             var line = c.Add(Kit.Row(20)); var number = line.Add(Kit.Col(-8)).Mid().Min(108); chance = number.Add(Kit.Label("", 52, null, Ui.CondBold)).Right(); number.Add(Kit.Label("to win", 16, Ui.Dim, Ui.Cond)).Right(); stakes = line.Add(Kit.Label("", 15, new("dcdcda"), wrap: true)).Grow(); stakes.Min(60, 100);
         }));
         var body = col.Add(Kit.Pad(34, 18, 34, 18)).Add(Kit.Col(16)); var picker = body.Add(Kit.Col(0));
-        var foot = body.Add(Kit.Row(14)); foot.Add(Kit.Button("Back", back, tip: "Back\nEsc")).Min(90, 44); foot.Add(Kit.Spring()); var cost = foot.Add(Kit.Row(0)); var go = foot.Add(Kit.Button("", Send, look: Look.Primary, icon: "duel")).Min(220, 44); go.AddThemeFontSizeOverride("font_size", 17);
+        var foot = body.Add(Kit.Row(14)); foot.Add(Kit.Button("Back", back, tip: "Back\nEsc")).Min(90, 44).Mid(); var word = foot.Add(Kit.Row()).Grow(); var cost = foot.Add(Kit.Row(0)).Mid(); var go = foot.Add(Kit.Button("", Send, look: Look.Primary, icon: "duel")).Min(220, 44).Mid(); go.AddThemeFontSizeOverride("font_size", 17);
         var free = g.Orders.Where(o => o != planned).ToList(); Build();
         body.Add(new Keys(k => { if (k == Key.Escape) back(); else return false; return true; }));
 
@@ -32,9 +32,9 @@ public static class DuelDialog
         }
         void Count()
         {
-            double p = Balance.DuelChance(v.Me.Id, mine, r.Id, theirs, plan.Stances); chance.Text = Percent(p); chance.AddThemeColorOverride("font_color", Tone(p)); var s = Balance.Stakes(plan.Choice); bool spare = plan.Choice == Balance.ToTheDeath && plan.Mercy;
-            stakes.Text = $"That is if {FirstName(theirs)} fights as usual. If you win, you gain {s.Fame + (spare ? Balance.MercyFame : 0):0} standing and {s.Influence:0} influence, and your Golds {(spare ? $"lose {Balance.MercyGold:0}" : $"gain {s.Gold:0}")} loyalty. If you lose, it costs you {Balance.Shame(v.Me.Id, s.Shame):0} standing" + (plan.Choice == Balance.ToTheDeath ? $", and probably {FirstName(mine)}." : ".");
-            string? no = Checker.Problem(v, free, plan); go.Text = planned == null ? "Throw the glove" : "Change the plan"; go.Disabled = no != null; go.TooltipText = "They answer next turn. Until then they do not know how your champion will fight." + (no == null ? "" : "\n!" + no); cost.Clear(); cost.Add(OrderRow.Bill(Balance.PriceOf(v.Me, plan), g)).Mid();
+            double p = Balance.DuelChance(v, r, plan.Stances)!.Value; chance.Text = Percent(p); chance.AddThemeColorOverride("font_color", Tone(p)); var s = Balance.Stakes(plan.Choice); bool spare = plan.Choice == Balance.ToTheDeath && plan.Mercy;
+            stakes.Text = $"That is if {FirstName(theirs)} fights as expected. If you win, you gain {s.Fame + (spare ? Balance.MercyFame : 0):0} standing and {s.Influence:0} influence, and your Golds {(spare ? $"lose {Balance.MercyGold:0}" : $"gain {s.Gold:0}")} loyalty. If you lose, it costs you {Balance.Shame(v.Me.Id, s.Shame):0} standing" + (plan.Choice == Balance.ToTheDeath ? $", and probably {FirstName(mine)}." : ".");
+            string? no = Checker.Problem(v, free, plan); go.Text = planned == null ? "Throw the glove" : "Change the plan"; go.Disabled = no != null; go.TooltipText = "They answer next turn. Until then they do not know how your champion will fight." + (no == null ? "" : "\n!" + no); cost.Clear(); cost.Add(OrderRow.Bill(Balance.PriceOf(v.Me, plan), g)).Mid(); word.Clear(); if (g.Politico.Before(plan) is { } said) word.Add(new CounselLine(g, said));
         }
         void Send() { if (planned != null) g.Orders.Remove(planned); g.Give(plan); back(); }
     }
@@ -99,7 +99,7 @@ public partial class StancePicker : VBoxContainer
     public StancePicker(Person mine, Person theirs, bool toDeath, string plan, bool mercy, Action<string, bool> changed, Color? foes = null)
     {
         AddThemeConstantOverride("separation", 12); string name = FirstName(mine), foe = FirstName(theirs); char habit = Duels.Habit(theirs), answer = Duels.Counter(habit), own = Duels.Habit(mine); var enemy = foes ?? Ui.Silver;
-        var top = this.Add(Kit.Row(20)); top.Add(Line("informants", $"{foe} {Duels.HabitText(theirs)}. {Duels.Name(answer)} beats that.", Ui.Dim, Ui.Text, 16, $"What everybody knows\nA champion who may choose takes the stance they like best about every other time. The better stance is worth {Balance.StanceEdge:0} Blade in that round. Luck is worth up to {Balance.DuelLuck:0}. Whoever wins two rounds wins the duel.\nTheir House can also tell {foe} to do something else.")).Mid();
+        var top = this.Add(Kit.Row(20)); top.Add(Line("informants", $"{foe} {Duels.HabitText(theirs)}. {Duels.Name(answer)} beats that.", Ui.Dim, Ui.Text, 16, $"What everybody knows\nA champion who may choose takes the stance they like best about every other time. The better stance is worth {Balance.StanceEdge:0} Blade in that round. Luck is worth up to {Balance.DuelLuck:0}. Whoever wins two rounds wins the duel.\nTheir House can also tell {foe} to do something else. The chance counts that a computer House does so now and then.")).Mid();
         top.Add(Kit.Choice([(false, $"Let {name} decide", $"Let {name} decide\n{name} {Duels.HabitText(mine)}: in about every other round it will be {Duels.Name(own)}."), (true, "Choose the stances", "Choose the stances\nOne for each round. High cuts through Bind, Bind catches Low, Low slips under High.")], plan != "", on => changed(on ? plan != "" ? plan : new string(answer, Duels.Rounds) : "", mercy), font: 15)).Min(400);
         var rounds = this.Add(Kit.Row(14));
         for (int i = 0; i < Duels.Rounds; i++)
