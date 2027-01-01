@@ -145,6 +145,8 @@ public partial class CityStage : Control
         if (e is InputEventMouseMotion { Device: < 0 }) return;   // Godot makes one up without any button whenever something changes under the pointer
         if (e is InputEventMouse p && p.Position != mouse) (mouse, moved) = (p.Position, true);
         if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } up) { Release(up.ButtonIndex); AcceptEvent(); return; }
+        // Nobody has to wait for a city that they did not want to see.
+        if (cam == null && Region >= 0 && !leaving && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } w) { if (w.ButtonIndex == MouseButton.WheelDown != Settings.Backwards && end.Push(-1, w.Factor > 0 ? w.Factor : 1)) Leave(); AcceptEvent(); return; }
         if (!Flying) return; switch (e)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b: Press(b.ButtonIndex); break;
