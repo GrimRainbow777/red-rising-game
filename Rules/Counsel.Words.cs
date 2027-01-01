@@ -211,7 +211,7 @@ Help is on its way to {P}: {New}, ready on the next turn. Until then it stands a
 @raised raa
 {New} in {P} next turn. Today it is still {C}.
 @lost
-# {P} cannot be held
+# {P} lies wide open
 If they come for {P} this turn, we cannot hold {it}: {C}, whatever we send there. Look at the land behind {it}.
 We have nothing near {P} that could hold {it} this turn, and the chance that it falls is {C}. Save what stands there, or hope.
 {P} would fall with a chance of {C}, and every legion next door would not change that. What marches in today is lost with {it}.
