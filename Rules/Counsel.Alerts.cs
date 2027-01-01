@@ -44,6 +44,7 @@ public static partial class Counsel
 
         void Put(Matter m, double heat, string section, Dictionary<string, string> words, string now = "", string must = "", RivalView? foe = null, int region = -1, double chance = double.NaN, IReadOnlyList<int>? regions = null, int who = -1, bool handled = false, bool here = true)
         {
+            if (v.Turn == v.Turns && m is Matter.Bribed or Matter.WorldNear or Matter.TruceEnds or Matter.Docks or Matter.Feud) return;   // nothing that is paid for or paid back later
             string text = Say(section, words, now + " " + must, must, (int)m * 1009 + (foe?.Seat ?? 0) * 31 + region * 7 + who); if (text == "") return; used.Add(chosen);
             found.Add((handled ? Math.Min(heat, 39) : heat, new(m, handled ? Weight.Note : Loud(heat), foe?.Seat ?? -1, region, chance, Title(section, words, now + " " + must), text, regions ?? (region >= 0 && here ? [region] : []), []) { Person = who, Handled = handled, Line = chosen }));
         }
@@ -147,7 +148,11 @@ public static partial class Counsel
             // Of those who are at peace with us only the worst one counts, and only when they look at land that is not in danger already. It is worth a card when there are other signs as well.
             foreach (var (r, at, p, near) in Rivals.Where(r => r.Relation == Relation.Peace && !v.Me.Claiming && found.All(x => x.Alert.Matter != Matter.WarLikely || x.Alert.House != r.Seat)).Select(r => (R: r, Aim: Aim(r))).Where(x => x.Aim.Region >= 0 && !x.Aim.Sky && x.Aim.Chance >= .7 && weak.All(w => w.R.Id != x.Aim.Region))
                 .Select(x => (x.R, x.Aim.Region, x.Aim.Chance, Look(x.Aim.Region).All.Find(d => d.Foe.Seat == x.R.Seat)!.Near)).Where(x => x.Near >= 3).OrderByDescending(x => x.Chance * Worth(x.Region)).Take(1))
+            {
+                // They are not at war with us yet, so legions that are ready on the next turn are in time.
+                if (Planned(OrderKind.Recruit, at) && Look(at).All.Find(d => d.Foe.Seat == r.Seat)!.Power is var power && Balance.WinChance(power, Threats.Walls(v, Ready(), v.Regions[at], Look(at).Troops + plan.Where(o => o.Kind == OrderKind.Recruit && o.Region == at).Sum(o => o.Amount))) is var then and < .5) { Put(Matter.WarLikely, 20, "in hand", Words(("P", Lore.InText(at)), ("C", Percent(then))), "later", "later", r, at, then, handled: true); continue; }
                 Put(Matter.WarLikely, p > .8 && (r.Human || Forecast(v, memory, r) >= .28) || p >= .9 && memory.HostsBefore.TryGetValue(r.Seat, out int was) && Host(v, r) >= was + 2 ? 41 : 28, "massed", Words(("A", NameOf(r.Id)), ("Host", Legions(near)), ("P", Lore.InText(at)), ("at", Lore.Where(at)), ("Guard", Legions(Look(at).Troops)), ("C", Percent(p))), "peace", "peace", r, at, p);
+            }
         }
         /// <summary>Legions that are raised in a province on this turn, and will stand there on the next one.</summary>
         string Coming(int region) => plan.Where(o => o.Kind == OrderKind.Recruit && o.Region == region).Sum(o => o.Amount) is > 0 and var n ? Legions(n) : "";

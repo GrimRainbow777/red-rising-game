@@ -806,6 +806,9 @@ We hold {N} provinces, and with one less our claim is over. The weakest is {P}, 
 # {P} is in good hands
 {P} could have fallen this turn. With your orders the chance is {C}, and I can sleep with that.
 With your orders {P} falls only with a chance of {C}. That is better than it was.
+@later
+The legions for {P} are ordered. From next turn on, a war would bring them there a chance of {C}.
+{P} gets its legions in time, as long as the peace holds this turn. After that the chance is {C}.
 
 [strike]
 @any
