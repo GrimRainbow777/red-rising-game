@@ -107,7 +107,7 @@ public partial class SetupPage : MenuPage
     string Short(Level l)
     {
         int quiet = l.Quiet(m.Map, m.Turns); string calm = quiet == 0 ? "" : l.Patient ? $" and leave you alone for {quiet} turns" : $" and start no war for {quiet} turns";
-        return l.For + (l.Purse == null ? $" They earn what you earn, {l.Difficulty switch { Difficulty.Stern => "make mistakes, and spare nobody", Difficulty.Harsh => "and weigh several plans before they act", _ => "see what you see, and test every plan before they act" }}." : l.Edge() < .5 ? $" They earn far less than you{calm}." : $" They keep pace with you{(calm == "" ? ", and misjudge a thing now and then" : calm)}.");
+        return l.For + (l.Purse == null ? $" They earn what you earn, {l.Difficulty switch { Difficulty.Stern => "make mistakes, and spare nobody", Difficulty.Harsh => "and weigh several plans before they act", _ => "see what you see, and test every plan before they act" }}." : l.Edge() < .5 ? $" They earn far less than you{calm}." : $" They earn less than you{(calm == "" ? ", and misjudge a thing now and then" : calm)}.");
     }
     /// <summary>A level in full: whom it is for, how they think, what they earn, and for how long they leave the player alone.</summary>
     public static string About(Level l, MapSize map, int turns)
