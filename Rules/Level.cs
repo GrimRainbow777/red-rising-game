@@ -9,21 +9,31 @@ public sealed record Purse(double Share, double Least, double Most);
 /// <summary>
 /// Everything that a level of the computer Houses changes, in one place. The rules of the game are the same on all of them.
 /// What is not named in the table below is what the hardest levels do: they earn what a person earns, leave nobody alone, and never ask who is a person.
+/// How hard each level is for which kind of player shows the command "levels" of the tests. When the brain has changed, run it again and turn these: Noise and the leaning of the quick planner, Slack, Rollouts and the leanings of a House that looks ahead, and only on Gentle and Fair the purse.
 /// </summary>
 /// <param name="Name">What the screen calls it.</param>
+/// <param name="For">Whom it is for, in a short sentence, and Mind: how they think.</param>
 /// <param name="Deep">How the House looks ahead, or null when the quick planner decides alone.</param>
 /// <param name="Quick">The numbers by which the quick planner weighs what it could do.</param>
-public sealed record Level(Difficulty Difficulty, string Name, Depth? Deep, Leaning Quick, Wit Wit = Wit.Sharp)
+public sealed record Level(Difficulty Difficulty, string Name, string For, string Mind, Depth? Deep, Leaning Quick, Wit Wit = Wit.Sharp)
 {
     /// <summary>All levels, the easiest first. The order of the enum says nothing, because new ones are added at its end.</summary>
     public static readonly IReadOnlyList<Level> All =
     [
-        new(Difficulty.Gentle, "Gentle", null, Leaning.Plain, Wit.Simple) { Noise = .6, Purse = new(.5, .3, .7), Calm = [.3, .3, .45, .45], Patient = true, Courtesy = .25, ClaimFrom = .6, Doze = .5 },
-        new(Difficulty.Fair, "Fair", null, Leaning.Plain, Wit.Sound) { Noise = .6, Purse = new(.6, .3, 1.5), Calm = [0, .3, .35, .35], Courtesy = .25, Together = 1.3 },
-        new(Difficulty.Stern, "Stern", null, Leaning.Keen),
-        new(Difficulty.Harsh, "Harsh", new Depth(120) { Slack = .06 }, Leaning.Keen) { Purse = new(1.15, 1.15, 1.15) },
-        new(Difficulty.Peerless, "Peerless", new Depth(), Leaning.Keen),
+        new(Difficulty.Gentle, "Gentle", "For a first match.", "They think simply, send one column at a time and misjudge their chances. If you claim the seat, they are slow to wake up.", null, Leaning.Plain, Wit.Simple)
+            { Noise = .6, Purse = new(.35, .2, .55), Calm = [.3, .4, .6, .6], Patient = true, Courtesy = .25, ClaimFrom = .6, Doze = .5 },
+        new(Difficulty.Fair, "Fair", "For whoever knows the rules.", "They guard what matters, but they misjudge a thing now and then. If one House runs away from all others, the small ones stand together against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
+            { Noise = .6, Purse = new(.6, .3, 1.5), Calm = [0, .3, .35, .35], Courtesy = .25, Together = 1.3 },
+        new(Difficulty.Stern, "Stern", "For whoever wins on Fair.", "They make mistakes, but they need no help and spare nobody. If one House runs away from all others, the small ones stand together against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
+            { Noise = .8, Together = 1.3 },
+        new(Difficulty.Harsh, "Harsh", "For the experienced.", "Before they act they try several plans in their heads, and think of the turn after this one. They waste little and forgive nothing.", new Depth(40) { Rounds = 1, Slack = .3, Leanings = [.. Leaning.Moods.Select(m => Between(Leaning.Plain, m, .2))] }, Leaning.Keen),
+        new(Difficulty.Peerless, "Peerless", "For the best.", "Before they act they try hundreds of plans in their heads, and ask what you could do about each. This is the best they have. Expect to lose.", new Depth(), Leaning.Keen),
     ];
+    /// <summary>Leanings that lie between two others: 0 is the first, 1 the second. The habits that keep a House from looking foolish are always those of the second: it does not sell the helium-3 that its attacks need, and claims only a seat that it can hold.</summary>
+    public static Leaning Between(Leaning a, Leaning b, double t)
+    {
+        var x = b with { }; foreach (var p in typeof(Leaning).GetProperties()) if (p is { CanWrite: true, Name: not (nameof(Leaning.Fuel) or nameof(Leaning.Rich) or nameof(Leaning.Claim) or nameof(Leaning.Guard)) }) p.SetValue(x, (double)p.GetValue(a)! * (1 - t) + (double)p.GetValue(b)! * t); return x;
+    }
     static readonly Level[] by = [.. All.OrderBy(l => l.Difficulty)];
     public static Level Of(Difficulty d) => by[(int)d];
 
@@ -40,6 +50,8 @@ public sealed record Level(Difficulty Difficulty, string Name, Depth? Deep, Lean
     /// <summary>The share of the match in which no House starts a quarrel with a person, for each size of the map. A larger map takes longer to learn.</summary>
     public IReadOnlyList<double>? Calm { get; init; }
     public double Welcome(MapSize m) => Calm?[(int)m] ?? 0;
+    /// <summary>The same in turns, counted from the first one.</summary>
+    public int Quiet(MapSize m, int turns) => Enumerable.Range(1, turns).TakeWhile(t => t / (double)turns < Welcome(m)).Count();
     /// <summary>Whether they wait that long even for a person who already has more land than they do.</summary>
     public bool Patient { get; init; }
     /// <summary>What remains of their wish for a war against a person with much less land than they have. There is no honor in trampling somebody who is still learning to stand.</summary>
