@@ -32,11 +32,11 @@ public static partial class Counsel
             return quiet ? Math.Max(open, .5 * all.Where(d => !d.Open && d.Near > 0).Select(d => Balance.WinChance(d.Power, walls)).DefaultIfEmpty(0).Max()) : open;
         }
         readonly Dictionary<int, int> needs = [];
-        /// <summary>Legions that a province needs to be safe. Where there are fewer all of them should stay, because every one that leaves makes it worse. The seat is what everybody wants, so there those who are still at peace with us count as well.</summary>
+        /// <summary>Legions that a province needs to be safe. Where there are fewer all of them should stay, because every one that leaves makes it worse. The seat is what everybody wants, so there those who are still at peace with us count as well. Where the Rising is about to break out, an empty garrison is the end of it.</summary>
         int Needs(int region)
         {
             if (needs.TryGetValue(region, out int k)) return k; double limit = v.Me.Claiming && ClaimPlan.Spare(v) <= 0 ? .1 : .3; if (region == v.Throne && v.Me.Claiming) return needs[region] = 99;
-            k = 1; while (k < 60 && (Risk(region, k) > limit || region == v.Throne && Threats.To(v, v.Regions[region], k, Ready()).Any(d => d.Foe.Relation == Relation.Peace && d.Chance > .5))) k++; return needs[region] = k;
+            k = v.Regions[region].Rising is >= Balance.UprisingFrom - 7 and var hot && Balance.UprisingMood(hot, v.Me.Mood(Color.Red).Loyalty) == Rules.Uprising.Massacre ? (int)(hot / 11) + 3 : 1; while (k < 60 && (Risk(region, k) > limit || region == v.Throne && Threats.To(v, v.Regions[region], k, Ready()).Any(d => d.Foe.Relation == Relation.Peace && d.Chance > .5))) k++; return needs[region] = k;
         }
         int Spare(int region) => Math.Min(Checker.Free(v, plan, region), Threats.Garrison(v, plan, region) - Needs(region));
 
@@ -248,6 +248,8 @@ public static partial class Counsel
                 yield return Truce(); foreach (var r in v.Mine.Where(r => r.Rising >= Balance.UprisingFrom || v.Me.Strikes(r.Id)).OrderByDescending(r => r.Rising ?? 0)) yield return Calm(r.Id, OrderKind.Relief);
                 // On a quiet turn there is still something to begin: friends that take a few visits more, and legions for the next attack.
                 foreach (var r in v.Regions.Where(r => r.Owner == Region.Minor && v.Borders(r.Id) && !Planned(OrderKind.Court, r.Id)).Select(r => (r.Id, Talks.Court(v, r.Id).Visits)).Where(x => x.Visits is 2 or 3).OrderBy(x => x.Visits).ThenByDescending(x => Worth(x.Id)).Take(1)) yield return Visit(r.Id); yield return Muster(); yield return Build();
+                // When nothing else can be done, the border that is nearest to falling gets stronger.
+                foreach (var r in v.Mine.Where(r => Look(r.Id).Land is >= .3 and < .5).OrderByDescending(r => Look(r.Id).Land * Worth(r.Id)).Take(1)) yield return Raise(r.Id);
             }
             if (v.Over || !v.Me.Alive || Voice != Voice.Full) yield break; var later = new List<Proposal>();
             foreach (var p in All().OfType<Proposal>().DistinctBy(p => p.Key)) if (Stale(v, memory, p)) later.Add(p); else yield return p; foreach (var p in later) yield return p;
