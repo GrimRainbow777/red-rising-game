@@ -9,18 +9,21 @@ namespace RedRising;
 /// </summary>
 public static class Behind
 {
-    static int inside; static volatile bool shut;
+    static int inside; static readonly CancellationTokenSource end = new();
     /// <summary>Another thread is still at work. It may need frames to finish, so nobody may stand and wait for it: the game would freeze for good.</summary>
     public static bool Busy => Volatile.Read(ref inside) > 0;
     /// <summary>The game is about to end, so work in many small parts may stop after the one it is at.</summary>
-    public static bool Closing => shut;
+    public static bool Closing => end.IsCancellationRequested;
+    /// <summary>The same for work that has to be told.</summary>
+    public static CancellationToken End => end.Token;
     /// <summary>The game ends. Whatever is asked for from now on never begins.</summary>
-    public static void Shut() => shut = true;
+    public static void Shut() => end.Cancel();
 
-    public static Task<T> Run<T>(Func<T> work)
+    /// <param name="on">Who does the work, or null for the common threads.</param>
+    public static Task<T> Run<T>(Func<T> work, TaskScheduler? on = null)
     {
-        if (shut) return new TaskCompletionSource<T>().Task; Interlocked.Increment(ref inside);
-        return Task.Run(() => { try { return work(); } finally { Interlocked.Decrement(ref inside); } });
+        if (Closing) return new TaskCompletionSource<T>().Task; Interlocked.Increment(ref inside);
+        return Task.Factory.StartNew(() => { try { return work(); } finally { Interlocked.Decrement(ref inside); } }, CancellationToken.None, TaskCreationOptions.DenyChildAttach, on ?? TaskScheduler.Default);
     }
     public static Task Run(Action work) => Run(() => { work(); return true; });
     /// <summary>Does something as soon as other work has ended, well or badly.</summary>
@@ -36,10 +39,10 @@ public static class Behind
         if (compiled) return; compiled = true; const BindingFlags own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         new Thread(() =>
         {
-            foreach (var t in new[] { typeof(Behind), typeof(RedRising.Rules.Engine) }.SelectMany(t => t.Assembly.GetTypes())) if (!t.ContainsGenericParameters && !shut) foreach (var m in t.GetMethods(own).Cast<MethodBase>().Concat(t.GetConstructors(own)))
+            foreach (var t in new[] { typeof(Behind), typeof(RedRising.Rules.Engine) }.SelectMany(t => t.Assembly.GetTypes())) if (!t.ContainsGenericParameters && !Closing) foreach (var m in t.GetMethods(own).Cast<MethodBase>().Concat(t.GetConstructors(own)))
                 if (!m.IsAbstract && !m.ContainsGenericParameters && m.GetMethodBody() != null) try { RuntimeHelpers.PrepareMethod(m.MethodHandle); } catch (Exception) { /* Then it is compiled when it is needed, as always. */ }
             // The first save makes the engine of C# look at every class of a match, which takes longer than ten turns.
-            if (!shut) try { RedRising.Rules.Save.Read(RedRising.Rules.Save.Write(RedRising.Rules.Engine.NewMatch(new() { Seats = [new(RedRising.Rules.HouseId.Augustus, true), new(RedRising.Rules.HouseId.Bellona, false)] }).S)); _ = EqualityComparer<Godot.Vector2I>.Default; } catch (Exception) { /* As above. */ }
+            if (!Closing) try { RedRising.Rules.Save.Read(RedRising.Rules.Save.Write(RedRising.Rules.Engine.NewMatch(new() { Seats = [new(RedRising.Rules.HouseId.Augustus, true), new(RedRising.Rules.HouseId.Bellona, false)] }).S)); _ = EqualityComparer<Godot.Vector2I>.Default; } catch (Exception) { /* As above. */ }
         }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Compile" }.Start();
     }
 }

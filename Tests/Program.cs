@@ -195,6 +195,23 @@ Check("Changing a view cannot change the match", () =>
     v.Me.Credits = 9999; v.Me.Moods[0].Loyalty = 0; v.Me.Circle[0].Loyalty = 0; v.Me.Watched[3] = 99; v.Me.Decisions.Add(new Decision());
     return Save.Write(e.S) == before;
 });
+Check("Neither a view nor a copy to think with shares anything that can still change", () =>
+{
+    var c = Config(7, 60, 6, map: MapSize.System); var e = Engine.NewMatch(c); while (e.S.Turn < 20) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed)).ToList());
+    foreach (var h in e.S.Houses) h.Decisions.Add(new Decision { Id = e.S.NextId++, Key = "oath", Someone = new Person { Name = "Nobody" } });
+    // What nobody ever writes to may be shared: words, records, the set-up of the match, and arrays without a place.
+    static HashSet<object> Reach(object from)
+    {
+        var all = new HashSet<object>(ReferenceEqualityComparer.Instance); Go(from); return all;
+        void Go(object? x)
+        {
+            if (x is null or string or ValueType or News or Happening or Census or Echo or MatchConfig or Array { Length: 0 } || !all.Add(x)) return; if (x is System.Collections.IEnumerable list) { foreach (var y in list) Go(y); return; }
+            foreach (var p in x.GetType().GetProperties()) if (p.GetIndexParameters().Length == 0) Go(p.GetValue(x));
+        }
+    }
+    var match = Reach(e.S); foreach (var (name, x) in e.S.Houses.Select(h => ($"the view of seat {h.Seat}", (object)e.View(h.Seat))).Append(("the copy", Fork.Of(e.S)))) if (Reach(x).FirstOrDefault(match.Contains) is { } y) { Console.WriteLine($"       {name} shares a {y.GetType().Name}"); return false; }
+    return true;
+});
 Check("Illegal orders are dropped", () =>
 {
     var e = Engine.NewMatch(Config(9)); int mine = e.S.Regions.First(r => r.Owner == 0).Id, theirs = e.S.Regions.First(r => r.Owner == 1).Id;

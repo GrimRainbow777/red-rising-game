@@ -10,13 +10,20 @@ namespace RedRising;
 /// <summary>
 /// The screen talks to a match only through this. A network version can later put the engine on another
 /// computer: it would send each player their PlayerView and receive their orders, and no screen would change.
+/// Everything here is called from the thread of the screen and answers at once. Only a turn takes its time, because it needs the orders of everybody.
 /// </summary>
 public interface IMatch
 {
+    /// <summary>A screen shows this match from now on, so the other Houses can begin to plan. Leave ends that for good, and with it a turn that is still waiting for them.</summary>
+    void Enter();
+    void Leave();
     PlayerView View(int seat);
     IReadOnlyList<int> HumanSeats { get; }
-    /// <summary>Hands in a player's orders. Returns true once everyone has answered and the turn has been resolved.</summary>
-    bool Submit(int seat, IReadOnlyList<Order> orders);
+    /// <summary>Hands in a player's orders. The answer is false when somebody else at this computer still has to give theirs, and that comes at once.
+    /// Otherwise it is true and comes when every House has decided and the turn has been resolved. Until then the views stay as they are. It is canceled when the match is left.</summary>
+    Task<bool> Submit(int seat, IReadOnlyList<Order> orders);
+    /// <summary>The seats whose orders for this turn are still missing. Everybody may know for whom they are waiting.</summary>
+    IReadOnlyList<int> Undecided { get; }
     /// <summary>How things stood when the last person at this computer lost everything in the turn that was just handed in, or null. The match itself has gone on to its end by then.</summary>
     PlayerView? Fall { get; }
     /// <summary>Tells this match from every other one that is played on this computer.</summary>
@@ -33,7 +40,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public const string AutoSave = "autosave", LessonSave = "tutorial";
     /// <summary>Names that the game writes to by itself.</summary>
     public static bool Own(string name) => name.ToLowerInvariant() is AutoSave or LessonSave;
-    readonly Dictionary<int, IReadOnlyList<Order>> waiting = [];
+    readonly Dictionary<int, IReadOnlyList<Order>> waiting = []; Thinking? rivals;
     /// <summary>The last turn that is in a save, or 0. It falls behind when a save could not be written.</summary>
     public int Kept { get; private set; }
     /// <summary>True while somebody at this computer has already ended the turn and others have not.</summary>
@@ -46,25 +53,33 @@ public sealed class LocalMatch(Engine engine) : IMatch
     /// <summary>How far the tutorial has come, or null in every other match.</summary>
     public Lesson? Lesson => engine.S.Lesson;
     /// <summary>The tutorial prepares its lessons with this. No other match may be touched.</summary>
-    public bool Prepare(Func<GameState, bool> change) => Lesson != null && !engine.S.Over && change(engine.S);
+    public bool Prepare(Func<GameState, bool> change) { if (Lesson == null || engine.S.Over || !change(engine.S)) return false; Again(); return true; }
 #if DEBUG
     /// <summary>Changes the match for a picture or a test.</summary>
-    public void Change4Test(Action<GameState> change) => change(engine.S);
+    public void Change4Test(Action<GameState> change) { change(engine.S); Again(); }
 #endif
     /// <summary>The tutorial has a save of its own, so that it never takes the place of a match.</summary>
     public string? Keep() => SaveAs(Lesson != null ? LessonSave : AutoSave);
 
-    public bool Submit(int seat, IReadOnlyList<Order> orders)
+    public void Enter() => Think();
+    public void Leave() { rivals?.Stop(); rivals = null; }
+    /// <summary>The computer Houses begin to plan the turn that has just begun.</summary>
+    Thinking Think() { Leave(); return rivals = new(engine.S); }
+    /// <summary>Something else than a turn has changed the match, so whatever they have planned so far is of no use.</summary>
+    void Again() { if (rivals != null) Think(); }
+    public IReadOnlyList<int> Undecided => [.. engine.S.Houses.Where(h => h.Alive && !(h.Human ? waiting.ContainsKey(h.Seat) : rivals?.Done(h.Seat) == true)).Select(h => h.Seat)];
+
+    public async Task<bool> Submit(int seat, IReadOnlyList<Order> orders)
     {
         waiting[seat] = orders;
         if (HumanSeats.Any(s => !waiting.ContainsKey(s))) return false;
-        IReadOnlyList<Order> Plan(House h) { var plan = Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed); return Lesson == null ? plan : Tutorial.Tame(engine.S, h, plan, orders); }
-        var all = engine.S.Houses.Select(h => h.Human ? waiting.GetValueOrDefault(h.Seat, []) : Plan(h)).ToList();
-        engine.Resolve(all); waiting.Clear(); Tutorial.After(engine.S);
+        var plans = await (rivals ?? Think()).Plans();
+        engine.Resolve([.. engine.S.Houses.Select(h => h.Human ? waiting.GetValueOrDefault(h.Seat, []) : Lesson == null ? plans[h.Seat] : Tutorial.Tame(engine.S, h, plans[h.Seat], orders))]); waiting.Clear(); Tutorial.After(engine.S);
         Fall = !engine.S.Over && HumanSeats.Count == 0 ? View(seat) : null;
-        // Once every human House has fallen the computer Houses play on, so the match still gets an ending.
-        while (!engine.S.Over && HumanSeats.Count == 0)
-            engine.Resolve(engine.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed)).ToList());
+        // Once every human House has fallen the computer Houses play on, so the match still gets an ending. Nobody watches, so the quick planner is good enough.
+        var quick = Level.Of(engine.S.Config.Difficulty) with { Deep = null };
+        while (!engine.S.Over && HumanSeats.Count == 0) engine.Resolve([.. engine.S.Houses.Select(h => Rivals.Decide(engine.View(h.Seat), engine.S.Config.Seed, quick))]);
+        if (engine.S.Over) Leave(); else Think();
         Keep();
         return true;
     }

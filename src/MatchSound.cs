@@ -83,7 +83,7 @@ public partial class GameScreen
     void Tell(string name, float wait, float db = 0, float pitch = 1) { if (Sfx.Play(name, db, pitch, wait: wait, gap: .3f) is { } v) told.Add(v); }
     void Unsay() { foreach (var v in told) v.Stop(.15f); told.Clear(); }
     readonly List<Voice> told = [];
-    public override void _ExitTree() => Unsay();
+    public override void _ExitTree() { Unsay(); Match.Leave(); }
     /// <summary>The music that fits how things stand for this player. It is chosen once a turn, after the replay, so that it never tells the news before the news does.</summary>
     void Feel()
     {
