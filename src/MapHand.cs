@@ -28,7 +28,7 @@ public partial class MapStage
     bool Release(MouseButton b)
     {
         // What the hand has done since the last frame counts too. A short flick may be over before there was a frame at all.
-        bool click = !far && !caught, last = down[^1] == b; if (grip == Grip.Waits && far && last && Steerable) Take(pressed); down.Remove(b); if (down.Count > 0) { if (last && Dragging) Take(mouse); return false; }
+        bool click = !far && !caught, last = down[^1] == b; if (grip == Grip.Waits && far && last && Steerable) Take(trip == null ? pressed : mouse); down.Remove(b); if (down.Count > 0) { if (last && Dragging) Take(mouse); return false; }
         if (Dragging) { double end = clock + lastDt; if (mouse != carried) { Pull(); thrown.Note(end, Held.X, Held.Y, true); } if (Settings.Rolls) Speed = thrown.Speed(end, PerHeld, most: grip == Grip.Orbit ? 420 : 2400); } LetGo(); return click;
     }
     void LetGo() { down.Clear(); if (grip == Grip.None) return; grip = Grip.None; dirty = true; MouseDefaultCursorShape = CursorShape.Arrow; }
