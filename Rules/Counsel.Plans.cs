@@ -32,11 +32,11 @@ public static partial class Counsel
             return quiet ? Math.Max(open, .5 * all.Where(d => !d.Open && d.Near > 0).Select(d => Balance.WinChance(d.Power, walls)).DefaultIfEmpty(0).Max()) : open;
         }
         readonly Dictionary<int, int> needs = [];
-        /// <summary>Legions that a province needs to be safe. Where there are fewer all of them should stay, because every one that leaves makes it worse.</summary>
+        /// <summary>Legions that a province needs to be safe. Where there are fewer all of them should stay, because every one that leaves makes it worse. The seat is what everybody wants, so there those who are still at peace with us count as well.</summary>
         int Needs(int region)
         {
             if (needs.TryGetValue(region, out int k)) return k; double limit = v.Me.Claiming && ClaimPlan.Spare(v) <= 0 ? .1 : .3; if (region == v.Throne && v.Me.Claiming) return needs[region] = 99;
-            k = 1; while (k < 60 && Risk(region, k) > limit) k++; return needs[region] = k;
+            k = 1; while (k < 60 && (Risk(region, k) > limit || region == v.Throne && Threats.To(v, v.Regions[region], k, Ready()).Any(d => d.Foe.Relation == Relation.Peace && d.Chance > .5))) k++; return needs[region] = k;
         }
         int Spare(int region) => Math.Min(Checker.Free(v, plan, region), Threats.Garrison(v, plan, region) - Needs(region));
 

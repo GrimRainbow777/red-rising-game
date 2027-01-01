@@ -98,7 +98,7 @@ public static partial class Counsel
         (int Region, double Chance, bool Sky) Aim(RivalView r)
         {
             var all = v.Mine.SelectMany(m => Look(m.Id).All.Where(d => d.Foe.Seat == r.Seat).Select(d => (m.Id, d.Chance, d.RainChance))).ToList(); if (all.Count == 0) return (-1, 0, false);
-            var land = all.MaxBy(x => x.Chance); var sky = all.MaxBy(x => x.RainChance * Worth(x.Id)); return land.Chance < .05 && sky.RainChance > land.Chance ? (sky.Id, sky.RainChance, true) : (land.Id, land.Chance, false);
+            var land = all.MaxBy(x => (Math.Round(x.Chance * 20), Worth(x.Id))); var sky = all.MaxBy(x => x.RainChance * Worth(x.Id)); return land.Chance < .05 && sky.RainChance > land.Chance ? (sky.Id, sky.RainChance, true) : (land.Id, land.Chance, false);
         }
         (Dictionary<string, string> Words, string Must, string Now, int Region, double Chance) Attack(RivalView r, string how)
         {
