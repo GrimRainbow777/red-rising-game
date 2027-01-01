@@ -25,7 +25,7 @@ public sealed record Level(Difficulty Difficulty, string Name, string For, strin
         new(Difficulty.Fair, "Fair", "For whoever knows the rules.", "They guard what matters, but they misjudge a thing now and then. If one House runs away from all others, the small ones stand together against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
             { Noise = .6, Purse = new(.6, .3, 1.5), Calm = [0, .3, .35, .35], Courtesy = .25, Together = 1.3 },
         new(Difficulty.Stern, "Stern", "For whoever wins on Fair.", "They make mistakes, but they need no help and spare nobody. If one House runs away from all others, the small ones stand together against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
-            { Noise = .8, Together = 1.3 },
+            { Noise = 1, Together = 1.2 },
         new(Difficulty.Harsh, "Harsh", "For the experienced.", "Before they act they try several plans in their heads, and think of the turn after this one. They waste little and forgive nothing.", new Depth(40) { Rounds = 1, Slack = .3, Leanings = [.. Leaning.Moods.Select(m => Between(Leaning.Plain, m, .2))] }, Leaning.Keen),
         new(Difficulty.Peerless, "Peerless", "For the best.", "Before they act they try hundreds of plans in their heads, and ask what you could do about each. This is the best they have. Expect to lose.", new Depth(), Leaning.Keen),
     ];
