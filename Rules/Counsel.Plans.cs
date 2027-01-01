@@ -52,13 +52,14 @@ public static partial class Counsel
         }
         /// <summary>New legions for a province. They are ready only when the next turn begins, so this is for a danger that will still be there.</summary>
         /// <param name="foe">A House that is not at war with us yet. Without one it is about all open enemies.</param>
-        Proposal? Raise(int region, RivalView? foe = null)
+        /// <param name="sky">It is about an Iron Rain.</param>
+        Proposal? Raise(int region, RivalView? foe = null, bool sky = false)
         {
             if (v.Turn == v.Turns || Planned(OrderKind.Recruit, region)) return null; int here = Threats.Garrison(v, plan, region), most = 0; while (most < Balance.MostRecruits && Checker.Problem(v, plan, new(OrderKind.Recruit) { Region = region, Amount = most + 1 }) == null) most++; if (most == 0) return null;
-            var d = foe == null ? null : Threats.To(v, v.Regions[region], here, Ready()).Find(x => x.Foe.Seat == foe.Seat); if (foe != null && d == null) return null; double Odds(int more) => d == null ? Risk(region, here + more, false) : Balance.WinChance(d.Power, Threats.Walls(v, Ready(), v.Regions[region], here + more));
+            var d = foe == null ? null : Threats.To(v, v.Regions[region], here, Ready()).Find(x => x.Foe.Seat == foe.Seat); if (foe != null && d == null) return null; double Odds(int more) => sky ? Threats.Together(v, v.Regions[region], here + more, Ready(), Look(region).All.Where(x => x.Open), true) : d == null ? Risk(region, here + more, false) : Balance.WinChance(d.Power, Threats.Walls(v, Ready(), v.Regions[region], here + more));
             int n = 1; while (n < most && Odds(n) > .3) n++; double before = Odds(0), after = Odds(n); if (after > before - .25 || foe == null && before >= .5 && after > .5) return null; var o = new Order(OrderKind.Recruit) { Region = region, Amount = n };
             // Why nobody marches there instead: because nobody is there, because they are needed where they are, or because it would not be enough.
-            var next = v.Links(region).Where(v.IsMine).ToList(); string state = foe == null ? "war" : "peace", now = foe != null || before < .5 || Cover(region) != null ? "" : next.Sum(l => Checker.Free(v, plan, l)) == 0 ? " alone" : next.All(l => Spare(l) <= 0) ? " needed" : " few";
+            var next = v.Links(region).Where(v.IsMine).ToList(); string state = foe == null ? "war" : "peace", now = foe != null || sky || before < .5 || Cover(region) != null ? "" : next.Sum(l => Checker.Free(v, plan, l)) == 0 ? " alone" : next.All(l => Spare(l) <= 0) ? " needed" : " few";
             return Propose($"raise {region}", Matter.Cover, $"Raise {Legions(n)} in {Lore.InText(region)}", Say("why raise", Words(("P", Lore.InText(region)), ("A", foe == null ? "" : NameOf(foe.Id)), ("Host", Legions(n)), ("B", Percent(before)), ("C", Percent(after))), state + now, state), [o], before, after, region, foe?.Seat ?? -1);
         }
         /// <summary>What could be taken next if there were more legions beside it: the province, the one from which to march, the legions that can be spared there, and how many more it takes.</summary>
@@ -251,6 +252,7 @@ public static partial class Counsel
                 foreach (var r in v.Regions.Where(r => r.Owner == Region.Minor && v.Borders(r.Id) && !Planned(OrderKind.Court, r.Id)).Select(r => (r.Id, Talks.Court(v, r.Id).Visits)).Where(x => x.Visits is 2 or 3).OrderBy(x => x.Visits).ThenByDescending(x => Worth(x.Id)).Take(1)) yield return Visit(r.Id); yield return Muster(); yield return Build();
                 // When nothing else can be done, the border that is nearest to falling gets stronger.
                 foreach (var r in v.Mine.Where(r => Look(r.Id).Land is >= .3 and < .5).OrderByDescending(r => Look(r.Id).Land * Worth(r.Id)).Take(1)) yield return Raise(r.Id);
+                foreach (var r in v.Mine.Where(r => Rained(Look(r.Id).All)).OrderByDescending(r => Look(r.Id).Fall * Worth(r.Id)).Take(1)) yield return Raise(r.Id, sky: true);
             }
             if (v.Over || !v.Me.Alive || Voice != Voice.Full) yield break; var later = new List<Proposal>();
             foreach (var p in All().OfType<Proposal>().DistinctBy(p => p.Key)) if (Stale(v, memory, p)) later.Add(p); else yield return p; foreach (var p in later) yield return p;
@@ -280,7 +282,7 @@ public static partial class Counsel
                 case Matter.WarLikely: yield return Raise(a.Region, r); break; case Matter.Peace: yield return Truce(a.House); break;
                 case Matter.SeatWeak: yield return Cover(a.Region, true); break;
                 case Matter.LandLost: foreach (var x in Back(a.Region)) yield return Strike(x); break;
-                case Matter.WorldNear or Matter.Fleet: if (v.IsMine(a.Region)) yield return Cover(a.Region) ?? Raise(a.Region); break;
+                case Matter.WorldNear or Matter.Fleet: if (v.IsMine(a.Region)) yield return Cover(a.Region) ?? Raise(a.Region) ?? (a.Matter == Matter.Fleet ? Raise(a.Region, sky: true) : null); break;
                 case Matter.Rising: yield return Calm(a.Region, OrderKind.Relief); yield return Calm(a.Region, OrderKind.Crackdown); break;
                 case Matter.Uprising: if (v.Me.Strikes(a.Region)) yield return Calm(a.Region, OrderKind.Relief); break;
                 case Matter.Bribed or Matter.Betrayal or Matter.Reward: if (v.Me.Circle.Find(p => p.Id == a.Person) is { } who) yield return Reward(who); break;
@@ -312,7 +314,7 @@ public static partial class Counsel
             Point("Where we stand", "council place", place, Weight.Note, ("N", $"{n}"), ("S", $"{Math.Floor(v.Me.Standing):0}"), ("Lack", List(lack)), ("A", NameOf(big.Id)), ("M", $"{big.Regions}"), ("Left", v.Me.Claiming ? Count(Math.Max(1, v.ClaimHold - v.Me.ClaimTurns), "turn") : left == 0 ? "only this one" : Count(left + 1, "turn")));
             if (Voice != Voice.Evasive) { Danger(Point); Home(Point); }
             var lines = Voice == Voice.Evasive ? [] : rivals.OrderByDescending(r => r.Regions).Select(r => { string text = About(r, out var w); used.Add(chosen); said.Add(chosen); return (r.Seat, Text: text, Weight: w); }).OrderByDescending(x => x.Weight).ToList();
-            var proposals = Proposals(3); said.UnionWith(proposals.Select(p => p.Line)); var worst = alerts.Find(a => a.Weight > Weight.Note && !a.Handled); var aim = proposals.Count > 0 || v.Turn == v.Turns ? default : Next().OrderBy(x => x.Lack).FirstOrDefault();
+            var proposals = Proposals(3); said.UnionWith(proposals.Select(p => p.Line)); var worst = alerts.Find(a => a.Weight > Weight.Note && !a.Handled); var aim = proposals.Count > 0 || v.Turn == v.Turns ? default : Next().Where(x => x.Lack <= 1.5 * Balance.MostRecruits).OrderBy(x => x.Lack).FirstOrDefault();
             if (proposals.Count == 0 && Voice == Voice.Full) Point("What I would do", "council wait", Crisis ? "crisis" : Saving > 0 ? "saving" : worst != null ? "open" : aim.To != null ? "step" : "calm", Weight.Note, ("P", aim.To == null ? "" : Lore.InText(aim.To.Id)), ("Guard", aim.To == null ? "" : Legions(aim.To.Troops!.Value)), ("N", Legions(aim.Lack)), ("A", Claimants.MinBy(Left) is { } crown ? NameOf(crown.Id) : ""));
             string opening = Opening(); said.Add(chosen); return new(Voice, person, opening, points, lines, alerts, proposals) { Lines = said };
         }
@@ -324,12 +326,14 @@ public static partial class Counsel
             return (won == null ? null : Pick("heeded", Words(("P", Lore.InText(won.Region))), "", "", 0)) ?? Pick("council open", Words(), "", "", 0)!;
         }
         delegate void Pointing(string topic, string section, string state, Weight w, params (string, string)[] words);
+        /// <summary>Whoever has dropped an Iron Rain once will do it again.</summary>
+        bool Rained(List<Danger> all) => all.Any(d => d.Open && d.RainChance >= .5 && memory.Rained.Contains(d.Foe.Seat));
         void Danger(Pointing point)
         {
             const string topic = "What threatens us"; if (Claimants.MinBy(Left) is { } crown) { point(topic, "council danger", "claim", Weight.Critical, ("A", NameOf(crown.Id)), ("Left", Count(Left(crown), "turn"))); return; }
             var land = v.Mine.Select(r => (r.Id, D: Look(r.Id))).ToList(); var worst = land.OrderByDescending(x => x.D.Land * Worth(x.Id)).First(); var sky = land.OrderByDescending(x => x.D.Fall * Worth(x.Id)).First();
-            // Whoever has dropped an Iron Rain once will do it again, so that comes before a border that will probably hold.
-            bool rained = sky.D.Fall >= .5 && sky.D.All.Any(d => d.Open && d.RainChance >= .5 && memory.Rained.Contains(d.Foe.Seat)); if (worst.D.Land >= (rained ? .5 : .25)) { var near = worst.D.All.Where(d => d.Open && d.Near > 0).ToList(); var top = near.MaxBy(d => d.Chance)!; bool all = worst.D.Land > top.Chance + .1; point(topic, "council danger", all ? "several" : "land", worst.D.Land >= .5 ? Weight.Warning : Weight.Note, ("P", Lore.InText(worst.Id)), ("A", NameOf(top.Foe.Id)), ("Wars", Count(near.Count, "House")), ("C", Percent(all ? worst.D.Land : top.Chance))); return; }
+            // That comes before a border that will probably hold.
+            bool rained = Rained(sky.D.All); if (worst.D.Land >= (rained ? .5 : .25)) { var near = worst.D.All.Where(d => d.Open && d.Near > 0).ToList(); var top = near.MaxBy(d => d.Chance)!; bool all = worst.D.Land > top.Chance + .1; point(topic, "council danger", all ? "several" : "land", worst.D.Land >= .5 ? Weight.Warning : Weight.Note, ("P", Lore.InText(worst.Id)), ("A", NameOf(top.Foe.Id)), ("Wars", Count(near.Count, "House")), ("C", Percent(all ? worst.D.Land : top.Chance))); return; }
             if (sky.D.Fall >= .25) { var top = sky.D.All.Where(d => d.Open).MaxBy(d => d.RainChance)!; bool all = sky.D.Fall > top.RainChance + .1; point(topic, "council danger", all ? "storm" : "sky", sky.D.Fall >= .5 ? Weight.Warning : Weight.Note, ("P", Lore.InText(sky.Id)), ("A", NameOf(top.Foe.Id)), ("C", Percent(all ? sky.D.Fall : top.RainChance)), ("Guard", Legions(sky.D.Troops))); return; }
             // To be out of reach is more than to be too strong for them.
             string far = land.Any(x => x.D.All.Any(d => d.Open)) ? "" : " far"; if (Rivals.Where(r => r.Relation == Relation.Peace && Beside(r)).Select(r => (R: r, Aim: Aim(r))).Where(x => !x.Aim.Sky && x.Aim.Chance >= .5).OrderByDescending(x => x.Aim.Chance * Worth(x.Aim.Region)).FirstOrDefault() is { R: not null } calm) point(topic, "council danger", "peace" + far, Weight.Note, ("P", Lore.InText(calm.Aim.Region)), ("A", NameOf(calm.R.Id)), ("C", Percent(calm.Aim.Chance)));
