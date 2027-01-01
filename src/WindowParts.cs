@@ -16,7 +16,7 @@ public static class WindowParts
     /// <summary>The standard order row. Once the order is planned the row lights up, and pressing it again takes the order back.</summary>
     public static Control Order(this GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null)
     {
-        if (!g.Orders.Contains(o)) return Kit.Action(g, icon, title, effect, o, tip, tint);
+        if (!g.Orders.Contains(o)) return Kit.Action(g, icon, title, effect, o, tip + g.Politico.Tip(o), tint);
         var row = new ActionRow("undo", title, "Planned. Click to undo.", default, null, "", () => g.Cancel(o), null) { TooltipText = title + "\nThis happens when you end the turn. Click to take the order back." };
         Light(row, 0); RichTip.Etch(row); return row;
     }
@@ -24,7 +24,9 @@ public static class WindowParts
     public static OrderRow Row(this GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null, OrderRow.Kind kind = OrderRow.Kind.Plain) => g.Dressed(g.Order(icon, title, effect, o, tip, tint), kind);
     public static OrderRow Dressed(this GameScreen g, Control row, OrderRow.Kind kind = OrderRow.Kind.Plain)
     {
-        var a = (ActionRow)row; var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, m.Icon == "undo" ? OrderRow.Kind.Planned : kind, m.Tint) { TooltipText = a.TooltipText }; a.Free(); return r;
+        var a = (ActionRow)row; var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, m.Icon == "undo" ? OrderRow.Kind.Planned : kind, m.Tint) { TooltipText = a.TooltipText }; a.Free();
+        // A duel has no room for the sign, and its chance is a warning in itself.
+        if (m.Problem == null && m.Icon != "duel" && r.GetChild(0).GetChild(0).GetChildren()[^1] is HBoxContainer bill) CounselLine.Warn(bill, r.TooltipText); return r;
     }
     /// <summary>The same order in a single line, for lists in which every row does nearly the same. With a frame it stands alone, and only the tooltip says why it cannot be given.</summary>
     /// <param name="room">The width that the row will have.</param>
@@ -37,8 +39,8 @@ public static class WindowParts
     public static Control OrderButton(this GameScreen g, string icon, string title, Order o, string tip)
     {
         var price = Balance.PriceOf(g.V.Me, o); bool planned = g.Orders.Contains(o);
-        var b = planned ? Kit.Button("Planned", () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + "\nCost: " + Kit.CostText(price), icon: icon);
-        b.Alignment = HorizontalAlignment.Left; if (planned) Light(b, 14); else b.Add(Kit.Pad(0, 0, 12, 0).Quiet()).Fill().Add(OrderRow.Bill(price, g, b.Disabled)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; return b;
+        var b = planned ? Kit.Button("Planned", () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + g.Politico.Tip(o) + "\nCost: " + Kit.CostText(price), icon: icon);
+        b.Alignment = HorizontalAlignment.Left; if (planned) Light(b, 14); else { var bill = b.Add(Kit.Pad(0, 0, 12, 0).Quiet()).Fill().Add(OrderRow.Bill(price, g, b.Disabled)); bill.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; if (!b.Disabled) CounselLine.Warn(bill, b.TooltipText); } return b;
     }
     static void Light(Button b, int pad)
     {

@@ -17,6 +17,10 @@ using static Sim;
 // dotnet run --project Tests -c Release -- speed           times the computer opponent
 // dotnet run --project Tests -c Release -- lab             the laboratory for computer Houses: lists its experiments
 // dotnet run --project Tests -c Release -- hc 40           prints stories of the HC to read (any word after it picks a kind, such as battle or duel)
+// dotnet run --project Tests -c Release -- counsel print 40 prints what the Politico says (card: only without being asked; or a matter, such as Fleet)
+// dotnet run --project Tests -c Release -- counsel often 20 how often the Politico speaks up, on every map and level
+// dotnet run --project Tests -c Release -- counsel ...      match 7 Mars Harsh Beginner [council] [takes]: a whole match as the player hears it. council 6: whole councils to read. on 60: decisions. say 40 before: what is said in one place. true 20: how often a warning came true.
+//                                                          help 200 Beginner: how much a player wins who follows the proposals. fit 150: weighs the signs of a coming war again
 
 if (args.Length > 1 && args[0] == "export-worlds")
 {
@@ -28,6 +32,7 @@ if (args.Length > 0 && Probe.Run(args)) return 0;
 if (args is ["levels", ..]) { Levels.Run(args[1..]); return 0; }
 if (args is ["hc", "watch", ..]) { BroadcastTests.Watch(args[2..]); return 0; } // hc watch Mars 40 4 5 Augustus [leads]: a whole match in front of the HC
 if (args is ["hc", var many, ..] && int.TryParse(many, out int shown)) { BroadcastTests.Print(shown, args.Length > 2 ? args[2] : ""); return 0; }
+if (args is ["counsel", var what, ..]) { CounselTests.Tool(what, args.Skip(2).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0), args[2..]); return 0; }
 if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "curve" or "drama" or "odds" or "uses" or "claims")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
@@ -65,6 +70,7 @@ void Check(string name, Func<bool> test)
 }
 var sizes = Enum.GetValues<MapSize>();
 if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
+if (args is ["counsel"]) { CounselTests.Run(Check); return failed; }
 if (args is ["memory"]) { MemoryTests.Run(Check); return failed; }
 if (args is ["rivals"]) { RivalsTests.Run(Check); return failed; }
 if (args is ["houses"]) { PersonsTests.Run(Check); return failed; }
@@ -672,6 +678,7 @@ RealmTests.Run(Check);
 MemoryTests.Run(Check);
 RivalsTests.Run(Check);
 PersonsTests.Run(Check);
+CounselTests.Run(Check);
 
 // ---------------------------------------------------------------- bugs and exploits that were fixed
 

@@ -30,6 +30,7 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 | Enter | End the turn |
 | Esc | Close, deselect, go one level up, or open the pause menu |
 | C, R, F, N | Inner circle, Rival Houses, Reforms, the HC |
+| P | Ask your Politico for counsel |
 | 0, 1 to 8 | The Solar System, or one of its worlds |
 | Q, E or Tab | The world before or after this one |
 | W, A, S, D or arrows | Turn the globe, or move the view |
@@ -44,6 +45,15 @@ Drag to turn a globe. The right button moves the picture. A click flies to a pla
 Films, the map and the camera are set in the menu (Esc): a film for every turn, only for new scenes, or never; globe or flat map; and a camera that follows the news or stays where it is.
 **Sound** on the title page and in the menu sets how loud everything, the music, the effects and the ambience are.
 The match saves itself after every turn. Matches from version 0.5, 0.6 and 0.7 go on in 0.8. Older saves cannot be opened.
+
+## Your Politico
+
+The Politico of your House watches the others for you. They know what your House can see, and nothing more.
+
+- **They warn you:** after the news of a turn they bring you one matter, if there is a serious one. In the menu you choose when they speak up.
+- **They give counsel:** press P. You hear where you stand, what threatens you, what every rival is up to, and what they would do now. One click gives those orders.
+- **They have a view:** in questions and windows a small portrait stands beside a line or two, and a small sign marks the answer that they would give.
+- **They are a person:** the less loyal they are, the less they tell you. While the office is empty, your steward tells you what everybody knows.
 
 ## New in 0.8
 
@@ -85,6 +95,7 @@ Good places to change things:
 - `Rules/Events*.cs`: the moments that ask the player to choose, and in `Events.Later.cs` what comes of them later
 - `Rules/Ties.cs`: what lies between two officers and between two Houses, with all its numbers
 - `Rules/Threats.cs` and `Rules/Talks.cs`: what the staff tells the player about dangers, claims, pacts and truces
+- `Rules/Counsel.cs`: what the Politico notices and advises. `src/CounselLine.cs`: how that looks in every window and dialog, and the one place where they ask for it
 - `Rules/Speech.Streets.cs` and `Rules/Speech.Voices.cs`: what people say, by Color and by moment
 - `Rules/Broadcast.*.cs`: what the HC shows: presenters, slanted news, films and the ticker
 - `Rules/Places.cs`: the buildings of a city and a line about each

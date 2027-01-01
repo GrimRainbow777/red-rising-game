@@ -4,11 +4,11 @@ using RedRising.Rules;
 namespace RedRising;
 
 /// <summary>A small bar while the other Houses still decide. It comes only when that takes longer than a moment, so that it never flickers. The shield of a House lights up as soon as its orders are in.</summary>
-public partial class Council : PanelContainer
+public partial class WaitSign : PanelContainer
 {
     const float Patience = .3f; readonly IMatch match = null!; readonly List<(int Seat, Control Shield)> shields = [];
-    public Council() { }
-    public Council(GameScreen g)
+    public WaitSign() { }
+    public WaitSign(GameScreen g)
     {
         match = g.Match; AddThemeStyleboxOverride("panel", GameScreen.Bar()); (AnchorLeft, AnchorRight, AnchorTop, AnchorBottom) = (.5f, .5f, 1, 1); OffsetTop = OffsetBottom = GameScreen.BarLine; GrowHorizontal = GrowDirection.Both; GrowVertical = GrowDirection.Begin; Modulate = Colors.Transparent;
         var row = this.Add(Kit.Row(10)); row.Add(Kit.Label("The other Houses are deciding", 17, Ui.Text, Ui.Medium)); row.Add(Kit.Gap(2));

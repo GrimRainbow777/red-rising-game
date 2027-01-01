@@ -7,6 +7,8 @@ public enum Quality { Low, Medium, High }
 public enum Ceremony { Always, First, Never }
 /// <summary>When the replay of a turn stops for a film. New: only for the first scene of its kind in a match, and for the few that nobody should miss.</summary>
 public enum Films { Always, New, Never }
+/// <summary>When the player's Politico says something without being asked.</summary>
+public enum Speaking { Always, Urgent, Asked }
 
 /// <summary>What the player has chosen for this computer. It lies in a small file next to the saves.</summary>
 public static class Settings
@@ -33,6 +35,9 @@ public static class Settings
     static DisplayServer.WindowMode before = DisplayServer.WindowMode.Maximized;
     static Ceremony rite = Ceremony.First;
     public static Ceremony Rite { get => rite; set { rite = value; Keep("films", "ceremony", value); } }
+    static Speaking politico = Speaking.Always;
+    /// <summary>When the player's Politico speaks up. What can be asked for at any time does not depend on it.</summary>
+    public static Speaking Politico { get => politico; set { politico = value; Keep("match", "politico", value); } }
     static Films films = Films.New; static bool flat, steady;
     /// <summary>When the replay of a turn shows a film. Everything else is told on the map.</summary>
     public static Films Show { get => films; set { films = value; Keep("films", "show", value); } }
@@ -53,7 +58,7 @@ public static class Settings
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; foreach (var bus in volumes.Keys.ToList()) { if (int.TryParse(file.GetValue("sound", bus.ToLowerInvariant(), "").AsString(), out int v)) volumes[bus] = Math.Clamp(v / 100f, 0, 1); Loud(bus); } if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; if (!Enum.TryParse(file.GetValue("match", "politico", "always").AsString(), true, out politico)) politico = Speaking.Always; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; foreach (var bus in volumes.Keys.ToList()) { if (int.TryParse(file.GetValue("sound", bus.ToLowerInvariant(), "").AsString(), out int v)) volumes[bus] = Math.Clamp(v / 100f, 0, 1); Loud(bus); } if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
     /// <summary>The test driver counts its waits in frames, so there a second always has 60 of them. 0 in the game: as many as the screen shows.</summary>
     public static int Frames4Test;
     static void Apply()

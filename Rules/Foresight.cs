@@ -177,6 +177,6 @@ public sealed class Foresight
         var e = new Engine(Fork.Of(w.S), w.Dice); int n = w.Moves.Length; var all = new List<Order>[n]; for (int i = 0; i < n; i++) all[i] = i == me ? plan : w.Moves[i];
         e.Resolve(all);
         for (int t = 1; t < turns && !e.S.Over; t++) { if (!e.S.Houses[me].Alive) return 0; for (int i = 0; i < n; i++) all[i] = Ai.Decide(PlayerView.Light(e.S, i), w.Dice, Difficulty.Harsh, i == me ? d.Self : d.Others); e.Resolve(all); }
-        return Outlook.Chance(e.S, me);
+        return Prospect.Chance(e.S, me);
     }
 }

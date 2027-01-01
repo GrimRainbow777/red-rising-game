@@ -34,7 +34,7 @@ static partial class Probe
                         for (int k = 0; k < all.Length; k++)
                         {
                             long t = Stopwatch.GetTimestamp(); moves[me] = all[k].Think(e.S, me, seed + (ulong)me * 31); ms[k] = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
-                            for (int r = 1; r <= dice; r++) { var on = new Engine(Fork.Of(e.S), (ulong)(r * 7717 + e.S.Turn)); on.Resolve(moves); var then = new List<Order>[houses]; for (int a = 1; a < ahead && !on.S.Over; a++) { for (int q = 0; q < houses; q++) then[q] = Ai.Decide(PlayerView.Light(on.S, q), (ulong)r, Difficulty.Harsh, Leaning.Keen); on.Resolve(then); } gain[k] += Outlook.Chance(on.S, me) / dice; }
+                            for (int r = 1; r <= dice; r++) { var on = new Engine(Fork.Of(e.S), (ulong)(r * 7717 + e.S.Turn)); on.Resolve(moves); var then = new List<Order>[houses]; for (int a = 1; a < ahead && !on.S.Over; a++) { for (int q = 0; q < houses; q++) then[q] = Ai.Decide(PlayerView.Light(on.S, q), (ulong)r, Difficulty.Harsh, Leaning.Keen); on.Resolve(then); } gain[k] += Prospect.Chance(on.S, me) / dice; }
                         }
                         lock (rows) rows.Add(([.. gain.Select(x => x - gain[0])], ms));
                     }

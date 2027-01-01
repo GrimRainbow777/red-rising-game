@@ -7,8 +7,8 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu [again] (with the drawing of the first time) | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals [SEAT]|reforms|news|claim | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | saves N (fills the Load page) | ending Claim|Conquest|Standing|Rising [SEAT] | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn [now] (waits until the other Houses have decided, or goes on at once) | close | calm (ends the replay and puts the question of this turn aside)
-/// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
+/// window circle|rivals [SEAT]|reforms|news|claim | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | save NAME | load SAVE | saves N (fills the Load page) | ending Claim|Conquest|Standing|Rising [SEAT] | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn [now] (waits until the other Houses have decided, or goes on at once) | close | calm (ends the replay and puts the question of this turn aside)
+/// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs|War|Peace [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// tie A B VALUE (what lies between two people of the circle, counted from 0) | heat SEAT SEAT VALUE (blood between two Houses) | moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N [fallen] (the computer plays N turns for every person, handovers included, or until one of them has fallen)
@@ -19,6 +19,8 @@ namespace RedRising;
 /// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city weather Rain | city stop N (another place of the same city) | city to MODEL N AWAY DOWN [AZ] (looks at the front of one model) | city hide|show CityLife|CityField|CityState|Mesh | city off | city meet|ask COLOR|any [N] (puts the pointer on the nth nearest person, or clicks there) | city shaders (reads them again) | city people (counts them) | city wait (until it is there) | city freeze [PICTURE] | city still PICTURE | city thaw (one picture of the city that costs nothing to draw) | city check (looks for people in walls, water or air) | city lanes (lists the great avenues and the gates) | city forms (lists kinds of things that CityWarm does not prepare) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// fleets [duel] (a match on the Solar System in which the fleets of two Houses at war lie over Mars, a third one over Luna, with captured ships and a lancer in waiting; with "duel" somebody has just been called out, and "oath" lets somebody kneel)
 /// truth N (plays N turns and prints where the top bar promised another number than came) | quiet N [edge [SEED]] (the same for goods, Colors, people and the Rising, on turns without surprises; with "edge" every Color starts each turn near 0 or 100, and the orders are random ones that move them) | repeat N COMMAND.. | tour (opens every window once)
+/// counsel (prints what the Politico says now: the card, the line above the orders, the council and every open matter) | counsel open | counsel card | counsel memory [WORD] (prints what they remember, or first puts something into it) | counsel check (saves and loads that memory, and opens saves without one or with a broken one) | alert KIND (the card brings up an open matter, such as WarOnUs or LandWeak, whatever was said before) | politico Always|Urgent|Asked (when they speak up) | notes on|off (Festus)
+/// advice long|off (makes every sentence of the Politico as long as the longest that there may be) | faith N N N (loyalty of Imperator, Politico and Heir, -1 for an empty chair)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
@@ -34,6 +36,21 @@ public partial class Dev : Node
     {
         Settings.Frames4Test = Godot.Engine.MaxFps = 60; await Frames(1);
         foreach (var line in System.IO.File.ReadAllLines(File)) await Run(line);
+    }
+    void Counsel4Test(string[] a)
+    {
+        var g = G!; if (a[0] == "alert") { if (g.Card.Say4Test(Enum.Parse<Matter>(a[1])) is { } none) GD.PushError("alert: " + none); return; }
+        if (a.Length > 1 && a[1] == "open") { g.Politico.Council(); return; }
+        if (a.Length > 1 && a[1] == "memory") { var m = g.Match.Memory(g.Seat); if (a.Length > 2) { m.Said[a[2]] = (g.V.Turn, Weight.Warning, double.NaN); m.Said["and " + a[2]] = (g.V.Turn - 1, Weight.Critical, .25); m.Spoke = g.V.Turn; } GD.Print($"counsel: seat {g.Seat}, spoke on turn {m.Spoke}, said {string.Join(", ", m.Said.Select(x => $"[{x.Key}] on turn {x.Value.Turn} as {x.Value.Weight} at {x.Value.Chance:0.00}"))}"); return; }
+        if (a.Length > 1 && a[1] == "check")
+        {
+            const string save = "counsel check", file = $"user://saves/{save}.json", tail = ",\"Counsel\":"; var m = g.Match.Memory(g.Seat); (m.Spoke, m.Said["LandWeak"], m.Said["Rising -1 3 -1"]) = (7, (7, Weight.Warning, .625), (5, Weight.Critical, double.NaN)); string? no = g.Match.SaveAs(save); string whole = Godot.FileAccess.GetFileAsString(file), match = whole[..whole.LastIndexOf(tail)];
+            string Again(string? text) { if (text != null) using (var f = Godot.FileAccess.Open(file, Godot.FileAccess.ModeFlags.Write)) f.StoreString(text); try { var x = LocalMatch.Load(save); var n = x.Memory(g.Seat); return x.View(g.Seat).Turn != g.V.Turn ? "another match" : n.Said.Count == 0 && n.Spoke < 0 ? "empty" : n.Spoke == m.Spoke && n.Said.Count == m.Said.Count && n.Said.All(s => m.Said[s.Key].Equals(s.Value)) ? "the same" : "changed"; } catch (Exception e) { return e.Message; } }
+            (string What, string Is, string Should)[] results = [("saved and loaded", Again(null), "the same"), ("without a memory", Again(match + "}"), "empty"), ("with a list instead", Again($"{match}{tail}[1,2]}}"), "empty"), ("with nothing in it", Again($"{match}{tail}{{\"{g.Seat}\":{{\"Said\":null}}}}}}"), "empty")]; LocalMatch.Delete(save);
+            GD.Print($"counsel check: {(no == null && results.All(r => r.Is == r.Should) ? "good" : "BAD")}{(no == null ? "" : ", " + no)}, {string.Join(", ", results.Select(r => $"{r.What}: {r.Is}"))}"); return;
+        }
+        var p = g.Politico; var c = p.Hold(); string Of(Proposal x) => $"{x.Text} | {x.Why} | {string.Join(", ", x.Orders.Select(g.Describe))}{(double.IsNaN(x.After) ? "" : $" | {x.Before:0.00} to {x.After:0.00}")}{(g.Hurdle(x) is { } no ? $" | cannot: {no}" : "")}"; GD.Print($"counsel: turn {g.V.Turn}, seat {g.Seat}, {c.Voice}, {p.Name}, card {(g.Card.Speaks ? "on the screen" : p.Card() is { } card ? "to come: " + card.Title : "none")}, line {(p.Line is var (f, see) && f != null ? Of(f) : see != null ? "about: " + see.Title : "none")}"); if (a.Length > 1) return;
+        GD.Print("  opening: ", c.Opening); foreach (var (topic, text, w) in c.Points) GD.Print($"  {topic} ({w}): {text}"); foreach (var (seat, text, w) in c.Rivals) GD.Print($"  {g.HouseName(seat)} ({w}): {text}"); foreach (var x in c.Proposals) GD.Print("  do: ", Of(x)); foreach (var x in c.Alerts) { GD.Print($"  {x.Weight}{(x.Handled ? ", handled" : "")} [{x.Key}] {x.Title}: {x.Text}"); foreach (var y in x.Answers) GD.Print("    or: ", Of(y)); }
     }
     async Task Run(string line)
     {
@@ -64,10 +81,10 @@ public partial class Dev : Node
                 HappeningKind.WorldTaken => new(v.Turn, k, v.On(Lore.Regions[region].World).First().Id, -1, foe, -1, true, $"{Name(foe)} now holds every province of {Lore.Of(Lore.Regions[region].World).InText}."), _ => new(v.Turn, k, -1, -1, -1, foe, true, $"{Name(foe)} has lost its last province and falls."),
             };
         }
-        // Strike, Raid, Massacre (with "lost" at the end: in vain), Open (the docks) Move (a fleet without a fight) and Theirs (a battle between two others, which stays on the map) are special forms: replay Strike [REGION]
-        if (a.Length > 1 && a[1] is "Strike" or "Raid" or "Massacre" or "Open" or "Move" or "Theirs")
+        // Strike, Raid, Massacre (with "lost" at the end: in vain), Open (the docks) Move (a fleet without a fight) and Theirs (a battle between two others, which stays on the map), War and Peace (between two others) are special forms: replay Strike [REGION]
+        if (a.Length > 1 && a[1] is "Strike" or "Raid" or "Massacre" or "Open" or "Move" or "Theirs" or "Peace" or "War")
         {
-            int at = a.Length > 2 ? int.Parse(a[2]) : Of(me); string what = a[1]; bool fled = a.Contains("lost"); var h = what switch { "Open" => Make(HappeningKind.Docks, at) with { Success = true, Text = "The docks of Phobos are open again." }, "Move" => new(v.Turn, HappeningKind.Fleet, v.On(Lore.Regions[at].World).First().Id, v.On(v.Worlds.Last()).First().Id, me, -1, true, $"The fleet of {Name(me)} takes up its place over {Lore.Regions[at].World}."), "Theirs" => new(v.Turn, Lore.Regions[at].Satellite ? HappeningKind.Battle : HappeningKind.IronRain, at, at, foe, Region.Minor, !fled, $"{Name(foe)} attacks {Lore.Regions[at].Name}."), _ => new Happening(v.Turn, HappeningKind.Uprising, at, -1, Region.Rebels, v.Regions[at].Owner, !fled, $"{what} in {Lore.Regions[at].Name}.") { Mood = Enum.Parse<Uprising>(what) } };
+            int at = a.Length > 2 ? int.Parse(a[2]) : Of(me); string what = a[1]; bool fled = a.Contains("lost"); var h = what switch { "Open" => Make(HappeningKind.Docks, at) with { Success = true, Text = "The docks of Phobos are open again." }, "Move" => new(v.Turn, HappeningKind.Fleet, v.On(Lore.Regions[at].World).First().Id, v.On(v.Worlds.Last()).First().Id, me, -1, true, $"The fleet of {Name(me)} takes up its place over {Lore.Regions[at].World}."), "War" or "Peace" => new(v.Turn, what == "War" ? HappeningKind.WarDeclared : HappeningKind.Truce, -1, -1, foe, v.Rivals.Last(r => r.Alive).Seat, true, $"{Name(foe)} {(what == "War" ? "has declared war on" : "agrees to a truce with")} {Name(v.Rivals.Last(r => r.Alive).Seat)}."), "Theirs" => new(v.Turn, Lore.Regions[at].Satellite ? HappeningKind.Battle : HappeningKind.IronRain, at, at, foe, Region.Minor, !fled, $"{Name(foe)} attacks {Lore.Regions[at].Name}."), _ => new Happening(v.Turn, HappeningKind.Uprising, at, -1, Region.Rebels, v.Regions[at].Owner, !fled, $"{what} in {Lore.Regions[at].Name}.") { Mood = Enum.Parse<Uprising>(what) } };
             G.Replay([h], () => GD.Print("replay done")); return;
         }
         // KIND/DETAIL, with - for a space, shows one of the forms of a happening, "theirs" what the other House does, and "lost" at the end the one that fails: replay Base/bomb-city 7, replay Triumph/bread 4 lost, replay Fleet/board-ship
@@ -80,18 +97,19 @@ public partial class Dev : Node
     [System.Runtime.InteropServices.DllImport("libc")] static extern int clock_gettime(int which, [System.Runtime.InteropServices.Out] long[] time);
     void Fits(string name)
     {
-        var screen = GetViewport().GetVisibleRect(); var words = new List<(Rect2 At, string Say, Control C)>(); int bad = 0; void Say(string what) { if (bad++ < 14) GD.Print($"fits {name}: {what}"); }
+        var screen = GetViewport().GetVisibleRect(); var words = new List<(Rect2 At, string Say, Control C)>(); var cards = Main.FindChildren("*", "", true, false).OfType<Popover>().Where(p => p.Visible).ToList(); int bad = 0; void Say(string what) { if (bad++ < 14) GD.Print($"fits {name}: {what}"); }
         foreach (var c in Main.FindChildren("*", "Control", true, false).OfType<Control>().Where(c => c.IsVisibleInTree() && c is Label or Button or RichTextLabel or LineEdit && !(G is { Busy: true } g && (g.Map.IsAncestorOf(c) || g.Get<HudTop>().GetParent().IsAncestorOf(c)))))
         {
             string say = c is Label l ? l.Text : c is Button b ? b.Text : c is RichTextLabel r ? r.GetParsedText() : ""; if (c is Label or RichTextLabel && say.Trim() == "") continue; if (say.Length > 40) say = say[..40]; if (say == "") say = c.TooltipText.Split('\n')[0]; say = say.Replace('\n', ' ');
             float alpha = 1; for (Node? n = c; n is Control p; n = n.GetParent()) alpha *= p.Modulate.A; if (alpha < .1f) continue;
-            var at = c.GetGlobalTransformWithCanvas() * new Rect2(default, c.Size); bool scrolls = false; var seen = screen;
+            var at = c.GetGlobalTransformWithCanvas() * new Rect2(default, c.Size); if (cards.Any(p => !p.IsAncestorOf(c) && p.GetGlobalRect().Intersects(at))) continue; bool scrolls = false; var seen = screen;
             for (var p = c.GetParent() as Control; p != null; p = p.GetParent() as Control) { if (p is ScrollContainer) scrolls = true; if (p.ClipContents || p is ScrollContainer) seen = seen.Intersection(p.GetGlobalTransformWithCanvas() * new Rect2(default, p.Size)); }
             if (scrolls && !seen.Grow(-1).Intersects(at)) continue; if (!scrolls && !seen.Grow(1).Encloses(at)) Say($"sticks out: \"{say}\" {at} of {seen}");
             if (c is Label { TextOverrunBehavior: not TextServer.OverrunBehavior.NoTrimming } t && t.AutowrapMode == TextServer.AutowrapMode.Off && t.GetThemeFont("font").GetStringSize(t.Text, fontSize: t.GetThemeFontSize("font_size")).X > t.Size.X + 1) Say($"cut: \"{say}\" {t.Size.X:0} wide");
             if (c is Label { MaxLinesVisible: > 0 } m && m.GetLineCount() > m.MaxLinesVisible) Say($"lines cut: \"{say}\"");
-            if (c is Label or RichTextLabel) words.Add((c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at, say, c));
+            if (c is Label or RichTextLabel && (c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at) is var ink && (!scrolls || ink.Intersects(seen))) words.Add((scrolls ? ink.Intersection(seen) : ink, say, c));
         }
+        foreach (var s in Main.FindChildren("*", "ScrollContainer", true, false).OfType<ScrollContainer>().Where(s => s.IsVisibleInTree() && !(G is { } g && (g.Busy || g.Window != null) && g.Get<SidePanel>().IsAncestorOf(s)))) if (s.GetVScrollBar() is var bar && bar.MaxValue > bar.Page + .5) GD.Print($"fits {name}: scrolls {bar.MaxValue - bar.Page:0} of {bar.MaxValue:0}");
         for (int i = 0; i < words.Count; i++) for (int j = i + 1; j < words.Count; j++) if (words[i].At.Grow(-2).Intersects(words[j].At.Grow(-2)) && !words[i].C.IsAncestorOf(words[j].C)) Say($"over each other: \"{words[i].Say}\" {words[i].At} and \"{words[j].Say}\" {words[j].At}");
         GD.Print($"fits {name}: {words.Count} texts, {bad} problems, screen {screen.Size}, window {GetWindow().Size}");
         static Rect2 Ink(Label l) { var font = l.GetThemeFont("font"); int size = l.GetThemeFontSize("font_size"); if (l.AutowrapMode != TextServer.AutowrapMode.Off) return new(default, l.Size); float w = Math.Min(l.Size.X, font.GetStringSize(l.Text, fontSize: size).X), h = Math.Min(l.Size.Y, size * .8f); return new(l.HorizontalAlignment switch { HorizontalAlignment.Center => (l.Size.X - w) / 2, HorizontalAlignment.Right => l.Size.X - w, _ => 0 }, (l.Size.Y - h) / 2, w, h); }
@@ -216,7 +234,7 @@ public partial class Dev : Node
             }
             case "mem":
             {
-                await Frames(2); GD.Print($"mem before cleaning up: {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, engine {Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, process {System.Environment.WorkingSet / 1e6:0} MB, collections {GC.CollectionCount(0)} {GC.CollectionCount(1)} {GC.CollectionCount(2)}"); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Frames(1); } double M(Performance.Monitor m) => Performance.GetMonitor(m);
+                await Frames(2); GD.Print($"mem before cleaning up: {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, engine {Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, process {System.Environment.WorkingSet / 1e6:0} MB, collections {GC.CollectionCount(0)} {GC.CollectionCount(1)} {GC.CollectionCount(2)}"); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Frames(1); } if (Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount) > 0) PrintOrphanNodes(); double M(Performance.Monitor m) => Performance.GetMonitor(m);
                 GD.Print($"mem {string.Join(' ', a.Skip(1))}: {M(Performance.Monitor.ObjectNodeCount)} nodes, {M(Performance.Monitor.ObjectOrphanNodeCount)} orphans, {M(Performance.Monitor.ObjectResourceCount)} resources, {M(Performance.Monitor.ObjectCount)} objects, engine {M(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, C# {GC.GetTotalMemory(false) / 1e6:0.0} MB, textures {M(Performance.Monitor.RenderTextureMemUsed) / 1e6:0} MB, buffers {M(Performance.Monitor.RenderBufferMemUsed) / 1e6:0} MB, process {System.Environment.WorkingSet / 1e6:0} MB"); break;
             }
             case "repeat": for (int i = 0; i < int.Parse(a[1]); i++) await Do(a[2..]); break;
@@ -261,7 +279,7 @@ public partial class Dev : Node
                 Godot.Engine.MaxFps = (int)cap; string Times(List<double> t) => t.Count == 0 ? "never" : $"{t.Average():0} ms (half below {t.Order().ElementAt(t.Count / 2):0}, longest {t.Max():0})";
                 GD.Print($"rivals {string.Join(' ', a.Skip(1))}: {turns} turns, waited {Times(spent)}, ready after {Times(ready)}; thinking: {Told(think)}; after it: {Told(rest)}; memory: {(GC.CollectionCount(0) - gcs) / (double)turns:0.0} collections and {(GC.GetTotalPauseDuration() - pause).TotalMilliseconds / turns:0.0} ms of pauses a turn"); break;
             }
-            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, World = G.Map.Current ?? default }); break;
+            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, Person = a.Length > 6 ? int.Parse(a[6]) : -1, World = G.Map.Current ?? default }); break;
             case "fake":
             {
                 var all = (List<RegionView>)G!.V.Regions; int at = int.Parse(a[1]); foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], int.Parse(x.Split('=')[1])); all[at] = k switch { "owner" => all[at] with { Owner = n }, "troops" => all[at] with { Troops = n < 0 ? null : n }, "forts" => all[at] with { Forts = n }, "rising" => all[at] with { Rising = n < 0 ? null : n }, _ => all[at] with { StrikeEnds = G.V.Turn + n } }; }
@@ -271,6 +289,9 @@ public partial class Dev : Node
             case "focus": G!.Select(int.Parse(a[1]), true); break;
             case "world": G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break;
             case "flat": G!.Map.Flat = a[1] == "on"; G.Refresh(); break;
+            case "counsel" or "alert": Counsel4Test(a); break;
+            case "notes": Teach.Hints = Teach.Opening = a[1] == "on"; break;
+            case "politico": Settings.Politico = Enum.Parse<Speaking>(a[1]); break;
             case "window": G!.Open(a[1] switch { "circle" => new CircleWindow(), "rivals" => new RivalsWindow(a.Length > 2 ? int.Parse(a[2]) : -1), "reforms" => new ReformsWindow(), "claim" => new ClaimWindow(), _ => new NewsWindow() }); break;
             case "dialog": switch (a[1])
             {
@@ -302,12 +323,13 @@ public partial class Dev : Node
             // ending Claim|Conquest|Standing|Rising [SEAT] : the match is over like this, and that seat has won
             case "ending": G!.Match.Change4Test(s => { s.Outcome = Enum.Parse<Outcome>(a[1]); s.Winner = a[1] == "Rising" ? -1 : a.Length > 2 ? int.Parse(a[2]) : 0; }); G.Reload(); Dialogs.End(G); break;
             case "pointer": Pointer.Show4Test(a[1], float.Parse(a[2])); break;   // pointer PATH SCALE : its three forms as pictures, which no screenshot shows
+            case "save": GD.Print("save ", G!.Match.SaveAs(a[1])); break;
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "aside": G!.Aside = int.Parse(a[1]); break;   // the room that the card of the tutorial takes from a window
-            // faith N N N: the loyalty of the three offices from now on, and with -1 the chair is empty
-            case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
+            case "advice": Adviser.Long4Test = a[1] == "long"; G!.Refresh(); break;
+            case "faith": G!.Match.Change4Test(s => { var h = s.Houses[G.Seat]; for (int i = 0; i < 3; i++) if (h.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") h.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } }); G.Reload(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             // What the small HC costs: cast cost (its own code), cast off|on (with "jank" before and after)
             case "cast": { var c = G!.Get<HudCast>(); if (a[1] == "cost") { GD.Print($"small HC: {c.Cost4Test}"); break; } c.Visible = a[1] == "on"; c.ProcessMode = c.Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled; break; }

@@ -124,7 +124,7 @@ static class RivalsTests
         });
         check("The numbers of the outlook belong to what it looks at, and its chances add up", () =>
         {
-            Must(Outlook.Fits, "Outlook.Names has changed. Learn the numbers again: see tools/outlook/README.md"); for (int i = 0; i < 10; i++) { var s = Position(i).E.S; double sum = s.Houses.Sum(h => Outlook.Chance(s, h.Seat)); Must(sum is > .39 and < 1.0001, $"position {i}: {sum}"); } return true;
+            Must(Prospect.Fits, "Prospect.Names has changed. Learn the numbers again: see tools/prospect/README.md"); for (int i = 0; i < 10; i++) { var s = Position(i).E.S; double sum = s.Houses.Sum(h => Prospect.Chance(s, h.Seat)); Must(sum is > .39 and < 1.0001, $"position {i}: {sum}"); } return true;
         });
         check("The rules remember nothing outside of a match", () =>
         {

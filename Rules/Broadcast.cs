@@ -224,9 +224,10 @@ public static partial class Broadcast
     /// <summary>Small words that may stand between a name and its verb: "the clans still hold".</summary>
     static readonly string[] between = [" still", " now", " never", " always", " only", " also"];
     /// <summary>Some names are more than one: the clans of the ice, the Venusian Shipyards. The verb after such a name has to follow.</summary>
+    public static bool Many(string name) => name.StartsWith("the clans") || name.EndsWith("Docks") || name.EndsWith("yards") || name.EndsWith("Americas");
     static string Agree(string name, string rest)
     {
-        if (!name.StartsWith("the clans") && !name.EndsWith("Docks") && !name.EndsWith("yards") && !name.EndsWith("Americas")) return rest;
+        if (!Many(name)) return rest;
         if (between.FirstOrDefault(w => rest.StartsWith(w + " ")) is { } small) return small + Agree(name, rest[small.Length..]);
         int end = 1; while (end < rest.Length && char.IsAsciiLetterLower(rest[end])) end++; if (rest == "" || rest[0] != ' ' || end < 3) return rest; string verb = rest[1..end], tail = rest[end..];
         string many = verb switch { "is" => "are", "was" => "were", "has" => "have", "does" => "do", "goes" => "go", _ => loose.Contains(verb) || !verb.EndsWith('s') ? verb : verb.EndsWith("shes") || verb.EndsWith("ches") || verb.EndsWith("sses") ? verb[..^2] : verb.EndsWith("ies") ? verb[..^3] + "y" : verb[..^1] };
@@ -234,7 +235,7 @@ public static partial class Broadcast
     }
     static readonly string[] leads = [" of ", " in ", " over ", " at ", " from ", " for ", " to "];
     /// <summary>Fills in names and places. A sentence begins with a capital, also when a name such as "the Rising" opens it.</summary>
-    static string Fill(string text, Dictionary<string, string> slots)
+    internal static string Fill(string text, Dictionary<string, string> slots)
     {
         var s = new System.Text.StringBuilder(); bool begins = true;
         void Put(string part) { foreach (char c in part) { s.Append(begins && char.IsLetter(c) ? char.ToUpperInvariant(c) : c); if (char.IsLetterOrDigit(c)) begins = false; else if (c is '.' or '!' or '?') begins = true; } }

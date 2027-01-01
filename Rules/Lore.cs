@@ -267,7 +267,7 @@ public static class Lore
     public static string OfficeText(Office o) => o switch
     {
         Office.Imperator => "Leads your fleets and legions. Command makes them fight better.",
-        Office.Politico => "Runs informants and guards your circle. Cunning makes your bribes work better and rivals' bribes work worse.",
+        Office.Politico => "Watches the other Houses, warns you and gives you counsel. Runs informants and guards your circle. Cunning makes your bribes work better and rivals' bribes work worse.",
         _ => "Your public face, and the razor that fights your duels. Blade decides them.",
     };
     public static string ColorJob(Color c) => c switch

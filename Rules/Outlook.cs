@@ -1,118 +1,96 @@
-using System.Runtime.Intrinsics;
 namespace RedRising.Rules;
 
 /// <summary>
-/// How likely each House is to win from here. A computer House that looks ahead asks this about positions that it has only imagined, so it may look at everything in them.
-/// Every House gets a number from what it owns, and the chances are shared out by these numbers. What each thing is worth was learned from many thousands of matches between computer Houses: see tools/outlook.
+/// What the House and its land will be like when the income is counted, if every planned order with a certain result is carried out.
+/// The credits and influence of this House are only what answers bring in.
 /// </summary>
-public static partial class Outlook
+/// <param name="Most">
+/// The highest loyalty that each Color can have at that moment. The orders of a turn are carried out in random order, and loyalty ends at 0 and at 100, so near those ends it matters which one comes first:
+/// what is given to people who are content already is lost, and what they are hurt by afterwards is not. A crackdown in a province without informants hurts more or less, too. The House here has the lowest value. Nearly always both are the same.
+/// </param>
+/// <param name="Docks">The rule for the docks of Phobos. A new one already counts at the end of this turn.</param>
+public sealed record Outlook(House Me, List<(int Id, int Mines, int Markets, int Troops)> Land, double[] Most, DockRule Docks)
 {
-    public static readonly string[] Names =
-    [
-        "land", "toclaim", "throne", "ready", "claiming", "claimdone", "claimspare", "safety", "claimsafety", "army", "legions", "works", "income", "credits", "helium", "influence", "standing", "honored", "golds", "loyalty", "sullen", "worlds", "laws",
-        "rising", "hot", "wars", "pressure", "score", "lead", "circle", "commands", "way", "bands", "front", "one", "besthost", "reach", "quality", "truces", "favor",
-        "red", "lowest", "listening", "mines", "guard", "strikes", "cruel", "doubt", "lancer", "prey", "risk", "hottest", "docks", "overland", "fuel",
-        "time", "ending", "mars", "luna", "core", "system", "houses", "topscore", "toptoclaim", "topclaimdone", "topclaiming", "toparmy", "topthrone", "topland", "toprisk",
-    ];
-    public static int Count => Names.Length;
-    /// <summary>The first number that says something about the whole match or about the strongest rival, and not about the House itself.</summary>
-    const int Around = 55;
-
-    /// <summary>What counts about each House, seat after seat, into x. Houses that have fallen get only zeros.</summary>
-    public static void Look(GameState s, Span<double> x)
+    /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
+    public static House Copy(House h) => new()
     {
-        int n = s.Regions.Count, houses = s.Houses.Count, throne = Lore.Throne(n), need = Balance.ClaimRegions(s.Config), f = Count; double pace = Balance.Pace(s.Config); x.Clear();
-        Span<int> land = stackalloc int[houses], legions = stackalloc int[houses], works = stackalloc int[houses], hot = stackalloc int[houses], best = stackalloc int[houses], front = stackalloc int[houses]; Span<double> rising = stackalloc double[houses], quality = stackalloc double[houses], pressure = stackalloc double[houses], score = stackalloc double[houses], reach = stackalloc double[houses];
-        foreach (var h in s.Houses) quality[h.Seat] = Balance.TroopQuality(h);
-        foreach (var r in s.Regions) if (r.Owner >= 0) { int o = r.Owner; land[o]++; legions[o] += r.Troops; works[o] += r.Mines + r.Markets; rising[o] += r.Rising; if (r.Rising > 58) hot[o]++; if (r.Troops > best[o]) best[o] = r.Troops; }
-        foreach (var r in s.Regions)
+        Seat = h.Seat, Id = h.Id, Realm = h.Realm, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Lancer = h.Lancer?.Copy(), Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle,
+        Orbit = h.Orbit, Prizes = h.Prizes, DocksShut = h.DocksShut, Rest = h.Rest, PaysToll = h.PaysToll, TollFrom = h.TollFrom, SellsAlone = h.SellsAlone, LongMatch = h.LongMatch, Relations = [.. h.Relations], Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel), Screens = h.Screens, ScreensUntil = h.ScreensUntil,
+    };
+    public static Outlook Of(PlayerView v, IReadOnlyList<Order> orders)
+    {
+        var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
+        // Answers come first, then the declarations of war, then everything else in random order, and the war band when the battles are over. For the random part, gains and losses are added up apart.
+        double spare = 0; static int Part(Order o) => o.Kind switch { OrderKind.Answer => 0, OrderKind.DeclareWar => 1, OrderKind.Recruit => 3, _ => 2 }; foreach (var o in orders.Where(o => Part(o) < 2).OrderBy(Part)) Do(o);
+        var start = h.Moods.Select(m => m.Loyalty).ToArray(); var up = new double[start.Length]; var down = new double[start.Length];
+        foreach (var o in orders.Where(o => Part(o) == 2)) { foreach (var m in h.Moods) m.Loyalty = 50; Do(o); for (int i = 0; i < up.Length; i++) { double by = h.Moods[i].Loyalty - 50; if (by > 0) up[i] += by; else down[i] -= by; } }
+        var top = new double[start.Length]; for (int i = 0; i < top.Length; i++) { h.Moods[i].Loyalty = Math.Max(0, Math.Min(100, start[i] + up[i]) - down[i]); top[i] = Math.Min(100, Math.Max(0, start[i] - down[i] + (i == (int)Color.Red ? spare : 0)) + up[i]) - h.Moods[i].Loyalty; }
+        foreach (var o in orders.Where(o => Part(o) == 3)) Do(o); return new(h, [.. land.Values], [.. h.Moods.Select((m, i) => Math.Min(100, m.Loyalty + top[i]))], orders.FirstOrDefault(o => o.Kind == OrderKind.Docks) is { } rule ? (DockRule)rule.Choice : v.DockRule);
+        void Do(Order o) { switch (o.Kind)
         {
-            if (r.Owner < 0) continue; var h = s.Houses[r.Owner]; double power = 0, prey = 0;
-            foreach (int l in s.Links(r.Id))
-            {
-                var t = s.Regions[l]; if (t.Owner == r.Owner) continue; if (t.Owner < 0) { prey += .5; continue; }
-                if (h.Relations[t.Owner] == Relation.Truce && !h.Claiming) continue; power += Math.Max(0, t.Troops - 1) * quality[t.Owner] * (h.Relations[t.Owner] == Relation.War || h.Claiming ? 1 : .5); prey += 1;
-            }
-            double walls = Balance.DefensePower(r.Troops, r.Forts, quality[r.Owner] * Balance.HomeGround(h.Id)); if (power > 0) { front[r.Owner]++; pressure[r.Owner] += Math.Clamp(power / walls - .6, 0, 2); } if (prey > 0) reach[r.Owner] += Math.Max(0, r.Troops - 1);
-            if (r.Id == throne)
-            {
-                double safe = power <= 0 ? 1 : 1 - Balance.WinChance(power, walls); var y = x[(r.Owner * f)..]; y[2] = 1; y[7] = safe; if (h.Claiming) y[8] = safe;
-            }
-        }
-        double army = 0, top = 0, second = 0; int alive = 0; foreach (var h in s.Houses) { if (!h.Alive) continue; alive++; army += legions[h.Seat] * quality[h.Seat]; score[h.Seat] = Engine.Score(s, h); if (score[h.Seat] > top) (top, second) = (score[h.Seat], top); else if (score[h.Seat] > second) second = score[h.Seat]; }
-        foreach (var h in s.Houses)
-        {
-            if (!h.Alive) continue; int i = h.Seat; var y = x.Slice(i * f, f); int hold = Balance.ClaimHold(s.Config, s.Scepter == i); bool can = y[2] > 0 && land[i] >= need && s.Turn + hold <= s.Config.Turns;
-            y[0] = land[i] * (double)houses / n; y[1] = Math.Min(1, (double)land[i] / need); y[3] = can && !h.Claiming ? 1 : 0; y[4] = h.Claiming ? 1 : 0; y[5] = h.Claiming ? (double)Math.Max(0, h.ClaimTurns) / hold : 0; y[6] = h.Claiming ? Math.Clamp(land[i] - need, 0, 4) / 4.0 : 0;
-            y[9] = legions[i] * quality[i] * alive / Math.Max(1, army); y[10] = Math.Log(1 + legions[i] / (double)Math.Max(1, land[i])); y[11] = works[i] / 10.0;
-            var income = Balance.IncomeOf(s, h, pace); y[12] = (income.Credits - income.Upkeep) / 40; y[13] = Math.Log(1 + h.Credits / 40); y[14] = Math.Log(1 + h.Helium / 20); y[15] = Math.Log(1 + h.Influence / 20); y[16] = h.Standing / 50; y[17] = Math.Clamp((h.Standing - Balance.ClaimStanding) / 5, -1, 1);
-            double sum = 0, sullen = 0; foreach (var m in h.Moods) { sum += m.Loyalty; sullen += Math.Max(0, 66 - m.Hold); } y[18] = Math.Clamp((h.Mood(Color.Gold).Hold - 60) / 5, -1, 1); y[19] = sum / 600; y[20] = sullen / 60;
-            y[21] = h.Worlds.Count; y[22] = h.Reforms.Count / 3.0; y[23] = land[i] == 0 ? 0 : rising[i] / land[i] / 50; y[24] = land[i] == 0 ? 0 : (double)hot[i] / land[i]; int wars = 0, truces = 0; for (int o = 0; o < houses; o++) if (o != i && s.Houses[o].Alive) { if (h.Relations[o] == Relation.War) wars++; else if (h.Relations[o] == Relation.Truce) truces++; }
-            y[25] = wars; y[26] = pressure[i] / Math.Max(1, Math.Sqrt(land[i])); y[27] = score[i] / 50; y[28] = Math.Clamp((score[i] - (score[i] >= top ? second : top)) / 25, -2, 2); double skill = 0; foreach (var p in h.Circle) if (p.GuestOf < 0) skill += p.Office switch { Office.Imperator => p.Command, Office.Politico => p.Cunning, _ => p.Blade }; y[29] = skill / 20;
-            y[30] = Balance.Commands(h, y[2] > 0, land[i]) / 5.0; y[31] = Way(s, i, throne) / 4.0; y[32] = (h.Obsidians + h.Prizes) / 3.0; y[33] = land[i] == 0 ? 0 : (double)front[i] / land[i]; y[34] = 1; y[35] = best[i] / 10.0; y[36] = legions[i] == 0 ? 0 : reach[i] / legions[i]; y[37] = quality[i]; y[38] = truces;
-            double favor = 0; foreach (var r in s.Regions) if (r.Owner == Region.Minor) favor += r.Favor[i] / 100; y[39] = favor;
-            double low = 100, doubt = 100, mines = 0, watched = 0, hottest = 0; foreach (var m in h.Moods) low = Math.Min(low, m.Hold); foreach (var q in h.Circle) if (q.GuestOf < 0) doubt = Math.Min(doubt, q.Loyalty);
-            foreach (var r in s.Regions) if (r.Owner == i) { mines += r.Mines; if (h.Watched[r.Id] >= s.Turn) watched++; if (r.Rising > hottest) hottest = r.Rising; }
-            double each = Math.Max(1, land[i]); y[40] = h.Mood(Color.Red).Loyalty / 100; y[41] = Math.Clamp((low - 55) / 20, -1, 1); y[42] = watched / each; y[43] = mines / 10; y[44] = y[2] > 0 ? Math.Log(1 + s.Regions[throne].Troops) / 2 : 0; y[45] = System.Numerics.BitOperations.PopCount(h.Idle) / each; y[46] = h.Cruel.Count; y[47] = Math.Clamp((doubt - 45) / 20, -1, 1); y[48] = h.Lancer == null ? 0 : 1;
-            y[51] = Math.Clamp((hottest - 55) / 25, -1, 1); y[52] = h.DocksShut ? 1 : 0; y[53] = Math.Max(0, land[i] - need) / 5.0; y[54] = Math.Clamp((h.Helium - 24) / 24, -1, 1);
-        }
-        // Who could take what next turn.
-        Span<double> force = stackalloc double[houses];
-        foreach (var t in s.Regions)
-        {
-            force.Clear(); bool any = false; foreach (int l in s.Links(t.Id)) { var r = s.Regions[l]; if (r.Owner >= 0 && r.Owner != t.Owner && r.Troops > 1) { force[r.Owner] += (r.Troops - 1) * quality[r.Owner]; any = true; } } if (!any) continue;
-            double walls = Balance.DefensePower(t.Troops, t.Forts, t.Owner >= 0 ? quality[t.Owner] * Balance.HomeGround(s.Houses[t.Owner].Id) : 1), worst = 0;
-            for (int i = 0; i < houses; i++)
-            {
-                if (force[i] <= 0) continue; double will = 1; if (t.Owner >= 0) { var rel = s.Houses[i].Relations[t.Owner]; will = rel == Relation.War || s.Houses[t.Owner].Claiming ? 1 : rel == Relation.Truce ? .1 : .4; }
-                double odds = Balance.WinChance(force[i], walls) * will; x[i * f + 49] += odds / 4; worst = Math.Max(worst, odds);
-            }
-            if (t.Owner >= 0) x[t.Owner * f + 50] += worst / 4;
-        }
-        double time = (s.Turn - 1.0) / s.Config.Turns, end = Math.Exp(-(s.Config.Turns - s.Turn) / 4.0);
-        foreach (var h in s.Houses)
-        {
-            if (!h.Alive) continue; int i = h.Seat, at = i * f; x[at + 55] = time; x[at + 56] = end; x[at + 57 + (int)s.Config.Map] = 1; x[at + 61] = alive / 6.0;
-            for (int k = 0; k < Tops.Length; k++) { double most = 0; for (int o = 0; o < houses; o++) if (o != i && s.Houses[o].Alive) most = Math.Max(most, x[o * f + Tops[k]]); x[at + 62 + k] = most; }
-        }
+            case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
+            case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
+            case OrderKind.Appoint when h.Lancer?.Id == o.Person: { var (up, down) = (h.Lancer!, h.Holder(o.Office)); if (down != null) h.Circle.Remove(down); up.Office = o.Office; h.Circle.Add(up); h.Lancer = down; break; }
+            case OrderKind.Appoint when h.Circle.Find(p => p.Id == o.Person) is { } p: if (h.Circle.Find(x => x.Office == o.Office) is { } old) old.Office = p.Office; p.Office = o.Office; break;
+            case OrderKind.SetQuota: h.Quota = o.Quota; break;
+            case OrderKind.SendHome when o.Choice == Balance.GuestDead: h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.MurderShame)); h.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); h.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in v.Guests.Where(g => g.Who.Id == o.Person)) h.Relations[x.From.Seat] = Relation.War; break;
+            case OrderKind.SendHome: if (v.Guests.Any(g => g.Who.Id == o.Person && g.From.Relation != Relation.Truce)) { h.Standing = Math.Min(100, h.Standing + Balance.GuestFame); h.Mood(Color.Gold).AddLoyalty(Balance.GuestGold); } break;
+            case OrderKind.Truth when v.IsMine(o.Region): h.Mood(Color.Gold).AddLoyalty(-Balance.TruthOwnGold); h.Mood(Color.Red).AddLoyalty(Balance.TruthRed); break;
+            case OrderKind.DeclareWar when o.Choice == Balance.BreakTruce: { bool guest = v.Rival(o.House) is { } r && Checker.Pledged(v, r); h.Relations[o.House] = Relation.War; h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.BreakShame(h.Id, guest))); h.Mood(Color.Gold).AddLoyalty(-Balance.BreakGold(guest)); break; }
+            case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Entitled(o.House)) { h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.WarShame)); h.Mood(Color.Gold).AddLoyalty(-Balance.WarGold); } break;
+            case OrderKind.Relief: h.Idle &= ~(1UL << o.Region); h.Mood(Color.Red).AddLoyalty(Balance.ReliefLoyalty); break;
+            case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Color.Red).AddFear(Balance.CrackdownFear); h.Mood(Color.Red).AddLoyalty(-(v.Regions[o.Region].Rising >= Balance.CrackdownFrom ? Balance.CrackdownHurt : Balance.BackfireHurt)); if (v.Regions[o.Region].Rising == null) spare += Balance.BackfireHurt - Balance.CrackdownHurt; break; // without informants nobody knows which of the two
+            case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
+            case OrderKind.Triumph: h.Mood(Color.Red).AddLoyalty(o.Choice == Balance.WithChains ? -Balance.ChainsRed : Balance.BreadRed); break; // the rest is not certain
+            case OrderKind.Docks when o.Choice == (int)DockRule.Closed: h.Mood(Color.Silver).AddLoyalty(-Balance.ClosedSilver); break; // what the new rule costs every turn stands in Drift
+            case OrderKind.Screens when o.Key == Balance.Bend: h.Mood(Color.Copper).AddLoyalty(-Balance.BendCopper); break;
+            case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Color.Gold).AddLoyalty(-Balance.BoughtGold); break;
+            case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
+            case OrderKind.Cruelty: h.Cruel[o.Region] = o.Key; if (Balance.CrueltyOf(o.Key)?.Relief > 0) h.Idle &= ~(1UL << o.Region); break;
+            case OrderKind.Recruit when o.Key == "obsidians": h.Mood(Color.Red).AddFear(Balance.BandFear); h.Mood(Color.Gray).AddLoyalty(-Balance.BandGray); break; // the band itself fights from the next turn on
+            case OrderKind.Recruit when o.Key == "": { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
+            case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
+        } }
     }
-    /// <summary>The chance of one House to win.</summary>
-    public static double Chance(GameState s, int seat)
+    static void Answered(House h, Decision d, int choice)
     {
-        if (s.Over) return s.Winner == seat ? 1 : 0; if (!s.Houses[seat].Alive) return 0;
-        int f = Count, n = s.Houses.Count; Span<double> x = stackalloc double[n * f]; Look(s, x); double mine = 0, all = 0, top = double.MinValue; Span<double> u = stackalloc double[n];
-        for (int i = 0; i < n; i++) { u[i] = !s.Houses[i].Alive ? double.NegativeInfinity : Net(x.Slice(i * f, f)); if (u[i] > top) top = u[i]; }
-        for (int i = 0; i < n; i++) { double q = Math.Exp(u[i] - top); all += q; if (i == seat) mine = q; }
-        // When the Rising holds almost enough provinces, everybody is about to lose.
-        int rebels = 0; foreach (var r in s.Regions) if (r.Owner == Region.Rebels) rebels++; double fear = (double)rebels / Balance.RebelLimit(s.Config); return mine / all * (1 - .6 * fear * fear * fear);
+        if (Events.IsDuel(d.Key) && choice > 0) h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.RefusalShame(h.Id)));
+        if (d.Key is "truce" or "guest" && choice == 0) h.Relations[d.FromHouse] = Relation.Truce;
+        foreach (var e in Events.Changes(Events.Of(d.Key).Options[choice], h))
+            if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
+            else if (e.Name == "credits") h.Credits += e.By; else if (e.Name == "helium-3") h.Helium += e.By; else if (e.Name == "influence") h.Influence += e.By; else if (e.Name == "standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
     }
-    /// <summary>What Names comes to as one number, to compare with Learned.</summary>
-    public static ulong Stamp() { ulong sum = 14695981039346656037; foreach (char c in string.Join(",", Names)) sum = (sum ^ c) * 1099511628211; return sum; }
-    /// <summary>All numbers are there, and nothing but them: one for each name in the first row, and two more in every cell.</summary>
-    public static bool Fits => Learned == Stamp() && Direct.Length == Count && Cells.All(c => c.Length == Count + 2);
-    /// <summary>A small net with one hidden layer. Eight numbers at a time, and their sums always in the same order.</summary>
-    static double Net(ReadOnlySpan<double> x)
+    /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens. From is its loyalty before that, when it is not the one of the House: see Most.</summary>
+    public static Mood Next(PlayerView v, House then, DockRule docks, Color c, double? from = null)
     {
-        int f = Count, full = (f + 7) & ~7; Span<float> y = stackalloc float[full]; for (int k = 0; k < f; k++) y[k] = (float)x[k]; for (int k = f; k < full; k++) y[k] = 0;
-        double sum = 0; for (int k = 0; k < f; k++) sum += Direct[k] * y[k];
-        foreach (var cell in Table.Cells)
-        {
-            var add = Vector256<float>.Zero; for (int k = 0; k < full; k += 8) add += Vector256.Create<float>(cell.AsSpan(2 + k, 8)) * Vector256.Create<float>(y.Slice(k, 8)); var half = add.GetLower() + add.GetUpper(); sum += cell[0] * MathF.Tanh(cell[1] + (half.GetElement(0) + half.GetElement(1) + (half.GetElement(2) + half.GetElement(3))));
-        }
-        return sum;
+        var m = then.Mood(c).Copy(); if (from is { } x) m.Loyalty = x; foreach (var (fear, by, _) in Drift(v, then, docks, c, from).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
     }
-    /// <summary>The cells with zeros at the end, so that eight numbers always fit. In a class of its own, because the numbers are in another file and have to be there first.</summary>
-    static class Table { public static readonly float[][] Cells = [.. Outlook.Cells.Select(c => { var p = new float[2 + ((Count + 7) & ~7)]; c.CopyTo(p, 0); return p; })]; }
-    static readonly int[] Tops = [27, 1, 5, 4, 9, 2, 0, 50];
-    /// <summary>Steps from the nearest province of a House to the throne, at most 6.</summary>
-    static int Way(GameState s, int seat, int throne)
+    static readonly House Plain = new();
+    /// <summary>What the screens and the docks cost every turn. The rules take it before they count the income, and everything else in Drift after it.</summary>
+    static IEnumerable<(double By, string Why)> Mornings(PlayerView v, House h, DockRule docks, Color c)
     {
-        if (s.Regions[throne].Owner == seat) return 0; ulong seen = 1UL << throne, edge = seen;
-        for (int step = 1; step < 6; step++)
-        {
-            ulong next = 0; for (ulong e = edge; e != 0; e &= e - 1) foreach (int l in s.Links(System.Numerics.BitOperations.TrailingZeroCount(e))) next |= 1UL << l;
-            next &= ~seen; seen |= next; for (ulong e = next; e != 0; e &= e - 1) if (s.Regions[System.Numerics.BitOperations.TrailingZeroCount(e)].Owner == seat) return step; edge = next;
-        }
-        return 6;
+        if (h.Screens == Balance.Black) yield return (Balance.CrownMood(h, DockRule.Open, false, c, v.Pace), "Black screens");
+        if (c == Color.Silver && v.IsMine(Lore.Phobos) && docks != DockRule.Open) yield return (Balance.CrownMood(Plain, docks, true, c, v.Pace), docks == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos");
+    }
+    /// <summary>The House in the very moment when the income is counted: a Color on the edge of slowing down may have crossed it by then. For the best case the highest loyalty is given, see Most.</summary>
+    public static House Paying(PlayerView v, House then, DockRule docks, double[]? most = null)
+    {
+        var h = Copy(then); foreach (var c in Enum.GetValues<Color>()) { var m = h.Mood(c); if (most != null) m.Loyalty = most[(int)c]; foreach (var (by, _) in Mornings(v, then, docks, c)) m.AddLoyalty(by); } return h;
+    }
+    /// <summary>What the end of this turn brings with the orders given so far: income, trade, answers and the drift of your name. Battles, news and whatever the rivals do come on top of it.</summary>
+    public (double Credits, double Helium, double Influence, double Standing) Coming(PlayerView v, IReadOnlyList<Order> orders)
+    {
+        var next = Balance.IncomeOf(Paying(v, Me, Docks), Land, v.Pace); double Traded(OrderKind k, double each) => orders.Where(o => o.Kind == k).Sum(o => o.Amount * each);
+        return (next.Credits - next.Upkeep + Traded(OrderKind.Sell, Balance.SellPrice(v.Me)) + Me.Credits, next.Helium + Traded(OrderKind.Buy, 1) + Me.Helium, next.Influence + Me.Influence, Me.Standing - v.Me.Standing + Balance.StandingDrift(Me, v.IsMine(v.Throne), v.Pace));
+    }
+    /// <summary>What moves the mood of a Color at the end of every turn.</summary>
+    public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, DockRule docks, Color c, double? from = null)
+    {
+        // In the order in which the rules count them, because at 0 and at 100 that makes a difference.
+        var m = h.Mood(c).Copy(); if (from is { } x) m.Loyalty = x; foreach (var (by, why) in Mornings(v, h, docks, c)) { m.AddLoyalty(by); yield return (false, by, why); }
+        double old = Balance.LoyaltyDrift(h, m, v.Pace); if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
+        if (c == Color.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
+        if (Balance.TiresOfWar(c) && h.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");
+        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(v.Pace)), "Fear fades");
     }
 }

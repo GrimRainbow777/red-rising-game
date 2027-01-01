@@ -1,5 +1,6 @@
 using Godot;
 using RedRising.Rules;
+using Remark = RedRising.Rules.Aside;
 using Color = Godot.Color;
 using Signal = RedRising.Rules.Signal;
 
@@ -23,7 +24,7 @@ public partial class HcLive : Control
     readonly ColorRect glass = new() { Material = MapArt.Material("live_glass"), MouseFilter = MouseFilterEnum.Ignore }, tear = new() { Material = MapArt.Material("live_tear"), MouseFilter = MouseFilterEnum.Ignore, Visible = false }, night = new() { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     readonly HcFilm reel = new() { Visible = false }; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
     readonly HcSheet body, front; readonly HcStand person = new(); readonly HcThird third = new(); readonly HcTicker ticker = new(); readonly HcNote note = new(); readonly HcPyramid still = new() { Black = false, Scale1 = .9f, Size = new(200, 150), Visible = false };
-    PlayerView? v; Signal signal; Form form, wanted; float ident, cut, power, age, shut; bool open, taken, film, first; int step, steps; float share; Channel channel; string place = "", lost = ""; Rect2 home; (Happening What, Story Story)? now, next;
+    PlayerView? v; Signal signal; Form form, wanted; float ident, cut, power, age, shut; bool open, taken, film, first; int step, steps; float share; Channel channel; string place = "", lost = ""; Rect2 home; (Happening What, Story Story, Remark? Word)? now, next;
 
     public HcLive()
     {
@@ -45,9 +46,10 @@ public partial class HcLive : Control
     void Run() => ticker.Say($"Turn {Broadcast.Last(v!)}", taken ? Hc.Live : Ui.Accent, Broadcast.Ticker(v!, Broadcast.Last(v!)));
 
     /// <summary>The next story. While the sign still stands it waits for its turn.</summary>
-    public void Tell(Happening h, bool film)
+    /// <param name="word">What it means for the player, if the Politico has something to say about it.</param>
+    public void Tell(Happening h, bool film, Remark? word = null)
     {
-        var s = Find(v!, h); next = (h, s); this.film = film; if (!first) { cut = .34f; Turn(); }
+        var s = Find(v!, h); next = (h, s, word); this.film = film; if (!first) { cut = .34f; Turn(); }
     }
     /// <summary>During a film nothing is said but what the film says itself. Bar is the height of the bar above the picture, if the film needs one for itself. Then the place and the sign make room.</summary>
     public void Caption(string head, string text, float bar)
@@ -83,7 +85,7 @@ public partial class HcLive : Control
     /// <summary>Words that a headline cannot end on.</summary>
     static readonly string[] Dangling = ["House", "the", "a", "an", "of", "on", "in", "at", "to", "from", "for", "and", "with", "by", "about", "over", "against", "his", "her", "their", "its"];
     /// <summary>How a battle of the player ended. The channels speak of it in their own way, and the numbers alone do not say who won.</summary>
-    static string Outcome(PlayerView v, Happening h) { if (h.Kind is not (HappeningKind.Battle or HappeningKind.IronRain)) return ""; string at = Lore.Regions[h.Region].Name; return h.Attacker == v.Seat ? h.Success ? $"{at} is yours. " : $"{at} was not taken. " : h.Success ? $"{at} is lost. " : $"{at} holds. "; }
+    static string Outcome(PlayerView v, Happening h) { if (h.Kind is not (HappeningKind.Battle or HappeningKind.IronRain)) return ""; string at = GameScreen.Upper(Lore.InText(h.Region)); bool many = Broadcast.Many(at); return h.Attacker == v.Seat ? h.Success ? $"{at} {(many ? "are" : "is")} yours. " : $"{at} {(many ? "were" : "was")} not taken. " : h.Success ? $"{at} {(many ? "are" : "is")} lost. " : $"{at} {(many ? "hold" : "holds")}. "; }
     /// <summary>What the Politico adds to a story: the numbers that nobody else gets, or else the plain fact without the varnish. When nothing else speaks, all of it.</summary>
     static string Truth(PlayerView v, Happening h, Story s, bool alone)
     {
@@ -91,22 +93,24 @@ public partial class HcLive : Control
         // Whole sentences only.
         int end = -1; for (int i = 0; (i = text.IndexOf(". ", i, StringComparison.Ordinal)) >= 0 && i < most; i++) end = i; return end > 0 ? text[..(end + 1)] : text;
     }
+    /// <summary>The whole note beside a story. What it means for the player goes before the numbers, because there is no time to read both, and the numbers also stand in the panel with the provinces. When nothing else speaks, there is time for all of it.</summary>
+    static string Note(PlayerView v, Happening h, Story s, bool alone, Remark? word) => (word == null ? alone || s.Yours : alone) ? Truth(v, h, s, alone) + (word == null ? "" : "\n" + Adviser.Words(word.Text)) : word == null ? "" : Adviser.Words(word.Text);
     /// <summary>Only the first sentence of what is said goes on the air here. The great HC has time for all of it.</summary>
     static string Short(string lead) { int i = lead.IndexOf(". ", StringComparison.Ordinal); return i > 40 ? lead[..(i + 1)] : i > 0 && lead.IndexOf(". ", i + 2, StringComparison.Ordinal) is > 0 and var j ? lead[..(j + 1)] : lead; }
     static bool Steals(Happening h) => h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels;
     /// <summary>How long the first story has to wait: for the sign of the HC, and for the Rising, if it breaks in at once.</summary>
     public float Before => Opening + (signal == Signal.Stolen && !v!.Happenings.Any(Steals) ? Breaking : 0);
     /// <summary>How long somebody needs to take in this story, in seconds.</summary>
-    public static float Reading(PlayerView v, Happening h)
+    public static float Reading(PlayerView v, Happening h, Remark? word = null)
     {
-        var s = Find(v, h); bool alone = h.Only >= 0 || Broadcast.SignalOf(v) == Signal.Black; string truth = alone || s.Yours ? Truth(v, h, s, alone) : ""; int n = truth.Length + (alone ? 0 : s.Headline.Length + Short(s.Lead).Length); return Math.Clamp(1.0f + n * .0135f, 1.7f, s.Yours || alone ? 4.4f : 2.7f) + (Steals(h) && Broadcast.SignalOf(v) == Signal.Stolen ? Breaking : 0);
+        var s = Find(v, h); bool alone = h.Only >= 0 || Broadcast.SignalOf(v) == Signal.Black; int n = Note(v, h, s, alone, word).Length + (alone ? 0 : s.Headline.Length + Short(s.Lead).Length); return Math.Clamp(1.0f + n * .0135f, 1.7f, (s.Yours || alone ? 4.4f : 2.7f) + (word != null ? .9f : 0)) + (Steals(h) && Broadcast.SignalOf(v) == Signal.Stolen ? Breaking : 0);
     }
 
     // ------------------------------------------------------------ the run
 
     void Turn(bool opens = false)
     {
-        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; bool free = !taken; if (!taken && signal == Signal.Stolen && (Steals(h) || !v!.Happenings.Any(Steals))) { taken = true; cut = Breaking; Run(); }
+        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s, _) = n; var before = channel; bool free = !taken; if (!taken && signal == Signal.Stolen && (Steals(h) || !v!.Happenings.Any(Steals))) { taken = true; cut = Breaking; Run(); }
         channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? Hc.Place(s with { Region = h.Region, Key = h.Kind.ToString() }) : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live; Switch(opens, taken && free, before);
         Roll(); if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
     }
@@ -118,8 +122,8 @@ public partial class HcLive : Control
     string head = "", lead = ""; void Quiet() => saying = false;
     void Speak()
     {
-        if (now is not { } n) return; var (h, s) = n; bool alone = wanted == Form.Own; age = 0; Announce(h, s, alone);
-        if (alone) { Quiet(); note.Say(v!, Truth(v!, h, s, true), true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (s.Yours) note.Say(v!, Truth(v!, h, s, false), false, "What your Politico knows", Math.Max(0, cut - .34f)); else note.Leave(); } Lay();
+        if (now is not { } n) return; var (h, s, word) = n; bool alone = wanted == Form.Own; age = 0; Announce(h, s, alone, word != null); string text = Note(v!, h, s, alone, word);
+        if (alone) { Quiet(); note.Say(v!, text, true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (text != "") note.Say(v!, text, false, word == null ? "What your Politico knows" : Adviser.Words(word.Title), Math.Max(0, cut - .34f), word?.Weight); else note.Leave(); } Lay();
     }
     public override void _Process(double delta)
     {
@@ -237,10 +241,11 @@ public partial class HcNote : PanelContainer
     public const float Wide = 404; Vector2 screen; float foot; float age; bool leaving; Vector2 at; public bool Alone { get; private set; }
     public HcNote() { MouseFilter = MouseFilterEnum.Ignore; Visible = false; }
     /// <param name="wait">So long it holds back, while something else is on the screen.</param>
-    public void Say(PlayerView v, string text, bool alone, string title, float wait = 0)
+    /// <param name="weight">How heavy it is for the player, if the title is a word of the Politico. Without one the steward says it.</param>
+    public void Say(PlayerView v, string text, bool alone, string title, float wait = 0, Weight? weight = null)
     {
         Alone = alone; age = -wait; leaving = false; this.Clear(); var s = Ui.Box(new Color(Ui.Panel, .97f), alone ? 20 : 14, new Color(1, 1, 1, .42f)); s.ShadowColor = new(0, 0, 0, .55f); s.ShadowSize = 18; AddThemeStyleboxOverride("panel", s); var row = this.Add(Kit.Row(alone ? 20 : 14)); var who = v.Me.Circle.Serving(Office.Politico);
-        row.Add(Portrait.Of(who, v.Me.Id, alone ? 96 : 62)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)).Grow(); if (alone) col.Mid(); col.Add(Kit.Label(who == null ? title.Replace("your Politico knows", "your own people know").Replace("your Politico tells", "your own people tell").Replace("Your Politico tells", "Your own people tell") : title, alone ? 15 : 14, Ui.Accent, Ui.Semi)); var l = col.Add(Kit.Label(text, alone ? 18 : 15, Ui.Text, Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", alone ? 7 : 5); float wide = (alone ? 720 : Wide) - (alone ? 160 : 106); int size = alone ? 18 : 15, gap = alone ? 7 : 5; l.CustomMinimumSize = new(wide, Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, wide - 2, size).Y + gap * MathF.Round(Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, wide - 2, size).Y / Ui.Serif.GetHeight(size)));
+        row.Add(who == null && weight != null ? Steward.Portrait(62) : Portrait.Of(who, v.Me.Id, alone ? 96 : 62)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)).Grow(); if (alone) col.Mid(); col.Add(Kit.Label(who == null ? title.Replace("your Politico knows", "your own people know").Replace("your Politico tells", "your own people tell").Replace("Your Politico tells", "Your own people tell") : title, alone ? 15 : 14, weight is > Weight.Note and var w ? Adviser.Tone(w) : Ui.Accent, Ui.Semi)); var l = col.Add(Kit.Label(text, alone ? 18 : 15, Ui.Text, Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", alone ? 7 : 5); float wide = (alone ? 720 : Wide) - (alone ? 160 : 106); int size = alone ? 18 : 15, gap = alone ? 7 : 5; l.CustomMinimumSize = new(wide, Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, wide - 2, size).Y + gap * MathF.Round(Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, wide - 2, size).Y / Ui.Serif.GetHeight(size)));
         foreach (var c in FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Visible = true; Move();
     }
     public void Leave() => leaving = true;

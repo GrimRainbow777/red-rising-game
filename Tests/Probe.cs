@@ -35,7 +35,7 @@ static partial class Probe
 
         What does it know?
           hidden   What a House cannot see of its rivals, as tables. The guesses in Rules/Belief.cs come from them.   folder=. n=1000 lean=FILE
-          deep     Positions from which tools/outlook/net.py learns what a position is worth. See the README there.   file=deep.bin n=1000 from=20000000 leanings=FILE play=0
+          deep     Positions from which tools/prospect/net.py learns what a position is worth. See the README there.   file=deep.bin n=1000 from=20000000 leanings=FILE play=0
 
         For all of them: threads=6. The maps are m2 m3 m4 (Mars, with 2 to 4 Houses), l3 (Luna), c4 c5 (Core), s5 s6 (System).
         """;

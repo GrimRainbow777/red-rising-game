@@ -21,10 +21,10 @@ public static class Pacts
     public static (string Effect, string Tip) Truce(this GameScreen g, RivalView r)
     {
         var (mood, why) = Talks.Truce(g.V, r); int ends = g.V.Turn + 1 + Balance.TruceTurns(g.V.Turns);
-        return (g.Asked(r) ? Sent : Would(mood, r.Human), (g.Asked(r) ? Again : "") + $"They answer on turn {g.V.Turn + 1}. If they accept, neither side can attack the other {(ends > g.V.Turns ? "for the rest of the match" : $"before turn {ends}")}. If they refuse, the war goes on and nothing else is lost.\n{Would(mood, r.Human)}. {why}\nThis is what your Politico believes, not a promise.");
+        return (g.Asked(r) ? Sent : Would(mood, r.Human), (g.Asked(r) ? Again : "") + $"They answer on turn {g.V.Turn + 1}. If they accept, neither side can attack the other {(ends > g.V.Turns ? "for the rest of the match" : $"before turn {ends}")}. If they refuse, the war goes on and nothing else is lost.\n{Would(mood, r.Human)}. {why}\nThis is what {(Counsel.Speaker(g.V) == null ? "everybody expects" : "your Politico believes")}, not a promise.");
     }
     /// <summary>How they would answer, in a few words.</summary>
-    static string Would(Openness mood, bool human) => human && mood == Openness.Open ? "They answer next turn" : mood switch { Openness.Eager => "They would probably accept", Openness.Open => "They might accept", Openness.Doubtful => "They would probably refuse", _ => "They will refuse" };
+    static string Would(Openness mood, bool human) => human && mood == Openness.Open ? "They answer next turn" : mood switch { Openness.Eager => "They would probably accept", Openness.Open => "They might accept", Openness.Doubtful => "They would probably refuse", _ => "They should refuse" };
     /// <summary>What is agreed between the player and a rival, as a short text with its sign: what both may do now, and what can end it.</summary>
     public static Control Terms(this GameScreen g, RivalView r, float wide)
     {
@@ -39,8 +39,10 @@ public static class Pacts
         const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("guest", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        var (mood, why) = Talks.Guest(g.V, r); return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {why}\nWhoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
+        var (mood, why) = Talks.Guest(g.V, r); return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {why}\nWhoever breaks such a truce pays far more for it.{(Word(g, r) is { } said ? CounselLine.Tip(g.Politico.Called, said) : "")}", () => Choose(g, r), g);
     }
+    /// <summary>What the Politico says of a guest for this House: the heaviest word on any of those who could go.</summary>
+    static Rules.Aside? Word(GameScreen g, RivalView r) => g.V.Me.Circle.Select(p => g.Politico.Before(new(OrderKind.Hostage) { House = r.Seat, Person = p.Id })).MaxBy(a => a?.Weight);
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));
 
@@ -62,7 +64,8 @@ public static class Pacts
             c.Add(Kit.Spring()).Grow(false, true); var send = c.Add(Kit.Button($"Send {FirstName(p)}", () => { g.Give(o); Done(); }, no, $"Send {p.Name}\nThey lose {Balance.GuestDrift * v.Pace:0.#} loyalty each turn far from home, and may slip away.\nCost: {Kit.CostText(Balance.PriceOf(v.Me, o))}")).Min(0, 44); send.Add(Kit.Pad(0, 0, 14, 0).Quiet()).Fill().Add(OrderRow.Bill(Balance.PriceOf(v.Me, o), g)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
             if (no != null) c.Add(Kit.Label(no, 14, Ui.Bad, wrap: true).Centred());
         }
-        var foot = body.Add(Kit.Pad(-14, 0, 0, 0)).Add(Kit.Row()); foot.Add(Kit.Button("Nobody goes", Done, tip: "Nobody goes\nEsc", look: Look.Ghost)); body.Add(new Keys(k => { if (k != Key.Escape) return false; Done(); return true; }));
+        var foot = body.Add(Kit.Pad(-14, 0, 0, 0)).Add(Kit.Row(20)); foot.Add(Kit.Button("Nobody goes", Done, tip: "Nobody goes\nEsc", look: Look.Ghost)).Mid();
+        if (Word(g, r) is { } word) foot.Add(new CounselLine(g, word)); body.Add(new Keys(k => { if (k != Key.Escape) return false; Done(); return true; }));
     }
     /// <summary>What an empty office costs.</summary>
     static string Missed(PlayerView v, Person p)
@@ -71,8 +74,7 @@ public static class Pacts
         return p.Office switch
         {
             Office.Imperator => $"Troop strength falls from {Percent(Balance.TroopQuality(v.Me))} to {Percent(Balance.TroopQuality(without))}.",
-            Office.Politico when Balance.InformantTurns(without) == Balance.InformantTurns(v.Me) => "Rivals bribe your people more easily, and your own bribes work less.",
-            Office.Politico => $"Informants report for {Balance.InformantTurns(without)} turns instead of {Balance.InformantTurns(v.Me)}, and rivals bribe your people more easily.",
+            Office.Politico => (Balance.InformantTurns(without) == Balance.InformantTurns(v.Me) ? "Nobody" : $"Informants report for {Balance.InformantTurns(without)} turns instead of {Balance.InformantTurns(v.Me)}, nobody") + " warns you of what others plan, and rivals bribe your people more easily.",
             _ => "Nobody is left to fight your duels. You would have to refuse every challenge.",
         };
     }

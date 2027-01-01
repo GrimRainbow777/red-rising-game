@@ -93,15 +93,13 @@ public partial class HudGoal : GamePanel
         var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); string text = $"To stop it, take {Lore.InText(v.Throne)}{(Balance.GuardOf(v) is { Heir: >= 0 } ? "" : " or " + Many(v, who))}" + (Balance.GuardOf(v) is { Heir: >= 0 } g ? $". The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%" : ".");
         Proclaim(row, who.Id, Ui.Of(who.Id), $"{Game.HouseName(who.Seat)} claims the seat", text, left, who.ClaimHold);
     }
-    /// <summary>How many provinces a claimant must lose before the claim falls.</summary>
-    public static string Many(PlayerView v, RivalView who) => Math.Max(1, who.Regions - v.ClaimRegions + 1) is 1 ? "1 of their provinces" : $"{who.Regions - v.ClaimRegions + 1} of their provinces";
+    public static string Many(PlayerView v, RivalView who) => ClaimPlan.Many(v, who);
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
     // ------------------------------------------------------------ every way to win and to lose
 
     /// <summary>What wins on one side and what loses on the other. Whatever is urgent stands on the left.</summary>
-    /// <summary>The score of a rival, counted only from what everybody can see. The loyalty of their Colors comes on top.</summary>
-    double Seen(RivalView r) => new Tally(r.Regions, r.Worlds.Count, Game.V.Regions[Game.V.Throne].Owner == r.Seat, r.Standing, 0, r.Reforms.Count).Total;
+    double Seen(RivalView r) => Tally.Seen(Game.V, r).Total;
     void Ways(VBoxContainer all)
     {
         var sides = all.Add(Kit.Row(20)); VBoxContainer col = null!; VBoxContainer Side(int wide) => sides.Add(Kit.Col(12)).Min(wide);

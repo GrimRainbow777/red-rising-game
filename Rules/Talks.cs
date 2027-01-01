@@ -100,7 +100,7 @@ public static class Talks
     public static Weighing Theirs(PlayerView v, RivalView r, bool guest = false)
     {
         double legions = 0; foreach (var x in v.Regions) if (x.Owner == r.Seat) legions += x.Troops ?? Threats.HiddenGarrison;
-        return Weigh(v, r, true, (guest ? Table : Usual) * legions * Balance.KnownQuality(r), Balance.TroopQuality(v.Me), guest: guest);
+        return Weigh(v, r, true, (guest ? Table : Usual) * legions * Balance.KnownQuality(r), Balance.TroopQuality(v.Me) / Balance.Willingness(v.Me), guest: guest);
     }
     static (Openness Mood, string Why) Answer(PlayerView v, RivalView r, bool guest)
     {

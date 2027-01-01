@@ -39,7 +39,7 @@ static partial class Probe
             {
                 var v = PlayerView.For(s, 0); if (v.Me.Alive) Time("belief", () => Belief.Of(v, again)); var e = Time("fork", () => new Engine(Fork.Of(s), again + 1));
                 for (int k = 0; k < 2 && !e.S.Over; k++) { var all = e.S.Houses.Select(h => { var light = Time("view", () => PlayerView.Light(e.S, h.Seat)); return Time("planner", () => Ai.Decide(light, again, Difficulty.Harsh, Leaning.Keen)); }).ToArray(); Time("resolve", () => { e.Resolve(all); return 0; }); }
-                Time("outlook", () => Outlook.Chance(e.S, 0));
+                Time("outlook", () => Prospect.Chance(e.S, 0));
             }
         }
         Console.WriteLine($"{kind.Key}: " + string.Join(", ", sum.Select(x => $"{x.Key} {x.Value.Us / x.Value.N:0.0} us {x.Value.Bytes / 1024 / x.Value.N:0.0} KB")));

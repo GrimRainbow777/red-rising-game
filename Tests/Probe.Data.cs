@@ -3,7 +3,7 @@ using RedRising.Rules;
 static partial class Probe
 {
     /// <summary>
-    /// Positions from many matches for tools/outlook/net.py, and each of them with several plans. Each plan is played for one turn, and the position after it goes into the file together with what it comes to on average when it is played on several times for some more turns.
+    /// Positions from many matches for tools/prospect/net.py, and each of them with several plans. Each plan is played for one turn, and the position after it goes into the file together with what it comes to on average when it is played on several times for some more turns.
     /// This teaches much more than who won, because luck is averaged out and the positions differ only by a decision.
     /// </summary>
     /// <param name="wild">How far the leanings of the players and of the plans may be from the given ones.</param>
@@ -11,7 +11,7 @@ static partial class Probe
     /// <param name="play">With how many rollouts some of the Houses think in the matches from which the positions come, or 0 if only quick planners play.</param>
     static void Deep(string file, int matches, int threads, Leaning[] known, double wild, int plans, int dice, int runs, int ahead, int from, int play, int every)
     {
-        var main = known[0]; int f = Outlook.Count; using var o = new BinaryWriter(new BufferedStream(File.Create(file), 1 << 20)); o.Write(f); long rows = 0, roots = 0; var watch = System.Diagnostics.Stopwatch.StartNew(); var depth = new Depth(play, 3) { Self = main, Others = main, Leanings = [.. known.Skip(1)] };
+        var main = known[0]; int f = Prospect.Count; using var o = new BinaryWriter(new BufferedStream(File.Create(file), 1 << 20)); o.Write(f); long rows = 0, roots = 0; var watch = System.Diagnostics.Stopwatch.StartNew(); var depth = new Depth(play, 3) { Self = main, Others = main, Leanings = [.. known.Skip(1)] };
         Parallel.For(0, matches, On(threads), i =>
         {
             var (map, t, h) = Mix[i % Mix.Length]; var rng = new Random(from + i * 7 + 1); var e = Even((ulong)(from + i), t, h, map); ulong seed = e.S.Config.Seed;
@@ -32,13 +32,13 @@ static partial class Probe
                 for (int d = 0; d < dice; d++) for (int k = 0; k < tries.Count; k++)
                 {
                     if (k == 0) die = (ulong)rng.NextInt64() | 1; var one = new Engine(Fork.Of(s), die); all[me] = tries[k]; one.Resolve(all); if (one.S.Over) continue;
-                    var x = new double[h * f]; Outlook.Look(one.S, x); var y = new double[h]; var half = new double[2];
+                    var x = new double[h * f]; Prospect.Look(one.S, x); var y = new double[h]; var half = new double[2];
                     for (int r = 0; r < runs; r++)
                     {
                         var on = new Engine(Fork.Of(one.S), die + (ulong)r * 977 + 5); var moves = new List<Order>[h]; for (int a = 0; a < ahead && !on.S.Over; a++) { for (int q = 0; q < h; q++) moves[q] = Ai.Decide(PlayerView.Light(on.S, q), die + (ulong)r, Difficulty.Harsh, main); on.Resolve(moves); }
-                        for (int q = 0; q < h; q++) { double z = Outlook.Chance(on.S, q); y[q] += z / runs; if (q == me) half[r % 2] += z / (runs / 2); }
+                        for (int q = 0; q < h; q++) { double z = Prospect.Chance(on.S, q); y[q] += z / runs; if (q == me) half[r % 2] += z / (runs / 2); }
                     }
-                    found.Add((k, d, one.S.Turn, x, y, Outlook.Chance(one.S, me), half));
+                    found.Add((k, d, one.S.Turn, x, y, Prospect.Chance(one.S, me), half));
                 }
                 lock (o) { roots++; foreach (var (k, d, turn, x, y, old, half) in found) { o.Write(from + id); o.Write((int)map); o.Write(h); o.Write(turn); o.Write(t); o.Write(me); o.Write(k); o.Write(d); for (int q = 0; q < 6; q++) o.Write(q < h ? (float)y[q] : 0f); o.Write((float)old); o.Write((float)half[0]); o.Write((float)half[1]); for (int q = 0; q < 6 * f; q++) o.Write(q < x.Length ? (Half)x[q] : (Half)0); rows++; } }
             }

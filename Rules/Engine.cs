@@ -558,7 +558,7 @@ public sealed partial class Engine
             int retreat = refuge == null ? 0 : (int)(r.Troops * .3);
             r.Owner = a.Seat; r.Troops = left; r.Forts = Math.Max(0, r.Forts - 1); r.StrikeEnds = 0; Array.Clear(r.Favor);
             bool scepter = r.Id == Lore.Citadel && d != null && S.Scepter == d.Seat; if (scepter) S.Scepter = a.Seat;
-            Report(true, $"{how} takes it from {defender}{(scepter ? ", and the Dawn Scepter with it" : "")}.", n - left, guard - retreat, retreat == 0 ? "" : $" {retreat} escaped to {Place(refuge!.Id)}.");
+            Report(true, $"{how} takes it from {defender}{(scepter ? ", and the Dawn Scepter with it" : "")}.", n - left, guard - retreat, retreat == 0 ? "" : $" {(retreat == 1 ? "One" : $"The other {retreat}")} escaped to {Place(refuge!.Id)}.");
             if (oldOwner == Region.Rebels) { r.Rising = 35; Honor(a, Balance.ReturnFame); a.Mood(Color.Red).AddFear(10); a.Mood(Color.Red).AddLoyalty(-6); }
             else if (d == null) { Shame(a, Balance.MinorShame); a.Mood(Color.Gold).AddLoyalty(-Balance.MinorGold); r.Rising = Math.Min(100, r.Rising + Balance.ConquestRising); }
             else

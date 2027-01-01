@@ -1,9 +1,9 @@
 namespace RedRising.Rules;
 
-// Written by tools/outlook/net.py. The first row is the direct worth of each number of Outlook.Names, then comes one row for each hidden cell: its place in the sum, its threshold and its weights.
-public static partial class Outlook
+// Written by tools/prospect/net.py. The first row is the direct worth of each number of Prospect.Names, then comes one row for each hidden cell: its place in the sum, its threshold and its weights.
+public static partial class Prospect
 {
-    /// <summary>The names that the numbers were learned for, as one number. A test compares it with Outlook.Names.</summary>
+    /// <summary>The names that the numbers were learned for, as one number. A test compares it with Prospect.Names.</summary>
     public const ulong Learned = 9768136156140656452;
     static readonly float[] Direct = [0.016808f, -0.03504f, -0.038257f, -0.03724f, 0.082388f, 1.5815f, 0.71551f, 0.065278f, 0.73082f, 0.083135f, 0.065049f, 0.040205f, 0.012425f, 0.039401f, -0.0078315f, 0.0084043f, 0.19786f, 0.052476f, -0.041779f, 0.53853f, -0.083762f, 0.062448f, 0.037379f, -0.057162f, 0.0061885f, 0.045355f, -0.10788f, 0.054323f, 0.0084735f, 0.14177f, 0.060054f, -0.17166f, 0.15926f, 0.028037f, -0.7126f, -0.017478f, -0.084527f, 0.15425f, 0.037623f, 0.098005f, 0.30316f, 0.16929f, -0.027662f, 0.045252f, 0.02963f, 0.34368f, -0.24849f, 0.07283f, 0.040069f, 0.093854f, 0.0091643f, -0.032789f, 0.057919f, 0.1299f, 0.015128f, -1.5419f, -3.1051f, -0.97172f, -1.2342f, -0.8949f, 0.00052932f, -0.7905f, 0.01303f, 0.13819f, -0.99404f, -0.051663f, -0.011213f, -0.00055592f, 0.016471f, 0.096842f];
     static readonly float[][] Cells =

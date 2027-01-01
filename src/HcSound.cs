@@ -89,10 +89,10 @@ public partial class HcLive
         Still(.2f); if (breaks) { Sfx.Play("hc_live_break"); Music.Over(this, "hc_live_taken", .5f); } else if (wanted != form) Sfx.Play(wanted == Form.Own ? "hc_off" : "hc_on"); else if (!opens && form != Form.Own) Sfx.Play("hc_live_cut", gap: .2f);
         if (wanted == Form.Own || breaks || opens || film || channel == before) return; Sfx.Play("hc_sting_" + HcSound.Of(channel), -13, side: .5f, wait: .1f);
     }
-    void Announce(Happening h, Story s, bool alone)
+    void Announce(Happening h, Story s, bool alone, bool word)
     {
         talked = alone || h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Fleet; float late = Math.Max(0, cut - .34f); if (!alone) calls[0] = Sfx.Play("hc_plate_" + HcSound.Of(channel), -7, side: -.3f, wait: late + .06f);
-        if (alone || s.Yours) calls[1] = Sfx.Play("hc_politico", alone ? 0 : -4, side: alone ? 0 : .4f, wait: alone ? .14f : late + .46f); if (HcSound.Note(v!, h) is var n && n != "") calls[2] = Sfx.Play(n, wait: late + .26f);
+        if (alone || word || s.Yours) calls[1] = Sfx.Play("hc_politico", alone ? 0 : -4, side: alone ? 0 : .4f, wait: alone ? .14f : late + .46f); if (HcSound.Note(v!, h) is var n && n != "") calls[2] = Sfx.Play(n, wait: late + .26f);
     }
     void Listen()
     {
