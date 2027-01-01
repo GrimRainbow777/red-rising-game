@@ -952,7 +952,7 @@ Check("Computer Houses only give orders that are allowed, at every difficulty", 
 Check("A stronger difficulty plays better, not just richer", () =>
 {
     // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
-    // Harsh is only a little better than Fair at equal income, so a small number of matches would only measure luck.
+    // Only the quick planner of Harsh is asked here, because looking ahead takes too long for so many matches. A small number of them would only measure luck.
     int harsh = 0, gentle = 0; const int n = 1000;
     Parallel.For(0, 2 * n, Threads, i =>
     {
@@ -960,7 +960,7 @@ Check("A stronger difficulty plays better, not just richer", () =>
         while (!e.S.Over) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed, h.Seat == 0 ? one : Difficulty.Fair)).ToList());
         if (e.S.Winner == 0) { if (i % 2 == 0) Interlocked.Increment(ref harsh); else Interlocked.Increment(ref gentle); }
     });
-    return harsh > n * .25 && gentle < n * .15 ? true : throw new Exception($"Harsh wins {harsh} of {n}, Gentle {gentle} of {n}");
+    return harsh > n * .35 && gentle < n * .15 ? true : throw new Exception($"Harsh wins {harsh} of {n}, Gentle {gentle} of {n}");
 });
 Check("A match can be finished on every level, and goes on the same after loading", () =>
 {
