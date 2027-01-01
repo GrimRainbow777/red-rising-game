@@ -10,7 +10,7 @@ namespace RedRising;
 /// </summary>
 public partial class CounselCard : NoteCard
 {
-    const int Small = 68, Text = Wide - 24 - 12 - Small; Alert? now; PlayerView? view; List<Order> plan = []; double rest, shown; bool asked; readonly List<Control> less = []; Control? second, brief, side; readonly float[] highs = new float[Forms]; int form;
+    const int Small = 68, Text = Wide - 24 - 12 - Small; Alert? now; PlayerView? view; List<Order> plan = []; double rest, shown; bool asked; readonly List<Control> less = []; Control? second, brief; VBoxContainer? side; readonly float[] highs = new float[Forms]; int form;
     /// <summary>With everything, without the second answer, and only the title with the first answer.</summary>
     const int Forms = 3;
     public CounselCard() { }
@@ -52,7 +52,7 @@ public partial class CounselCard : NoteCard
     {
         var p = g.Politico; card.Clear(); less.Clear(); var col = card.Add(Kit.Col(7)); var row = col.Add(Kit.Row(12)); var left = row.Add(Kit.Col(3)); left.SizeFlagsVertical = SizeFlags.ShrinkBegin; less.Add(left); var face = left.Add(new Tile(p.Council, Adviser.Hint, 0, 0)); face.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; face.Body.Add(p.Face(Small)); Sized(face);
         int more = p.Open.Count(x => x.Key != a.Key); if (more > 0) { var b = Sized(left.Add(Word($"+{more} more", p.Council, "Hear everything\nKey: P"))); b.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; }
-        var side = row.Add(Kit.Col(4)); this.side = side; var head = side.Add(Kit.Row(4)); string name = Adviser.Words(a.Title);
+        side = row.Add(Kit.Col(4)); var head = side.Add(Kit.Row(4)); string name = Adviser.Words(a.Title);
         if (p.Way(a) is { } go) Sized(head.Add(Word("Show me", go, "Show me\nGoes to the place that this is about.", Ui.Text))); Sized(head.Add(Word("Later", Leave, "Later\nYour Politico keeps it in mind. You find it above your orders.")));
         // A long title gets a second line sooner than small letters. The short form has no face beside it, so it has its own title, as wide as the card.
         int beside = (int)head.GetCombinedMinimumSize().X; Label Title(int wide) { int room = wide - 4 - beside, size = Aloft.Fit(Ui.Semi, name, room, 17, 15); var l = head.Add(Broad(Kit.Label(name, size, Adviser.Tone(a.Weight), Ui.Semi, Ui.Semi.GetStringSize(name, fontSize: size).X > room), room)); head.MoveChild(l, 0); l.TooltipText = $"{a.Title}\n{a.Text}"; l.MouseFilter = MouseFilterEnum.Pass; return l; }

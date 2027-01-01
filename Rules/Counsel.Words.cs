@@ -1931,15 +1931,15 @@ Legions do more good behind walls than on the road. With {Host} more, {P} goes f
 
 [why muster]
 @any
-{P} has {Guard}, too many for what we can spare today. With {Host} more, ready next turn, our chance is {C}.
+{P} has {Guard}, too many for what we can spare today. With {Host} more, our chance next turn is {C}, if they raise none themselves.
 Raise them now, and march next turn. Against {Guard} in {P} our chance would then be {C}.
-{P} is the next province for us, with {Guard}. This turn we raise {Host}, next turn we march, and then our chance is {C}.
+{P} is the next province for us, with {Guard}. Raise {Host} now, and if nothing changes there, our chance next turn is {C}.
 @ruthless
-{P} has {Guard}. Give me {Host} more and one turn, and we take {it} with a chance of {C}.
+{P} has {Guard}. Give me {Host} more and one turn, and if they sleep that long, we take {it} with a chance of {C}.
 @patient
-Today {P} would cost us too much, with {Guard} there. With {Host} more our chance next turn is {C}.
+Today {P} would cost us too much, with {Guard} there. With {Host} more our chance next turn would be {C}, and we can still change our mind.
 @raa
-{Host} more, and {P} is ours next turn: {C}.
+{Host} more, and next turn it would be {C} for {P}.
 
 [why strike]
 @gamble
