@@ -6,9 +6,9 @@ public sealed partial class Engine
     // ---------------------------------------------------------------- the ties in a circle
 
     /// <summary>Every two people of a circle have a tie, nobody has one with somebody who is gone, and every House keeps a page for each other one. Matches from before version 0.7 get theirs here.</summary>
-    void Remember(House h)
+    void Remember(House h) { if (!Settled(h)) Renew(h); }
+    void Renew(House h)
     {
-        if (Settled(h)) return;
         h.Ties.RemoveAll(t => h.Circle.All(p => p.Id != t.A) || h.Circle.All(p => p.Id != t.B));
         for (int i = 0; i < h.Circle.Count; i++) for (int j = i + 1; j < h.Circle.Count; j++)
         {

@@ -106,7 +106,7 @@ public static partial class Balance
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
     /// <summary>Legions that a rival could move into this province from next door in the same turn, as far as the player can know.</summary>
-    public static int Reinforcements(PlayerView v, RegionView t) => t.Owner < 0 ? 0 : v.Links(t.Id).Select(l => v.Regions[l]).Where(r => r.Owner == t.Owner).Sum(r => Math.Max(0, (r.Troops ?? 4) - 1));
+    public static int Reinforcements(PlayerView v, RegionView t) { int n = 0; if (t.Owner >= 0) foreach (int l in v.Links(t.Id)) if (v.Regions[l] is var r && r.Owner == t.Owner) n += Math.Max(0, (r.Troops ?? 4) - 1); return n; }
     /// <summary>Extra strength a House has only on its own ground.</summary>
     public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.15 : 1;
 

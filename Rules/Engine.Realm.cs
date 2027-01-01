@@ -109,12 +109,13 @@ public sealed partial class Engine
     /// <summary>Every turn somebody could talk. When a province changes hands the new master puts an end to it.</summary>
     void MineScandals()
     {
-        foreach (var r in S.Regions)
-        {
-            if (r.Cruelty == "") continue; var h = r.Owner >= 0 ? S.Houses[r.Owner] : null; if (h == null || !h.Cruel.ContainsKey(r.Id) || Balance.CrueltyOf(r.Cruelty) is not { } m) { r.Cruelty = ""; continue; }
-            var spy = Alive.FirstOrDefault(x => x != h && x.Watched[r.Id] >= S.Turn); bool last = r.CrueltyEnds <= S.Turn;
-            if (rng.Chance(Balance.CrueltyRisk(h, m) * (spy == null ? 1 : 1.5))) Scandal(h, r, spy); else if (last) { string key = r.Cruelty; r.Cruelty = ""; Tell(h, NewsKind.Info, $"The mines {Lore.Where(r.Id)} dig as they always did. Nobody has talked.", r.Id, new("cruelty over") { Detail = key }); }
-        }
+        foreach (var r in S.Regions) if (r.Cruelty != "") MayTalk(r);
+    }
+    void MayTalk(Region r)
+    {
+        var h = r.Owner >= 0 ? S.Houses[r.Owner] : null; if (h == null || !h.Cruel.ContainsKey(r.Id) || Balance.CrueltyOf(r.Cruelty) is not { } m) { r.Cruelty = ""; return; }
+        var spy = Alive.FirstOrDefault(x => x != h && x.Watched[r.Id] >= S.Turn); bool last = r.CrueltyEnds <= S.Turn;
+        if (rng.Chance(Balance.CrueltyRisk(h, m) * (spy == null ? 1 : 1.5))) Scandal(h, r, spy); else if (last) { string key = r.Cruelty; r.Cruelty = ""; Tell(h, NewsKind.Info, $"The mines {Lore.Where(r.Id)} dig as they always did. Nobody has talked.", r.Id, new("cruelty over") { Detail = key }); }
     }
     void Scandal(House h, Region r, House? spy)
     {
