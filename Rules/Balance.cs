@@ -33,7 +33,7 @@ public static partial class Balance
     public static int RestTurns(double pace) => Math.Max(3, (int)Math.Round(5 / pace));
 
     public const int ProvincesPerCommand = 7;
-    public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count());
+    public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count);
     public static int Commands(House h, bool throne, int provinces) => 4 + (throne ? 1 : 0) + provinces / ProvincesPerCommand - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
 
     /// <summary>Everything that is paid in credits costs this much more for each province of the realm.</summary>
@@ -106,7 +106,7 @@ public static partial class Balance
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
     /// <summary>Legions that a rival could move into this province from next door in the same turn, as far as the player can know.</summary>
-    public static int Reinforcements(PlayerView v, RegionView t) => t.Owner < 0 ? 0 : v.Links(t.Id).Select(l => v.Regions[l]).Where(r => r.Owner == t.Owner).Sum(r => Math.Max(0, (r.Troops ?? 4) - 1));
+    public static int Reinforcements(PlayerView v, RegionView t) { int n = 0; if (t.Owner >= 0) foreach (int l in v.Links(t.Id)) if (v.Regions[l] is var r && r.Owner == t.Owner) n += Math.Max(0, (r.Troops ?? 4) - 1); return n; }
     /// <summary>Extra strength a House has only on its own ground.</summary>
     public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.15 : 1;
 
@@ -250,9 +250,18 @@ public static partial class Balance
     public static int Deserters(double missing) => (int)Math.Ceiling(missing / 2);
     /// <summary>What the quota does to the helium-3 that the Reds dig.</summary>
     public static double QuotaYield(Quota q) => q switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 };
-    public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
+    public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace) => Earned(h, [.. regions], pace);
+    public static Income IncomeOf(GameState s, House h, double pace)
     {
-        double cr = 14, he = 3, inf = 4 + (h.Id == HouseId.Lune ? 3 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
+        Span<(int, int, int, int)> land = stackalloc (int, int, int, int)[s.Regions.Count]; int n = 0; foreach (var r in s.Regions) if (r.Owner == h.Seat) land[n++] = (r.Id, r.Mines, r.Markets, r.Troops); return Earned(h, land[..n], pace);
+    }
+    public static Income IncomeOf(PlayerView v)
+    {
+        Span<(int, int, int, int)> land = stackalloc (int, int, int, int)[v.Mine.Count]; for (int i = 0; i < land.Length; i++) { var r = v.Mine[i]; land[i] = (r.Id, r.Mines, r.Markets, r.Troops ?? 0); } return Earned(v.Me, land, v.Pace);
+    }
+    static Income Earned(House h, ReadOnlySpan<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
+    {
+        double cr = 14, he = 3, inf = 4 + (h.Id == HouseId.Lune ? 3 : 0) + (h.Has("census") ? 2 : 0) + (h.Worlds.Contains(World.Luna) ? 5 : 0); foreach (var p in h.Circle) if (p.Trait == Trait.Beloved) inf++;
         if (h.Worlds.Contains(World.Earth)) cr += 12;
         double troops = 0, rim = 0; int count = 0, trade = 0; bool io = false;
         foreach (var r in regions)
@@ -285,7 +294,6 @@ public static partial class Balance
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static double StandingDrift(House h, bool throne, double pace) => ((NaturalStanding(h, throne) - h.Standing) * .05 + (h.Screens == Buy ? BoughtFame : 0)) * pace;
-    public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
 
     /// <summary>Credits for one unit of helium-3, sold or bought. All of it goes through Phobos, so both are worse while the docks there are closed.</summary>
     public static double SellPrice(House h) => h.DocksShut ? .5 : h.SellsAlone ? ClosedPrice : 1;
@@ -412,8 +420,8 @@ public sealed record Tally(int Provinces, int Worlds, bool Seat, double Standing
 {
     public static Tally Of(GameState s, House h)
     {
-        if (!h.Alive) return new(0, 0, false, 0, 0, 0); var mine = s.Regions.Where(r => r.Owner == h.Seat).ToList();
-        return new(mine.Count, h.Worlds.Count, mine.Any(r => r.Id == Lore.Throne(s.Regions.Count)), h.Standing, h.Moods.Average(m => m.Loyalty), h.Reforms.Count);
+        if (!h.Alive) return new(0, 0, false, 0, 0, 0); int land = 0; foreach (var r in s.Regions) if (r.Owner == h.Seat) land++;
+        return new(land, h.Worlds.Count, s.Regions[Lore.Throne(s.Regions.Count)].Owner == h.Seat, h.Standing, h.Moods.Average(m => m.Loyalty), h.Reforms.Count);
     }
     /// <summary>The same for the player's own House on a turn of the match.</summary>
     public static Tally Of(PlayerView v) => new(v.Mine.Count(), v.Me.Worlds.Count, v.IsMine(v.Throne), v.Me.Standing, v.Me.Moods.Average(m => m.Loyalty), v.Me.Reforms.Count);
@@ -440,8 +448,10 @@ public static partial class Checker
         foreach (var q in queued) { var p = Balance.PriceOf(v.Me, q); c -= p.Command; cr -= p.Credits; he -= p.Helium; inf -= p.Influence; }
         return (c, cr, he, inf);
     }
-    public static int Free(PlayerView v, IEnumerable<Order> queued, int region) =>
-        (v.Regions[region].Troops ?? 0) - queued.Where(q => q.From == region && (q.Kind is OrderKind.March or OrderKind.IronRain)).Sum(q => q.Amount);
+    public static int Free(PlayerView v, IEnumerable<Order> queued, int region)
+    {
+        int n = v.Regions[region].Troops ?? 0; foreach (var q in queued) if (q.From == region && q.Kind is OrderKind.March or OrderKind.IronRain) n -= q.Amount; return n;
+    }
 
     /// <summary>Returns null when the order is fine, or a sentence that says why not.</summary>
     public static string? Problem(PlayerView v, IReadOnlyList<Order> queued, Order o)

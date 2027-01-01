@@ -26,6 +26,10 @@ public sealed record Depth(int Rollouts = 800, int Turns = 2, int Threads = 1)
     public bool Wide { get; init; } = true;
     /// <summary>The least that an order to walk from one own province to another has to add to the chance to win.</summary>
     public double Trouble { get; init; } = .004;
+    /// <summary>The same for an attack that is lost for sure unless the garrison marches off this very turn. Without it a House bets on that again and again, which looks foolish when the garrison stays.</summary>
+    public double Gamble { get; init; } = .03;
+    /// <summary>How often a rival in an imagined match keeps its legions where they are. Nobody knows for sure what a rival will do, so no plan may count on it.</summary>
+    public double Calm { get; init; } = .3;
     /// <summary>How badly the House misjudges a plan, as a standard error of the chance to win. 0 for the strongest. A House with slack plays sensible turns, but not always the best ones, and that makes weaker levels that are still worth playing.</summary>
     public double Slack { get; init; } = 0;
 }
@@ -90,7 +94,8 @@ public sealed class Foresight
     {
         var orders = mind.Pick(scores, start); if (!known.Add(Key(orders))) return null; double slip = d.Slack <= 0 ? 0 : d.Slack * Math.Sqrt(-2 * Math.Log(1 - whims.Unit())) * Math.Cos(2 * Math.PI * whims.Unit());
         // Legions that only walk about have to be worth the trouble, or they would march to and fro for nothing.
-        return new(mind, scores, start, orders) { Whim = slip - d.Trouble * orders.Count(o => o.Kind == OrderKind.March && v.IsMine(o.Region)) };
+        int walks = orders.Count(o => o.Kind == OrderKind.March && v.IsMine(o.Region)), gambles = orders.Where(o => o.Kind is OrderKind.March or OrderKind.IronRain && !v.IsMine(o.Region)).GroupBy(o => o.Region).Count(g => Balance.Forecast(v, g.First(), g.Skip(1), v.Me) < .1);
+        return new(mind, scores, start, orders) { Whim = slip - d.Trouble * walks - d.Gamble * gambles };
     }
     /// <summary>The same plan with these changes.</summary>
     Plan? Changed(Plan p, params Change[] steps) { var scores = (double[])p.Scores.Clone(); var start = new List<Order>(p.Start); foreach (var c in steps) c.Do(scores, start); var x = Make(p.Mind, scores, start); if (x != null) x.Steps = steps; return x; }
@@ -160,6 +165,7 @@ public sealed class Foresight
     {
         var s = Belief.Of(v, seed); var moves = new List<Order>[s.Houses.Count];
         for (int i = 0; i < moves.Length; i++) moves[i] = i == v.Seat ? [] : Ai.Decide(PlayerView.Light(s, i), seed, Difficulty.Harsh, d.Others);
+        for (int i = 0; i < moves.Length; i++) if (new Rng(seed * 41 + (ulong)i).Unit() < d.Calm) moves[i].RemoveAll(o => o.Kind is OrderKind.March or OrderKind.IronRain);
         return new(s, moves, new Rng(seed).Next() | 1);
     }
 

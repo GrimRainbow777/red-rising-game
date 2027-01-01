@@ -2,30 +2,31 @@ using RedRising.Rules;
 
 static partial class Probe
 {
-    /// <summary>Writes positions of many matches with what counts in them and who won in the end, for tools that learn what a position is worth.</summary>
     /// <summary>
-    /// The same positions with different plans. Each plan is played for one turn, and the position after it goes into the file together with what it comes to on average when it is played on several times for some more turns.
+    /// Positions from many matches for tools/outlook/net.py, and each of them with several plans. Each plan is played for one turn, and the position after it goes into the file together with what it comes to on average when it is played on several times for some more turns.
     /// This teaches much more than who won, because luck is averaged out and the positions differ only by a decision.
     /// </summary>
+    /// <param name="wild">How far the leanings of the players and of the plans may be from the given ones.</param>
+    /// <param name="dice">How often each plan meets other luck in its first turn, and runs, how often the position after it is played on for so many turns ahead.</param>
     /// <param name="play">With how many rollouts some of the Houses think in the matches from which the positions come, or 0 if only quick planners play.</param>
-    public static void Deep(string file, int matches, int threads, string leanings, double wild, int plans, int dice, int runs, int ahead, int from, int play, int every)
+    static void Deep(string file, int matches, int threads, Leaning[] known, double wild, int plans, int dice, int runs, int ahead, int from, int play, int every)
     {
-        Leaning[] known = [.. File.ReadAllLines(leanings).Where(l => l.Contains('=')).Select(Parse)]; var main = known[0]; int f = Outlook.Count; using var o = new BinaryWriter(new BufferedStream(File.Create(file), 1 << 20)); o.Write(f); long rows = 0, roots = 0; var watch = System.Diagnostics.Stopwatch.StartNew(); var depth = new Depth(play, 3) { Self = main, Others = main, Leanings = [.. known.Skip(1)] };
-        Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+        var main = known[0]; int f = Outlook.Count; using var o = new BinaryWriter(new BufferedStream(File.Create(file), 1 << 20)); o.Write(f); long rows = 0, roots = 0; var watch = System.Diagnostics.Stopwatch.StartNew(); var depth = new Depth(play, 3) { Self = main, Others = main, Leanings = [.. known.Skip(1)] };
+        Parallel.For(0, matches, On(threads), i =>
         {
-            var (map, t, h) = Mix[i % Mix.Length]; var rng = new Random(from + i * 7 + 1); var c = Sim.Config((ulong)(from + i), t, h, Difficulty.Harsh, map); c.Seats = [.. c.Seats.Select(x => x with { Human = true })];
+            var (map, t, h) = Mix[i % Mix.Length]; var rng = new Random(from + i * 7 + 1); var e = Even((ulong)(from + i), t, h, map); ulong seed = e.S.Config.Seed;
             Leaning Any(double w) { var x = Vector(rng.Next(3) == 0 ? main : known[rng.Next(known.Length)]); for (int k = 0; k < x.Length; k++) x[k] += w * (rng.NextDouble() + rng.NextDouble() + rng.NextDouble() - 1.5) * 2; return From(x); }
-            var who = Enumerable.Range(0, h).Select(_ => rng.Next(6) == 0 ? Leaning.Plain : Any(wild)).ToArray(); var clever = Enumerable.Range(0, h).Select(_ => play > 0 && rng.Next(5) < 2).ToArray(); var e = new Engine(Engine.NewMatch(c).S, true); var all = new List<Order>[h]; int next = 1 + rng.Next(every);
+            var who = Enumerable.Range(0, h).Select(_ => rng.Next(6) == 0 ? Leaning.Plain : Any(wild)).ToArray(); var clever = Enumerable.Range(0, h).Select(_ => play > 0 && rng.Next(5) < 2).ToArray(); var all = new List<Order>[h]; int next = 1 + rng.Next(every);
             while (!e.S.Over)
             {
-                if (e.S.Turn == next) { next += 1 + rng.Next(2 * every - 1); Root(e.S, i * 100 + e.S.Turn, c, rng); }
-                for (int k = 0; k < h; k++) all[k] = clever[k] ? Foresight.Decide(PlayerView.Light(e.S, k), c.Seed, depth) : Ai.Decide(PlayerView.Light(e.S, k), c.Seed, Difficulty.Harsh, who[k]); e.Resolve(all);
+                if (e.S.Turn == next) { next += 1 + rng.Next(2 * every - 1); Root(e.S, i * 100 + e.S.Turn); }
+                for (int k = 0; k < h; k++) all[k] = clever[k] ? Foresight.Decide(PlayerView.For(e.S, k), seed, depth) : Ai.Decide(PlayerView.Light(e.S, k), seed, Difficulty.Harsh, who[k]); e.Resolve(all);
             }
 
-            void Root(GameState s, int id, MatchConfig c, Random rng)
+            void Root(GameState s, int id)
             {
-                var alive = s.Houses.Where(x => x.Alive).Select(x => x.Seat).ToList(); int me = alive[rng.Next(alive.Count)]; var view = PlayerView.Light(s, me); var all = new List<Order>[h]; for (int k = 0; k < h; k++) all[k] = Ai.Decide(PlayerView.Light(s, k), c.Seed, Difficulty.Harsh, main);
-                var tries = new List<List<Order>> { all[me] }; var p = new Planner(view, c.Seed, Difficulty.Harsh, main) { Wide = true }; p.Think(); var scores = p.Ideas.Select(x => x.Score).ToArray();
+                var alive = s.Houses.Where(x => x.Alive).Select(x => x.Seat).ToList(); int me = alive[rng.Next(alive.Count)]; var view = PlayerView.Light(s, me); var all = new List<Order>[h]; for (int k = 0; k < h; k++) all[k] = Ai.Decide(PlayerView.Light(s, k), seed, Difficulty.Harsh, main);
+                var tries = new List<List<Order>> { all[me] }; var p = new Planner(view, seed, Difficulty.Harsh, main) { Wide = true }; p.Think(); var scores = p.Ideas.Select(x => x.Score).ToArray();
                 while (tries.Count < plans) if (tries.Count % 4 == 0 || scores.Length < 4) tries.Add(Ai.Decide(view, (ulong)rng.Next(), Difficulty.Harsh, Any(wild * 2))); else { var y = (double[])scores.Clone(); int at = Enumerable.Range(0, y.Length).OrderByDescending(j => Math.Abs(y[j])).ElementAt(Math.Min(y.Length - 1, rng.Next(20))); y[at] = tries.Count % 4 == 1 && y[at] > 0 ? 0 : 1e9; tries.Add(p.Pick(y)); }
                 var found = new List<(int Plan, int Die, int Turn, double[] X, double[] Y, double Old, double[] Half)>(); ulong die = 0;
                 for (int d = 0; d < dice; d++) for (int k = 0; k < tries.Count; k++)
@@ -43,22 +44,5 @@ static partial class Probe
             }
         });
         Console.WriteLine($"{rows} positions from {roots} roots in {matches} matches, {f} numbers for each House, {watch.Elapsed.TotalSeconds:0}s");
-    }
-    public static void Data(string file, int count, int threads, string leanings, double wild)
-    {
-        Leaning[] known = leanings == "" ? [Leaning.Plain] : [Leaning.Plain, .. File.ReadAllLines(leanings).Where(l => l.Contains('=')).Select(Parse)]; int f = 40, full = Outlook.Count; using var o = new BinaryWriter(File.Create(file)); long rows = 0;
-        Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
-        {
-            var (map, t, h) = Mix[i % Mix.Length]; var rng = new Random(i * 7 + 1); var c = Sim.Config((ulong)(9000000 + i), t, h, Difficulty.Harsh, map); c.Seats = [.. c.Seats.Select(x => x with { Human = true })];
-            Leaning Any() { var x = Vector(known[rng.Next(known.Length)]); for (int k = 0; k < x.Length; k++) if (Knobs[k].Name is not "Claim") x[k] += wild * (rng.NextDouble() + rng.NextDouble() + rng.NextDouble() - 1.5) * 2; return From(x); }
-            var who = Enumerable.Range(0, h).Select(_ => Any()).ToArray(); var e = new Engine(Engine.NewMatch(c).S, true); var all = new List<Order>[h]; var kept = new List<(int Turn, float[] X)>(); var buffer = new double[h * full]; int next = 2 + rng.Next(3);
-            while (!e.S.Over)
-            {
-                if (e.S.Turn == next) { Outlook.Look(e.S, buffer); kept.Add((next, [.. Enumerable.Range(0, h * f).Select(j => (float)buffer[j / f * full + j % f])])); next += 2 + rng.Next(3); }
-                for (int k = 0; k < h; k++) all[k] = Ai.Decide(PlayerView.Light(e.S, k), c.Seed, Difficulty.Harsh, who[k]); e.Resolve(all);
-            }
-            lock (o) foreach (var (turn, x) in kept) { o.Write(i); o.Write((int)map); o.Write(h); o.Write(turn); o.Write(t); o.Write(e.S.Winner); for (int k = 0; k < 6 * f; k++) o.Write(k < x.Length ? x[k] : 0f); rows++; }
-        });
-        Console.WriteLine($"{rows} positions of {count} matches, {f} numbers for each House");
     }
 }

@@ -49,12 +49,12 @@ public sealed partial class Engine
     void Mornings()
     {
         var phobos = S.Regions[Lore.Phobos]; if (S.DockMaster != phobos.Owner) { S.DockRule = DockRule.Open; S.DockMaster = -1; }
-        foreach (var h in Alive) foreach (var c in Enum.GetValues<Color>()) h.Mood(c).AddLoyalty(Balance.CrownMood(h, S.DockRule, phobos.Owner == h.Seat, c, pace));
-        foreach (var h in S.Houses.Where(h => h.TriumphAt >= 0 && (S.Regions[h.TriumphAt].Owner != h.Seat || S.Turn >= h.TriumphUntil))) h.TriumphAt = -1;
+        foreach (var h in Alive) for (int c = 0; c < h.Moods.Length; c++) h.Moods[c].AddLoyalty(Balance.CrownMood(h, S.DockRule, phobos.Owner == h.Seat, (Color)c, pace));
+        foreach (var h in S.Houses) if (h.TriumphAt >= 0 && (S.Regions[h.TriumphAt].Owner != h.Seat || S.Turn >= h.TriumphUntil)) h.TriumphAt = -1;
         Steal();
     }
     /// <summary>Screens that were bought or switched off go back to what they were.</summary>
-    void ScreensEnd() { foreach (var h in S.Houses.Where(h => h.Screens != "" && S.Turn >= h.ScreensUntil)) { if (h.Alive) Tell(h, NewsKind.Info, h.Screens == Balance.Black ? "Your screens are lit again. Everybody pretends that they never went dark." : "Your contract with the channels has ended. They will be themselves again tomorrow.", tale: new("screens end") { Detail = h.Screens }); h.Screens = ""; } }
+    void ScreensEnd() { foreach (var h in S.Houses) { if (h.Screens == "" || S.Turn < h.ScreensUntil) continue; if (h.Alive) Tell(h, NewsKind.Info, h.Screens == Balance.Black ? "Your screens are lit again. Everybody pretends that they never went dark." : "Your contract with the channels has ended. They will be themselves again tomorrow.", tale: new("screens end") { Detail = h.Screens }); h.Screens = ""; } }
 
     /// <summary>Once the Rising is public it sometimes takes the screens of a House for a minute or two.</summary>
     void Steal()

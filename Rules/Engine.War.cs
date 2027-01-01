@@ -105,7 +105,7 @@ public sealed partial class Engine
         {
             if (S.Turn < Balance.OathFrom || S.Turn < h.OathReady || h.Lancer != null || h.Decisions.Any(d => d.Key == "oath") || !rng.Chance(Balance.OathChance(pace))) continue;
             var o = (Office)rng.Int(3); int Talent(Office x) => x == o ? 8 + rng.Int(2) : 3 + rng.Int(4);
-            var who = new Person { Id = S.NextId++, Name = $"{rng.Pick(Lore.Strangers.Where(n => h.Circle.All(p => p.Name.Split(' ')[0] != n)).ToList())} au {rng.Pick(Lore.Nobodies)}", Office = o, Wants = o, Trait = (Trait)rng.Int(5), Command = Talent(Office.Imperator), Cunning = Talent(Office.Politico), Blade = Talent(Office.Heir), Loyalty = 65, Sworn = true };
+            var who = new Person { Id = S.NextId++, Name = $"{FreshName(h.Circle, Lore.Strangers)} au {rng.Pick(Lore.Nobodies)}", Office = o, Wants = o, Trait = (Trait)rng.Int(5), Command = Talent(Office.Imperator), Cunning = Talent(Office.Politico), Blade = Talent(Office.Heir), Loyalty = 65, Sworn = true };
             h.Decisions.Add(new Decision { Id = S.NextId++, Key = "oath", Someone = who }); h.OathReady = S.Turn + Balance.OathRest(pace);
         }
     }

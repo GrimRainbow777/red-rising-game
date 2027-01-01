@@ -41,7 +41,7 @@ public static partial class Balance
         new("vipers", "Planted vipers", .9, 4, .13, 6, 0, "A nest in the old tunnel, so that the whole shift moves into the new one, and does not stop to look back."),
         new("gas", "Gas in the shafts", 1.3, 3, .22, 14, 35, "The township that talks too much is quarantined. An obedient clan from the equator moves in next morning, and nobody tells them why the beds were made."),
     ];
-    public static Means? CrueltyOf(string key) => Cruelties.FirstOrDefault(c => c.Key == key);
+    public static Means? CrueltyOf(string key) { if (key != "") foreach (var c in Cruelties) if (c.Key == key) return c; return null; }
     /// <summary>The chance each turn that it comes out. A cunning Politico keeps it quieter, and so do screens that are bought or black.</summary>
     public static double CrueltyRisk(House h, Means m) => Math.Clamp(m.Risk * (1 - .06 * (Cunning(h.Circle) - 5)), .02, .5) * (h.Screens is Buy or Black ? .6 : 1);
     /// <summary>What it costs when it does: loyalty of the Reds, standing, and the Rising there and in the other provinces of the House.</summary>

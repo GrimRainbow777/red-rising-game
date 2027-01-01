@@ -33,9 +33,9 @@ public sealed partial class Engine
     void HiddenCity()
     {
         double come = Balance.CityDrift;
-        foreach (var r in S.Regions.Where(r => r.Owner >= 0 && Mines(r)))
+        foreach (var r in S.Regions)
         {
-            if (S.Houses[r.Owner].Quota == Quota.Brutal) come += Balance.CityQuota; if (r.Cruelty != "" && r.CrueltyEnds >= S.Turn) come += Balance.CityCruelty;
+            if (r.Owner < 0 || !Mines(r)) continue; if (S.Houses[r.Owner].Quota == Quota.Brutal) come += Balance.CityQuota; if (r.Cruelty != "" && r.CrueltyEnds >= S.Turn) come += Balance.CityCruelty;
         }
         foreach (var h in Alive) if (h.Screens == Balance.Black && Held(h).Any(r => Lore.Regions[r.Id].World == World.Mars)) come += Balance.CityBlack;
         come += fled; fled = 0; if (S.Base < 0) return;
@@ -109,12 +109,13 @@ public sealed partial class Engine
     /// <summary>Every turn somebody could talk. When a province changes hands the new master puts an end to it.</summary>
     void MineScandals()
     {
-        foreach (var r in S.Regions.Where(r => r.Cruelty != ""))
-        {
-            var h = r.Owner >= 0 ? S.Houses[r.Owner] : null; if (h == null || !h.Cruel.ContainsKey(r.Id) || Balance.CrueltyOf(r.Cruelty) is not { } m) { r.Cruelty = ""; continue; }
-            var spy = Alive.FirstOrDefault(x => x != h && x.Watched[r.Id] >= S.Turn); bool last = r.CrueltyEnds <= S.Turn;
-            if (rng.Chance(Balance.CrueltyRisk(h, m) * (spy == null ? 1 : 1.5))) Scandal(h, r, spy); else if (last) { string key = r.Cruelty; r.Cruelty = ""; Tell(h, NewsKind.Info, $"The mines {Lore.Where(r.Id)} dig as they always did. Nobody has talked.", r.Id, new("cruelty over") { Detail = key }); }
-        }
+        foreach (var r in S.Regions) if (r.Cruelty != "") MayTalk(r);
+    }
+    void MayTalk(Region r)
+    {
+        var h = r.Owner >= 0 ? S.Houses[r.Owner] : null; if (h == null || !h.Cruel.ContainsKey(r.Id) || Balance.CrueltyOf(r.Cruelty) is not { } m) { r.Cruelty = ""; return; }
+        var spy = Alive.FirstOrDefault(x => x != h && x.Watched[r.Id] >= S.Turn); bool last = r.CrueltyEnds <= S.Turn;
+        if (rng.Chance(Balance.CrueltyRisk(h, m) * (spy == null ? 1 : 1.5))) Scandal(h, r, spy); else if (last) { string key = r.Cruelty; r.Cruelty = ""; Tell(h, NewsKind.Info, $"The mines {Lore.Where(r.Id)} dig as they always did. Nobody has talked.", r.Id, new("cruelty over") { Detail = key }); }
     }
     void Scandal(House h, Region r, House? spy)
     {
@@ -128,7 +129,11 @@ public sealed partial class Engine
     // ---------------------------------------------------------------- guests
 
     /// <summary>The people from other circles who live with this House.</summary>
-    IEnumerable<(House From, Person Who)> Guests(House host) => S.Houses.Where(x => x != host).SelectMany(x => x.Circle.Where(p => p.GuestOf == host.Seat).Select(p => (x, p)));
+    List<(House From, Person Who)> Guests(House host)
+    {
+        List<(House, Person)>? list = null; foreach (var x in S.Houses) if (x != host) foreach (var p in x.Circle) if (p.GuestOf == host.Seat) (list ??= []).Add((x, p)); return list ?? none;
+    }
+    static readonly List<(House, Person)> none = [];
     static string Title(House from, Person p) => $"{p.Name}, {p.Office} of {NameOf(from)},";
 
     public void AcceptGuest(int from, int to, int person)
@@ -174,7 +179,7 @@ public sealed partial class Engine
     /// <summary>Guests grow tired of being guests, and House Raa never tires of remembering.</summary>
     void GuestsAndGrudges()
     {
-        foreach (var host in S.Houses) foreach (var (from, p) in Guests(host).ToList())
+        foreach (var host in S.Houses) foreach (var (from, p) in Guests(host))
         {
             if (!host.Alive || !from.Alive) { p.GuestOf = -1; continue; }
             p.AddLoyalty(-Balance.GuestDrift * pace); bool truce = host.Relations[from.Seat] == Relation.Truce;
@@ -186,7 +191,7 @@ public sealed partial class Engine
         foreach (var h in Alive.Where(h => h.Id == HouseId.Raa)) foreach (int b in h.Broken) if (S.Houses[b].Alive && h.Relations[b] != Relation.War) h.Cause[b] = true;
     }
     /// <summary>When a truce has run out, its guests are free to go.</summary>
-    void GuestsGoHome(House host, House from) { foreach (var (_, p) in Guests(host).Where(g => g.From == from).ToList()) Release(host, from, p, kindly: false); }
+    void GuestsGoHome(House host, House from) { foreach (var (x, p) in Guests(host)) if (x == from) Release(host, from, p, kindly: false); }
 
     // ---------------------------------------------------------------- the Southern Ice
 
