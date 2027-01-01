@@ -56,6 +56,7 @@ public static partial class Balance
     /// <summary>What time does to it each turn: envy eats away at it, and those who want nothing from each other grow closer.</summary>
     public static double TieGrowth(Person a, Person b, double tie, double pace) => a.GuestOf >= 0 || b.GuestOf >= 0 ? 0 : Rivals(a, b) ? tie > -70 ? -1.5 * pace : 0 : tie < 60 ? pace : 0;
     /// <summary>The ties of a House as they will be when this turn is over, if nobody does anything about them. Whoever lives elsewhere as a guest is out of it.</summary>
+    public static List<Tie> Grown(House h, double pace) => h.Ties.ConvertAll(t => { var x = t.Copy(); x.Value = Grown(h, t, pace); return x; });
     public static double Grown(House h, Tie t, double pace)
     {
         Person? a = null, b = null; foreach (var p in h.Circle) if (p.Id == t.A) a ??= p; else if (p.Id == t.B) b ??= p;
