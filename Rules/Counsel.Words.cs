@@ -2203,6 +2203,13 @@ We are {N} credits short this turn, and unpaid legions walk away. We would still
 @any
 The pay of our legions is {N} credits short. Luna buys helium-3 on every turn, and we would still have {M}.
 
+[why trade]
+@any
+We have {H} helium-3 and only {N} credits. Luna pays {Gift} for it, and {M} helium-3 are enough for our fleets.
+Our tanks hold {H} helium-3, and there are {N} credits for everything else. This brings {Gift}, and legions are paid in credits.
+Nobody wins with a full tank and an empty purse. We keep {M} helium-3, and have {Gift} credits more to spend.
+I would rather have {Gift} credits at work than {H} helium-3 asleep. We still keep {M}.
+
 [why truce]
 @two
 We are at war with {Wars} on our border, and {A} would probably agree. They hold {N} provinces, so theirs is the land that we need least.

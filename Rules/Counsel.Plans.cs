@@ -213,6 +213,12 @@ public static partial class Counsel
             double missing = -(Checker.Left(v, plan).Credits + Soon.Coming(v, plan).Credits); if (missing < 1) return null; int n = (int)Math.Ceiling(missing / Balance.SellPrice(v.Me)); if (n > Checker.Left(v, plan).Helium) return null;
             return Propose("sell", Matter.Pay, $"Sell {n} helium-3", Say("why sell", Words(("N", $"{Math.Ceiling(missing):0}"), ("M", $"{Checker.Left(v, plan).Helium - n:0}"))), [new(OrderKind.Sell) { Amount = n }]);
         }
+        /// <summary>Full tanks next to an empty treasury: what no fleet and no Iron Rain will need soon is worth more as credits.</summary>
+        Proposal? Trade()
+        {
+            var left = Checker.Left(v, plan); int keep = v.Worlds.Count() > 1 ? 90 : 60, n = (int)Math.Min(120, left.Helium - keep); if (n < 30 || left.Credits >= 60 || v.Turns - v.Turn < 4 || Balance.SellPrice(v.Me) < .9 || plan.Any(o => o.Kind is OrderKind.Sell or OrderKind.Buy)) return null;
+            return Propose("trade", Matter.Build, $"Sell {n} helium-3", Say("why trade", Words(("H", $"{Math.Floor(left.Helium):0}"), ("N", $"{Math.Floor(left.Credits):0}"), ("M", $"{Math.Floor(left.Helium - n):0}"), ("Gift", $"{Math.Floor(n * Balance.SellPrice(v.Me)):0}"))), [new(OrderKind.Sell) { Amount = n }]);
+        }
         /// <summary>Credits that lie still earn nothing. A mine or a market pays for itself in a few turns, where no enemy stands ready to take it.</summary>
         Proposal? Build()
         {
@@ -249,7 +255,7 @@ public static partial class Counsel
                 foreach (var c in Enum.GetValues<Color>().Where(c => (Edge(c) > 0 || v.Me.Mood(c).Obedience >= Obedience.Striking) && plan.All(o => o.Kind != OrderKind.Favor || o.Color != c)).OrderBy(c => v.Me.Mood(c).Hold)) yield return Favor(c);
                 yield return Truce(); foreach (var r in v.Mine.Where(r => v.Me.Strikes(r.Id))) yield return Calm(r.Id, OrderKind.Relief);
                 // On a quiet turn there is still something to begin: friends that take a few visits more, and legions for the next attack.
-                foreach (var r in v.Regions.Where(r => r.Owner == Region.Minor && v.Borders(r.Id) && !Planned(OrderKind.Court, r.Id)).Select(r => (r.Id, Talks.Court(v, r.Id).Visits)).Where(x => x.Visits is 2 or 3).OrderBy(x => x.Visits).ThenByDescending(x => Worth(x.Id)).Take(1)) yield return Visit(r.Id); yield return Muster(); yield return Build();
+                foreach (var r in v.Regions.Where(r => r.Owner == Region.Minor && v.Borders(r.Id) && !Planned(OrderKind.Court, r.Id)).Select(r => (r.Id, Talks.Court(v, r.Id).Visits)).Where(x => x.Visits is 2 or 3).OrderBy(x => x.Visits).ThenByDescending(x => Worth(x.Id)).Take(1)) yield return Visit(r.Id); yield return Muster(); yield return Trade(); yield return Build();
                 // When nothing else can be done, the border that is nearest to falling gets stronger.
                 foreach (var r in v.Mine.Where(r => Look(r.Id).Land is >= .3 and < .5).OrderByDescending(r => Look(r.Id).Land * Worth(r.Id)).Take(1)) yield return Raise(r.Id);
                 foreach (var r in v.Mine.Where(r => Rained(Look(r.Id).All)).OrderByDescending(r => Look(r.Id).Fall * Worth(r.Id)).Take(1)) yield return Raise(r.Id, sky: true);
