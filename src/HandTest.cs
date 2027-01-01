@@ -319,6 +319,9 @@ public partial class HandTest : Node
             foreach (var w in G.V.Worlds) if (Map.Sphere(w) is { } disc && Map.Room4Test.Grow(-40).HasPoint(disc.GetCenter()) && !all.Any(n => n.World == w && n.Seen > .5f)) { bare++; which.Add($"{w} without a name at {i * 15} degrees, {down:0} down"); }
         }
         Say(clash == 0 && bare == 0, $"{shown} names from 72 sides: {clash} lie on each other, {bare} are missing. {string.Join(", ", which)}"); Map.ShowWorld(null); await Rest(); Say(Same(rest), $"and at last the composed view: {Now()}");
+        // A note that lies over the corner hides no world, and when it goes the picture stands still.
+        Map.ShowWorld(World.Mars); var room = Map.Room4Test; var note = new Rect2(room.Position.X - 270, room.End.Y - 160, 430, 195); for (int i = 0; i < 60; i++) { Map.Aside = note; await Frames(1); } Map.ShowWorld(null); for (int i = 0; i < 120; i++) { Map.Aside = note; await Frames(1); } var under = G.V.Worlds.Where(w => Map.Sphere(w) is { } s && note.Intersects(s)).ToList(); var mars = Map.Sphere(World.Mars)!.Value.GetCenter(); Map.Aside = default; await Frames(40); float glides = mars.DistanceTo(Map.Sphere(World.Mars)!.Value.GetCenter());
+        Say(under.Count == 0 && glides < 6, $"worlds under a note in the corner: {under.Count}, and the picture moves {glides:0.0} px when it goes");
     }
 
     /// <summary>The settings for the mouse and the flights.</summary>

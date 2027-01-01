@@ -10,6 +10,7 @@ namespace RedRising;
 public partial class MapStage
 {
     Spring roomX, roomY, roomW, roomH; Rect2 room;               // Clear, on its way to its new value, in canvas coordinates
+    Spring berthL, berthR;                                       // what a note beside the map takes from the Solar System on the left and on the right
     Spring lon, lat; bool aiming; double lonWas, latWas;          // where the globe on the screen points, in radians, and whether it turns to a goal by itself
     Spring zoom, panX, panY; bool panning; (Vector2 At, bool Sky)? pin;   // the lens: logarithm of the zoom, a shift in pixels, and what stays in place while zooming: a canvas point, with or without ground below it, or a place on the plane of the orbits
     Spring swing, tilt, offX, offZ;                               // the Solar System: how far the camera has gone round the Sun and up or down, and the place on the plane of the orbits that it looks at, measured from the Sun
@@ -39,7 +40,7 @@ public partial class MapStage
     bool elsewhere, turning; double lastMove = -9;
     void Notice(bool moves) { if (moved = moves) lastMove = clock; elsewhere = Math.Abs(Projection.Wrap(swing.X)) + Math.Abs(tilt.X) + Math.Abs(zoom.X) + Off.Length() > 1e-3; turning = elsewhere && clock - lastMove < .3; }
     /// <summary>Composes the Solar System for the room that there is now.</summary>
-    void Compose() => solar.Fit(wide = solar.View(GetViewportRect().Size, room));
+    void Compose() => solar.Fit(wide = solar.View(GetViewportRect().Size, room, (float)berthL.X, (float)berthR.X));
     /// <summary>The camera at rest over the Solar System. The composed lens stays, and the camera itself moves: over the plane of the orbits, round the Sun, up and down, and nearer.</summary>
     Shot Whole() => new()
     {
@@ -180,6 +181,9 @@ public partial class MapStage
         var c = want.GetCenter(); if (!placed) { roomX.Set(c.X); roomY.Set(c.Y); roomW.Set(want.Size.X); roomH.Set(want.Size.Y); }
         (roomX.To, roomY.To, roomW.To, roomH.To) = (c.X, c.Y, want.Size.X, want.Size.Y); roomX.Step(9, dt, .01); roomY.Step(9, dt, .01); roomW.Step(9, dt, .01); roomH.Step(9, dt, .01);
         var size = new Vector2((float)roomW.X, (float)roomH.X); room = new(new Vector2((float)roomX.X, (float)roomY.X) - size / 2, size);
+        // No world may lie hidden under a note. That is settled before the camera comes to the Solar System, and there the picture stands still, whatever notes come and go.
+        if (Current != null || !placed) { var n = Aside; bool left = n.GetCenter().X < c.X; float takes = n.Size.X < 2 || Playing ? 0 : Math.Min((left ? n.End.X - want.Position.X : want.End.X - n.Position.X) - 30, want.Size.X * .3f); berthL.To = left ? Math.Max(0, takes) : 0; berthR.To = left ? 0 : Math.Max(0, takes); if (!placed) { berthL.Set(berthL.To); berthR.Set(berthR.To); } }
+        berthL.Step(9, dt, .01); berthR.Step(9, dt, .01);
     }
     /// <summary>Works out how the camera sees the world on the screen.</summary>
     void Sight()
