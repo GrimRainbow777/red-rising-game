@@ -51,7 +51,8 @@ public sealed partial class Planner
     readonly double[] rivalForce;
     readonly List<RegionView> mine;
     readonly int[] keep, need, steps;
-    readonly double[] threat;
+    /// <summary>What comes against each province, and how much each one is wanted as the place from which to attack.</summary>
+    readonly double[] threat, gather;
     /// <summary>For each world, how many provinces it has and how many of them belong to somebody else.</summary>
     readonly (int Size, int Missing)[] worlds = new (int, int)[Enum.GetValues<World>().Length];
     readonly double quality, home, aggression, slack;
@@ -91,7 +92,7 @@ public sealed partial class Planner
         var queue = new Queue<int>([v.Throne]);
         while (queue.TryDequeue(out int i)) foreach (int l in v.Links(i)) if (steps[l] == 99) { steps[l] = steps[i] + 1; queue.Enqueue(l); }
 
-        threat = new double[v.Regions.Count]; need = new int[threat.Length]; keep = new int[threat.Length];
+        threat = new double[v.Regions.Count]; gather = new double[threat.Length]; need = new int[threat.Length]; keep = new int[threat.Length];
         foreach (var r in mine)
         {
             foreach (int l in v.Links(r.Id)) threat[r.Id] += ThreatFrom(l);
@@ -202,14 +203,14 @@ public sealed partial class Planner
         Sail();
 
         // Fuel worth keeping for the fleets. The rest is worth more as credits.
-        double fuel = (gentle ? 25 : v.Worlds.Count() == 1 ? 32 : held >= v.ClaimRegions - 2 && !v.IsMine(v.Throne) ? 75 : 60) * lean.Fuel;
+        fuel = (gentle ? 25 : v.Worlds.Count() == 1 ? 32 : held >= v.ClaimRegions - 2 && !v.IsMine(v.Throne) ? 75 : 60) * lean.Fuel;
         if (me.Helium > fuel + 5 && me.Credits < lean.Rich) Try(new Order(OrderKind.Sell) { Amount = (int)Math.Min(Checker.MaxSale, me.Helium - fuel) });
         // Beyond Mars almost everything that flies runs on bought helium-3. Enough for the coming turn is bought now, because it arrives with the new day.
         else if (me.Helium + Balance.IncomeOf(v).Helium < (gentle ? 15 : 24) && me.Credits > 34) Try(new Order(OrderKind.Buy) { Amount = (int)Math.Min(20, (me.Credits - 24) / 2 / Balance.BuyPrice(me)) });
 
-        if (Wide) Unlikely(); first = [.. orders]; savings = Savings();
+        if (Wide) { Unlikely(); Bold(); } first = [.. orders]; savings = Savings();
     }
-    double savings;
+    double savings, fuel;
 
     /// <summary>Takes the best ideas until commands or money run out.</summary>
     /// <param name="scores">Other scores for the ideas, in their order. An idea with a score of 0 or less is left out.</param>
@@ -226,11 +227,18 @@ public sealed partial class Planner
             Price all = default; foreach (var o in plan) { var p = Balance.PriceOf(me, o); all = new(all.Command + p.Command, all.Credits + p.Credits, all.Helium + p.Helium, all.Influence + p.Influence); }
             if (all.Command > left.Command || all.Credits > left.Credits || all.Helium > left.Helium || all.Influence > 0 && left.Influence - all.Influence < savings) continue;
             int before = orders.Count;
-            foreach (var o in plan) if (!Try(o)) { orders.RemoveRange(before, orders.Count - before); break; }
+            // A war is declared once, however many attacks begin it. And two hosts do not change places.
+            foreach (var o in plan) if (!(o.Kind == OrderKind.DeclareWar && orders.Any(x => x.Kind == o.Kind && x.House == o.House)) && (o.Kind == OrderKind.March && orders.Any(x => x.Kind == OrderKind.March && x.From == o.Region && x.Region == o.From) || !Try(o))) { orders.RemoveRange(before, orders.Count - before); break; }
             if (orders.Count == before) continue;
             left = Checker.Left(v, orders); if (target >= 0) aimed.Add(target);
         }
-        Cover(); return orders;
+        Cover(); Stock(); return orders;
+    }
+    /// <summary>Credits that nobody needs today buy the helium-3 for tomorrow's legions and fleets. It costs no command.</summary>
+    void Stock()
+    {
+        if (gentle || after == 0 || orders.Any(o => o.Kind is OrderKind.Sell or OrderKind.Buy)) return; var left = Checker.Left(v, orders);
+        int amount = (int)Math.Min((left.Credits - 60) / Balance.BuyPrice(me), 1.5 * fuel - left.Helium - Balance.IncomeOf(v).Helium); if (amount > 4) Try(new Order(OrderKind.Buy) { Amount = amount });
     }
     /// <summary>Orders that only bear fruit after the turn. On the last one they are wasted.</summary>
     bool TooLate(Order o) => o.Kind is OrderKind.Recruit or OrderKind.Build or OrderKind.Informants or OrderKind.Intimidate or OrderKind.Reward || o.Kind == OrderKind.March && v.IsMine(o.Region) || o.Kind == OrderKind.Crackdown && v.Regions[o.Region].Rising < Balance.UprisingFrom - 5;
@@ -322,7 +330,7 @@ public sealed partial class Planner
         int most = gentle ? 1 : harsh ? 4 : 2;
         double wish = gentle ? rng.Range(.4, .8) : lean.Odds;
         var launch = mine.MaxBy(r => (r.Troops ?? 0) - keep[r.Id]);
-        double[] gather = new double[v.Regions.Count], missing = new double[gather.Length];
+        var missing = new double[gather.Length];
 
         foreach (var t in v.Regions)
         {
@@ -373,7 +381,7 @@ public sealed partial class Planner
 
             Rain(t, columns, worth, will, limit, launch, rival);
         }
-        Muster(gather, missing);
+        Muster(missing);
     }
 
     void Rain(RegionView t, List<Column> columns, double worth, double will, double limit, RegionView? launch, RivalView? rival)
@@ -447,7 +455,7 @@ public sealed partial class Planner
     }
 
     /// <summary>Raises legions where they are needed and walks idle ones toward the front.</summary>
-    void Muster(double[] gather, double[] missing)
+    void Muster(double[] missing)
     {
         var income = Balance.IncomeOf(v);
         double net = income.Credits - income.Upkeep;
@@ -596,7 +604,6 @@ public sealed partial class Planner
         if (me.Helium > 25) Maybe(45, [new(OrderKind.Sell) { Amount = (int)Math.Min(Checker.MaxSale, me.Helium - 12) }]);
         foreach (var r in mine.OrderByDescending(r => Lore.Regions[r.Id].Helium - 2 * r.Mines).Take(2)) if (!me.Strikes(r.Id)) Maybe(35, [new(OrderKind.Build) { Region = r.Id, Works = Works.Mines }]);
         foreach (var c in Enum.GetValues<Color>()) if (me.Mood(c) is { Loyalty: < 85 } m && m.Hold >= lean.Hold) Maybe(75 - .6 * m.Loyalty, [new(OrderKind.Favor) { Color = c }]);
-        foreach (var law in Lore.Reforms) if (!me.Has(law.Key)) Maybe(30, [new(OrderKind.Reform) { Key = law.Key }]);
     }
 
     int Choose(Decision d)

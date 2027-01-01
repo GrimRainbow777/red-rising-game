@@ -17,6 +17,9 @@ static partial class Probe
         if (args[0] == "tune") { Tune(Say("file", "tuned.txt"), Num("minutes", 10), Num("threads", 8), Say("start"), Say("rivals")); return true; }
         if (args[0] == "judge") { Judge(Say("lean") is var j && j == "" ? Leaning.Plain : Parse(File.ReadAllText(j)), Num("n", 6000), Num("threads", 8)); return true; }
         if (args[0] == "lab") { Lab(Enum.Parse<MapSize>(Say("map", "Mars")), Num("turns", 40), Num("houses", 3), Num("n", 60), Num("threads", 8), Parse(File.ReadAllText(Say("self"))), [.. File.ReadAllLines(Say("leanings")).Where(x => x.Contains((char)61)).Select(Parse)], Num("worlds", 150)); return true; }
+        if (args[0] == "versus") { Versus([.. args.Skip(1).Where(a => a.StartsWith("t:")).Select(a => a[2..]).Prepend("")], Say("rest"), Say("maps", "m4"), Num("n", 40), Num("threads", 6), Num("dice", 60), Num("end", 12), (ulong)Num("from", 90000), Num("every", 4)); return true; }
+        if (args[0] == "blunders") { Blunders(Say("one"), Say("maps", "m4"), Num("n", 40), Num("threads", 6), (ulong)Num("from", 60000), Num("show", 0)); return true; }
+        if (args[0] == "fight") { Fight(Say("one"), Say("rest", "quick"), Say("maps", "m4"), Num("n", 100), Num("threads", 6), (ulong)Num("from", 40000), Num("team", 1)); return true; }
         if (args[0] is "arena" or "gain" or "clock" or "steady")
         {
             // A leaning is "keen", "plain" or a file, and so are the rivals.
