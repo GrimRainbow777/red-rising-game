@@ -259,7 +259,7 @@ public partial class Dev : Node
             }
             case "filmwarm": { var all = FilmWarm.Took4Test; GD.Print($"filmwarm: {FilmWarm.Left4Test}, {all.Count} drawn in {all.Sum(x => x.Ms):0} ms{string.Concat(all.Where(x => x.Ms > (a.Length > 1 ? float.Parse(a[1]) : 40)).Select(x => $"\n   {x.Ms:0} ms: {x.What}"))}"); all.Clear(); break; }
             case "endturn": G!.EndTurn(); break;
-            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, World = G.Map.Current ?? default }); break;
+            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, Person = a.Length > 6 ? int.Parse(a[6]) : -1, World = G.Map.Current ?? default }); break;
             case "fake":
             {
                 var all = (List<RegionView>)G!.V.Regions; int at = int.Parse(a[1]); foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], int.Parse(x.Split('=')[1])); all[at] = k switch { "owner" => all[at] with { Owner = n }, "troops" => all[at] with { Troops = n < 0 ? null : n }, "forts" => all[at] with { Forts = n }, "rising" => all[at] with { Rising = n < 0 ? null : n }, _ => all[at] with { StrikeEnds = G.V.Turn + n } }; }

@@ -37,7 +37,7 @@ public static partial class Counsel
         /// <summary>What can stand in the gaps of a text. An empty word counts as a gap that nobody can fill.</summary>
         Dictionary<string, string> Words(params (string Slot, string Word)[] more)
         {
-            var d = new Dictionary<string, string> { ["Sir"] = Voice == Voice.Steward ? "dominus" : "my liege", ["Seat"] = v.Prize, ["T"] = Lore.InText(v.Throne), ["Need"] = $"{v.ClaimRegions}", ["Fame"] = $"{Balance.ClaimStanding:0}", ["Break"] = $"{Balance.Breaking:0}", ["Goal"] = $"{Balance.CourtGoal:0}", ["End"] = $"{v.Turns}" };
+            var d = new Dictionary<string, string> { ["Sir"] = Voice == Voice.Steward ? "dominus" : "my liege", ["Seat"] = v.Prize, ["T"] = Lore.InText(v.Throne), ["Need"] = $"{v.ClaimRegions}", ["Fame"] = $"{Balance.ClaimStanding:0}", ["Break"] = $"{Balance.Breaking:0}", ["Frank"] = $"{Frank:0}", ["Goal"] = $"{Balance.CourtGoal:0}", ["End"] = $"{v.Turns}" };
             foreach (var (slot, word) in more) d[slot] = word; return d;
         }
         /// <summary>The sentence for a matter in the voice of whoever speaks. The same moment always gives the same words.</summary>
@@ -864,6 +864,9 @@ Somebody paid me, my liege, and I want you to hear it from me. I have {L} loyalt
 @raa
 {Who} was bribed. {L} loyalty left.
 
+[cool]
+@any
+# {who} gives no advice
 [betrayal]
 @any
 # {who} may turn on us
@@ -1283,6 +1286,10 @@ The Rising holds {P} now, {Sir}. That is next to our land.
 Somebody has bribed {Who}, {Sir}. They have {L} loyalty left.
 @caught
 {A} was caught with a bribe for {Who}, {Sir}. They have {L} loyalty.
+[plain cool]
+@any
+You have {L} of my loyalty, {Sir}, and for that you get facts. Advice begins at {Frank}, and a reward would bring me to {N}.
+I have {L} loyalty left, {Sir}, and give no advice below {Frank}. A reward would bring it to {N}.
 [plain betrayal]
 @any
 {Who} has {L} loyalty, {Sir}. Below {Break}, people go over to other Houses.
@@ -1397,6 +1404,8 @@ Your Golds are not willing, and a claim needs them to be.
 The Rising {at} stands at {N}%. It can break out from {Hot}% on.
 @circle
 {Who}, your {Office}, has {L} loyalty. Below {Break} they may leave.
+@self
+My own loyalty stands at {L}. Below {Break} I may leave.
 @fuel
 The House has {N} helium-3.
 @rich

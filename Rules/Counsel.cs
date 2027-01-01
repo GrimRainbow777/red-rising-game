@@ -104,7 +104,9 @@ public static partial class Counsel
 {
     /// <summary>Who speaks, or null when it is the steward.</summary>
     public static Person? Speaker(PlayerView v) => v.Me.Holder(Office.Politico);
-    public static Voice VoiceOf(PlayerView v) => Speaker(v) is not { } p ? Voice.Steward : p.Loyalty < Balance.Breaking ? Voice.Evasive : p.Loyalty < 42 ? Voice.Cool : Voice.Full;
+    /// <summary>From this loyalty on there is advice, and not only facts.</summary>
+    public const double Frank = 42;
+    public static Voice VoiceOf(PlayerView v) => Speaker(v) is not { } p ? Voice.Steward : p.Loyalty < Balance.Breaking ? Voice.Evasive : p.Loyalty < Frank ? Voice.Cool : Voice.Full;
     /// <summary>Looks at a new turn, before anything is said: what has changed since the last one. A second call on the same turn does nothing.</summary>
     public static void Turn(PlayerView v, CounselMemory memory)
     {

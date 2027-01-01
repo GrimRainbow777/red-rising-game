@@ -66,7 +66,7 @@ public sealed class Adviser(GameScreen game)
     public string Name => Speaker?.Name ?? Steward.Name;
     public string Called => Speaker is { } p ? WindowParts.FirstName(p) : Steward.Name;
     public bool Alone => Speaker == null;
-    public string Rank => Speaker is { } own ? Counsel.VoiceOf(g.V) switch { Rules.Voice.Cool => $"Your Politico. {own.Loyalty:0} loyalty: facts, but no advice", Rules.Voice.Evasive => $"Your Politico. {own.Loyalty:0} loyalty: they hold things back", _ => "Your Politico" } : Away is { } p ? $"Your steward, while {WindowParts.FirstName(p)} is away" : "Your steward. You have no Politico.";
+    public string Rank => Speaker is { } own ? Counsel.VoiceOf(g.V) switch { Rules.Voice.Cool => $"Your Politico. {Hud.Points(own.Loyalty)} loyalty: facts, but no advice", Rules.Voice.Evasive => $"Your Politico. {Hud.Points(own.Loyalty)} loyalty: they hold things back", _ => "Your Politico" } : Away is { } p ? $"Your steward, while {WindowParts.FirstName(p)} is away" : "Your steward. You have no Politico.";
     /// <summary>How much this counsel is worth.</summary>
     public string Manner => Counsel.VoiceOf(g.V) switch
     {

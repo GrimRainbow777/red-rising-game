@@ -196,8 +196,8 @@ public static partial class Counsel
         }
         Proposal? Reward(Person p)
         {
-            if (p.GuestOf >= 0 || p == person) return null; double after = Math.Min(100, p.Loyalty + p.Feels(Balance.RewardMood(p, true)));
-            return Propose($"reward {p.Id}", Matter.Reward, $"Reward {p.Name}", Say("why reward", new(About(p)) { ["N"] = $"{Math.Floor(after):0}" }), [new(OrderKind.Reward) { Person = p.Id }]);
+            if (p.GuestOf >= 0 || p == person) return null;
+            return Propose($"reward {p.Id}", Matter.Reward, $"Reward {p.Name}", Say("why reward", new(About(p)) { ["N"] = $"{Math.Floor(Pleased(p)):0}" }), [new(OrderKind.Reward) { Person = p.Id }]);
         }
         Proposal? Favor(Color c)
         {
@@ -343,10 +343,10 @@ public static partial class Counsel
         void Home(Pointing point)
         {
             const string topic = "At home"; var strike = Enum.GetValues<Color>().Where(c => v.Me.Mood(c).Obedience >= Obedience.Striking).OrderBy(c => v.Me.Mood(c).Hold).ToList(); var slow = Enum.GetValues<Color>().Where(c => v.Me.Mood(c).Obedience == Obedience.Slowing).OrderBy(c => v.Me.Mood(c).Hold).ToList();
-            var hot = v.Mine.Where(r => r.Rising >= Balance.UprisingFrom - 10).MaxBy(r => r.Rising); var low = v.Me.Circle.Where(p => p.GuestOf < 0 && p != person && p.Loyalty < 42).MinBy(p => p.Loyalty); var left = Checker.Left(v, plan);
+            var hot = v.Mine.Where(r => r.Rising >= Balance.UprisingFrom - 10).MaxBy(r => r.Rising); var low = v.Me.Circle.Where(p => p.GuestOf < 0 && (p != person || Voice == Voice.Cool) && p.Loyalty < Frank).MinBy(p => p.Loyalty); var left = Checker.Left(v, plan);
             if (strike.Count > 0) point(topic, "council home", "strike", Weight.Warning, ("Colors", Many(strike[0]))); else if (v.IsMine(v.Throne) && slow.Contains(Color.Gold)) point(topic, "council home", "golds", Weight.Warning);
             else if (hot != null) point(topic, "council home", "rising", hot.Rising >= Balance.UprisingFrom ? Weight.Warning : Weight.Note, ("at", Lore.Where(hot.Id)), ("N", $"{Math.Floor(hot.Rising!.Value):0}"), ("Hot", $"{Balance.UprisingFrom:0}"));
-            else if (low != null) point(topic, "council home", "circle", low.Loyalty < 34 ? Weight.Warning : Weight.Note, ("Who", low.Name), ("Office", $"{low.Office}"), ("L", $"{Math.Floor(low.Loyalty):0}")); else if (slow.Count > 0) point(topic, "council home", "slow", Weight.Note, ("Colors", Many(slow[0])), ("L", $"{Math.Floor(v.Me.Mood(slow[0]).Loyalty):0}"));
+            else if (low != null) point(topic, "council home", low == person ? "self" : "circle", low.Loyalty < 34 ? Weight.Warning : Weight.Note, ("Who", low.Name), ("Office", $"{low.Office}"), ("L", $"{Math.Floor(low.Loyalty):0}")); else if (slow.Count > 0) point(topic, "council home", "slow", Weight.Note, ("Colors", Many(slow[0])), ("L", $"{Math.Floor(v.Me.Mood(slow[0]).Loyalty):0}"));
             else if (left.Helium < 8) point(topic, "council home", "fuel", Weight.Note, ("N", $"{Math.Floor(left.Helium):0}")); else if (left.Credits > 90) point(topic, "council home", "rich", Weight.Note, ("N", $"{Math.Floor(left.Credits):0}"));
             else point(topic, "council home", found.Any(x => !x.Alert.Handled && x.Alert.Matter is Matter.Bribed or Matter.Betrayal or Matter.Reward or Matter.Mood or Matter.Pay or Matter.Uprising or Matter.Rising) ? "open" : "calm", Weight.Note);
         }

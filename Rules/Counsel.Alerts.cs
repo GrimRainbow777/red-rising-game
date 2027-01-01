@@ -209,6 +209,8 @@ public static partial class Counsel
         Dictionary<string, string> About(Person p) => Words(("Who", p.Name), ("who", First(p.Name)), ("Office", $"{p.Office}"), ("Wish", $"{p.Wants}"), ("L", $"{Math.Floor(p.Loyalty):0}"), ("Shame", $"{Math.Round(Balance.Shame(v.Me.Id, Balance.HeirShame)):0}"));
         /// <summary>What one bribe of a rival could take from somebody of ours at the most.</summary>
         double Bribe(Person p) => -p.Feels(-Rivals.Select(r => Balance.BribePower(Balance.Cunning(r.Circle), Balance.Cunning(v.Me.Circle))).DefaultIfEmpty(0).Max());
+        /// <summary>Their loyalty after a reward.</summary>
+        static double Pleased(Person p) => Math.Min(100, p.Loyalty + p.Feels(Balance.RewardMood(p, true)));
         void People()
         {
             var home = v.Me.Circle.Where(p => p.GuestOf < 0).ToList();
@@ -217,7 +219,8 @@ public static partial class Counsel
                 var by = v.Rival(n.Tale!.By); var words = About(p); if (by != null) words["A"] = NameOf(by.Id); string must = by != null ? by.Relation == Relation.Peace ? "caught peace" : "caught" : p == person ? "me" : "";
                 Put(Matter.Bribed, by != null ? 33 : p.Loyalty < 45 ? 53 : 37, "bribed", words, must, must == "" ? "" : must.Split(' ')[0], by, who: p.Id, handled: Planned(OrderKind.Reward, person: p.Id));
             }
-            // Whoever speaks says nothing about their own loyalty. The steward says it for them, when they have gone.
+            // Whoever speaks says nothing about their own loyalty, until it has cost the House their advice. Then it is one of the facts.
+            if (Voice == Voice.Cool) Put(Matter.Reward, 41, "cool", new(About(person!)) { ["N"] = $"{Math.Floor(Pleased(person!)):0}" }, who: person!.Id, handled: Planned(OrderKind.Reward, person: person.Id));
             foreach (var p in home.Where(p => p != person && Balance.MayBetray(p)).OrderBy(p => p.Loyalty).Take(1)) Put(Matter.Betrayal, 66, "betrayal", About(p), p.Office.ToString().ToLowerInvariant(), "", who: p.Id, chance: Balance.BetrayalChance(v.Pace), handled: Planned(OrderKind.Reward, person: p.Id) && p.Loyalty + Balance.RewardMood(p, true) >= Balance.Breaking);
             if (sight > 0) foreach (var p in home.Where(p => p != person && p.Trait != Trait.Devoted && !Balance.MayBetray(p) && p.Loyalty - Bribe(p) < Balance.Breaking && found.All(x => x.Alert.Person != p.Id)).OrderBy(p => p.Loyalty).Take(1))
             {
