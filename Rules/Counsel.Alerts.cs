@@ -44,7 +44,7 @@ public static partial class Counsel
 
         void Put(Matter m, double heat, string section, Dictionary<string, string> words, string now = "", string must = "", RivalView? foe = null, int region = -1, double chance = double.NaN, IReadOnlyList<int>? regions = null, int who = -1, bool handled = false, bool here = true)
         {
-            if (v.Turn == v.Turns && m is Matter.Bribed or Matter.Reward or Matter.WorldNear or Matter.TruceEnds or Matter.Docks or Matter.Feud) return;   // nothing that is paid for or paid back later
+            if (v.Turn == v.Turns && (m is Matter.Bribed or Matter.Reward or Matter.WorldNear or Matter.TruceEnds or Matter.Docks or Matter.Feud || m == Matter.Mood && heat < 40)) return;   // nothing that is paid for or paid back later
             string text = Say(section, words, now + " " + must, must, (int)m * 1009 + (foe?.Seat ?? 0) * 31 + region * 7 + who); if (text == "") return; used.Add(chosen);
             found.Add((handled ? Math.Min(heat, 39) : heat, new(m, handled ? Weight.Note : Loud(heat), foe?.Seat ?? -1, region, chance, Title(section, words, now + " " + must), text, regions ?? (region >= 0 && here ? [region] : []), []) { Person = who, Handled = handled, Line = chosen }));
         }
