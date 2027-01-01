@@ -241,7 +241,9 @@ public partial class HandTest : Node
             await Frames(50); bool on = Map.Playing; var put = Map.View4Test; for (int i = 0; i < 1500 && Map.Playing; i++) await Frames(1); await Rest(); var now = Map.View4Test; bool click = what == "a click", moved = Far(seen, put) > 3 || Math.Abs(seen.Zoom - put.Zoom) > .5, stays = Far(put, now) < .1 && Math.Abs(put.Zoom - now.Zoom) < .01, home = Far(was, now) < .1 && Math.Abs(was.Zoom - now.Zoom) < .01;
             Say(ran && ends == 1 && (what == "nothing" ? on && !home : click ? !on && home : on && moved && stays), $"{what} in a replay: it {(on ? "goes on" : "ends")}, the map {(moved ? "moves" : "does not move")}, and at the end it {(stays ? "stays there" : home ? "is where it was before" : "is with the news")}");
         }
-        Settings.Show = films;
+        // A hand that holds on when the replay ends keeps what it holds.
+        Map.ShowWorld(World.Mars); await Rest(); await See(10, 100, 1); Map.Play([War(8, 5)], () => { }); await Frames(100); Go(mid); Button(MouseButton.Left, true); await Frames(2); for (int i = 0; i < 10; i++) { Go(at + new Vector2(6, 2), MouseButton.Left); await Frames(1); } await Frames(2); var ground = Map.Under4Test(at, out _); bool early = Map.Playing; for (int i = 0; i < 1500 && Map.Playing; i++) await Frames(1); bool held = Map.InHand; for (int i = 0; i < 10; i++) { Go(at + new Vector2(-9, 3), MouseButton.Left); await Frames(1); } await Frames(3); float slip = Map.Seen4Test(ground).DistanceTo(at); held &= Map.InHand; Button(MouseButton.Left, false); await Frames(3); await Rest();
+        Say(early && held && slip < .5f && !Map.InHand, $"a drag that lasts longer than the replay: it goes on {held}, the ground slips {slip:0.00} px"); Settings.Show = films;
     }
 
     /// <summary>The Solar System: the plane of the orbits stays under the pointer, the camera goes round without an end, and every way back leads to the same view, from every side.</summary>

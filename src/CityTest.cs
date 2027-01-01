@@ -97,6 +97,13 @@ public sealed partial class CityHand4Test : Node
             await Home(); for (int i = 0; i < 60 && stage.Eye!.State4Test.Want.Away < stage.Eye.Widest * .985f; i++) { Wheel(-1, P(.5f, .5f)); await Frames(3); } await Frames(100); Want(!stage.Leaving4Test, "the way to the widest view already leads out"); int n = 0; while (n < 9 && !stage.Leaving4Test) { Wheel(-1, P(.5f, .5f)); n++; await Frames(2); if (n == 1) Want(stage.Eye!.State4Test.Want.Away > stage.Eye.Widest * 1.01f, "the picture does not give way at the border"); if (!stage.Leaving4Test) await Frames(every - 2); } counts.Add(n); stage.Leaving4Test = false; await Frames(60);
         }
         Want(counts.All(n => n == (int)Border.Notches), $"notches of the way out in four rhythms: {string.Join(' ', counts)}");
+        // From the ground of a street up and out it is not a long way, and the eye rises from the first notches on.
+        var ways = new List<string>(); foreach (var spot in new[] { P(.5f, .55f), P(.35f, .6f), P(.62f, .5f), P(.5f, .75f) })
+        {
+            await Home(); int n = 0, back = 0; for (float was = 0; n < 60 && stage.Eye!.State4Test.Want.Away is var away && away != was; n++) { was = away; Wheel(1, spot); await Frames(3); } await Frames(60); float low = stage.Eye!.Position.Y, high = 0;
+            while (back < 60 && !stage.Leaving4Test) { Wheel(-1, spot); back++; await Frames(8); if (back == 8 && !stage.Leaving4Test) high = stage.Eye!.Position.Y - low; } if (back > 31 || back - n > 8 || back > 22 && high < 5) ways.Add($"{n} in, {back} out, {high:0.0} m higher after eight of them"); stage.Leaving4Test = false; await Frames(60);
+        }
+        Want(ways.Count == 0, $"the way out of a street is long: {string.Join("; ", ways)}");
         // The first touch ends the arrival, and the camera goes on without a leap.
         foreach (string by in new[] { "nothing", "a drag", "a turn", "a notch", "a key" })
         {
