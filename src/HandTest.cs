@@ -32,12 +32,12 @@ public partial class HandTest : Node
         if (rest) for (int i = 0; i < 8; i++) { await Frames(1); Look(); } Button(b, false); await Frames(2); return (inner, outer, step, holds, jump);
     }
 
-    /// <param name="only">The name of one part, or nothing for all of them.</param>
+    /// <param name="only">The names of the parts with commas between them, or nothing for all of them.</param>
     public async Task Run(string only = "")
     {
         if (DisplayServer.GetName() == "headless") Godot.Engine.MaxFps = 0;   // without a picture the time runs as fast as it can
         var clock = System.Diagnostics.Stopwatch.StartNew(); Map.Flat = false; Map.ShowWorld(World.Mars); await Rest(); var mid = Map.Mid4Test; float R = Map.Sphere4Test;
-        foreach (var (name, part) in new (string, Func<Task>)[] { ("drags", () => Drags(mid, R)), ("clicks", () => Pointer(mid, R)), ("zooms", () => Zooms(mid, R)), ("flights", Flights), ("finds", Finds), ("backs", Backs), ("notches", () => Notches(mid)), ("replays", () => Replays(mid)), ("orbits", Orbits), ("settings", () => Choices(mid)), ("page", Page), ("path", Path) }) if (only is "" || only == name) { GD.Print(name); await part(); GD.Print($"        {clock.Elapsed.TotalSeconds:0} s"); }
+        foreach (var (name, part) in new (string, Func<Task>)[] { ("drags", () => Drags(mid, R)), ("clicks", () => Pointer(mid, R)), ("zooms", () => Zooms(mid, R)), ("flights", Flights), ("finds", Finds), ("backs", Backs), ("notches", () => Notches(mid)), ("replays", () => Replays(mid)), ("orbits", Orbits), ("settings", () => Choices(mid)), ("page", Page), ("path", Path) }) if (only == "" || only.Split(',').Contains(name)) { GD.Print(name); await part(); GD.Print($"        {clock.Elapsed.TotalSeconds:0} s"); }
         GD.Print($"HANDS {(bad == 0 ? "good" : $"{bad} BAD")}, {clock.Elapsed.TotalSeconds:0} s");
     }
     async Task See(double la, double lo, double near) { Map.Look4Test((float)la, (float)lo, (float)near); await Frames(3); await Rest(); }
@@ -281,6 +281,9 @@ public partial class HandTest : Node
         Go(stage.Size / 2); int third = await Until(false, 4, () => G.City < 0); while (Map.Flying) { Notch(false); await Frames(4); } await Rest(); float off = Map.Stands4Test(town).DistanceTo(Map.Mid4Test); bool up = Map.Current == World.Mars; Say(up && third < 60 && off < 8, $"out of the city after {third} notches at most, the rest of a fast wheel leads no farther than {Map.Current}, and the city lies {off:0.0} px from the middle");
         await Frames(14); int fourth = await Until(false, 4, () => Map.Current == null); await Rest(); var now = Map.View4Test; Say(Math.Abs(Projection.Wrap(sun.Lon - now.Lon)) < 1e-3 && Math.Abs(sun.Lat - now.Lat) < 1e-3 && Math.Abs(sun.Zoom - now.Zoom) < 1e-3 && sun.Pan.DistanceTo(now.Pan) < 5e-3, $"after {fourth} more the Solar System looks as it was left: {now.Lon * 180 / Math.PI:0} degrees round, {now.Pan.X:0.00} {now.Pan.Y:0.00} from the Sun");
         foreach (var (key, flights) in new[] { (Key.Escape, Trips.Full), (Key.Backspace, Trips.None) }) { Settings.Flights = flights; G.EnterCity(town); await Open(); Press(key, true); await Frames(2); bool leaves = stage.Leaving4Test; Press(key, false); for (int i = 0; i < 300 && G.City >= 0; i++) await Frames(1); await Rest(); off = Map.Stands4Test(town).DistanceTo(Map.Mid4Test); Say(leaves && G.City < 0 && Map.Current == World.Mars && off < 8, $"{key} leaves the city at once with flights {flights}: {leaves}, and the city lies {off:0.0} px from the middle of {Map.Current}"); } Settings.Flights = Trips.Full;
+        // Q and E turn a city, and on the map they lead to the next world.
+        async Task Tap(Key k, int frames) { Press(k, true); await Frames(frames); Press(k, false); await Frames(2); } G.EnterCity(town); await Open(); float az = stage.Eye!.State4Test.Want.Az; await Tap(Key.E, 20); float turned = stage.Eye.State4Test.Want.Az - az; bool stays = G.City == town && !stage.Leaving4Test && Map.Current == World.Mars; Press(Key.V, true); await Frames(2); Press(Key.V, false); for (int i = 0; i < 300 && G.City >= 0; i++) await Frames(1); await Rest();
+        await Tap(Key.E, 2); await Rest(); var next = Map.Current; await Tap(Key.Q, 2); await Rest(); Say(stays && turned > 10 && next is not (null or World.Mars) && Map.Current == World.Mars, $"E turns the city by {turned:0} degrees and leads from Mars to {next}, and Q leads back to {Map.Current}");
     }
 }
 #endif
