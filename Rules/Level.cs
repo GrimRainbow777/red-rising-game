@@ -36,6 +36,9 @@ public sealed record Level(Difficulty Difficulty, string Name, string For, strin
     }
     static readonly Level[] by = [.. All.OrderBy(l => l.Difficulty)];
     public static Level Of(Difficulty d) => by[(int)d];
+    /// <summary>The level of a match. The opponent in the tutorial is a gentle one that earns a little more, because its lessons were written for that.</summary>
+    public static Level Of(GameState s) => s.Lesson == null ? Of(s.Config.Difficulty) : lesson;
+    static readonly Level lesson = Of(Difficulty.Gentle) with { Purse = new(.5, .3, .7) };
 
     /// <summary>How far the quick planner may be wrong about each single idea: .6 means that it counts for something between 40 and 160 percent.</summary>
     public double Noise { get; init; } = .05;

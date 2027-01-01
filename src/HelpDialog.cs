@@ -209,7 +209,7 @@ public static partial class HelpDialog
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "command", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce or a guest, and answering messages.", Ui.Mute);
-        if (v.Rivals.Any(r => !r.Human)) { var l = Level.Of(v.Difficulty); Part(c, $"The computer Houses: {l.Name}", "rivals"); f = Facts(c); var about = SetupPage.About(l, v.Map, v.Turns).Split('\n'); Fact(f, "circle", "How they think", l.Mind); Fact(f, "credits", "What they earn", about[1]); Fact(f, "war", "When they come", about[2]); }
+        if (g.Match.Lesson == null && v.Rivals.Any(r => !r.Human)) { var l = Level.Of(v.Difficulty); Part(c, $"The computer Houses: {l.Name}", "rivals"); f = Facts(c); var about = SetupPage.About(l, v.Map, v.Turns).Split('\n'); Fact(f, "circle", "How they think", l.Mind); Fact(f, "credits", "What they earn", about[1]); Fact(f, "war", "When they come", about[2]); }
         Part(c, "When the turn ends", "endturn"); var line = c.Add(Kit.Row(6)); int n = 0;
         foreach (var (icon, what) in new[] { ("letter", "Answers to messages"), ("war", "Declaring war"), ("influence", "Politics"), ("attack", "Marches and battles"), ("recruit", "New legions and buildings"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
         {
