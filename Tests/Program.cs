@@ -65,6 +65,7 @@ void Check(string name, Func<bool> test)
 var sizes = Enum.GetValues<MapSize>();
 if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
 if (args is ["memory"]) { MemoryTests.Run(Check); return failed; }
+if (args is ["houses"]) { PersonsTests.Run(Check); return failed; }
 if (args is ["hc"] or ["hc", "only", _]) { BroadcastTests.Run(args.Length == 1 ? Check : (name, test) => { if (name.Contains(args[2])) Check(name, test); }); return failed; }
 /// Puts a match into a known state: House 0 and House 1 with the given provinces, and quiet minor Houses everywhere else.
 Engine Set(MapSize map, int[] mine, int[] theirs, int troops = 10, int houses = 2, int turns = 40)
@@ -141,7 +142,7 @@ Check("Everybody has something to say in their own voice, and says it cleanly", 
 {
     var all = Speech.All.SelectMany(v => v.Value.Select(l => (Voice: v.Key, l.When, l.Text))).ToList(); if (all.Count < 250 || all.Select(l => l.Text).Distinct().Count() != all.Count) return false;
     string[] tags = ["any", "calm", .. Enum.GetNames<World>(), .. Enum.GetNames<HouseId>(), .. Enum.GetNames<Obedience>(), .. Enum.GetNames<Trait>(), .. Enum.GetNames<Office>(), .. Enum.GetNames<Office>().Select(o => "for" + o), .. Enum.GetNames<Relation>(), .. Lore.Regions.SelectMany(r => r.Name.Split(' ')),
-        .. "strike slow siege rain uprising rebel rival yours brutal merciful bitter loyal afraid rising black bend bought docks toll plague vipers gas triumph duel guest truth claim empty census content wants low waiting sworn breaking brave sly death cause weak broken rift friend feud".Split(' '),
+        .. "strike slow siege rain uprising rebel rival yours brutal merciful bitter loyal afraid rising black bend bought docks toll plague vipers gas triumph duel guest truth claim empty census content wants low waiting sworn breaking brave sly death cause weak broken rift friend feud league word blood seat land greed both betrayed kept".Split(' '),
         .. "under space sky mine works port market barracks high palace park plaza middle fields".Split(' '), "belt", "ice", "attica", "hildas", "ceres"];
     var known = tags.Select(t => t.ToLowerInvariant()).ToHashSet(); var wrong = all.Where(l => l.When.Any(t => !known.Contains(t)) || l.Text.Length > 135 || l.Text.Contains('\u2014') || l.Text.Contains('\u2013') || !".!?".Contains(l.Text.TrimEnd('"')[^1])).ToList();
     foreach (var l in wrong) Console.WriteLine($"  {l.Voice} @{string.Join(' ', l.When)} ({l.Text.Length}): {l.Text}"); return wrong.Count == 0;
@@ -650,6 +651,7 @@ Check("The event stream covers every kind, holds one turn only and survives savi
 
 RealmTests.Run(Check);
 MemoryTests.Run(Check);
+PersonsTests.Run(Check);
 
 // ---------------------------------------------------------------- bugs and exploits that were fixed
 

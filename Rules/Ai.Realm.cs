@@ -6,7 +6,7 @@ public sealed partial class Planner
     /// <summary>How little a House cares about what is done below. House Telemanus and House Raa never do such things.</summary>
     double Cruel => me.Id switch { HouseId.Augustus => 1.5, HouseId.Julii => 1.1, HouseId.Lune => .8, HouseId.Bellona => .5, _ => 0 };
     /// <summary>Houses that would never break their word or lay a hand on a guest.</summary>
-    bool Honest => self.Trust >= 1;
+    bool Honest => !self.Sly;
 
     void Dark()
     {
@@ -45,34 +45,16 @@ public sealed partial class Planner
             if (from.Relation != Relation.War || Honest || !Blood(from) && me.Standing < Balance.ClaimStanding + 5) Try(new Order(OrderKind.SendHome) { Person = p.Id });
             else if (wronged && me.Id == HouseId.Augustus && !gentle && rng.Chance(.08)) Try(new Order(OrderKind.SendHome) { Person = p.Id, Choice = Balance.GuestDead });
         }
-        if (Honest || gentle || me.Claiming || claimant != null || wars > 1 || progress < .25 || me.Standing < 42 || !rng.Chance(.4)) return;
-        double total = mine.Sum(x => x.Troops ?? 0) * quality;
-        var prey = v.Rivals.Where(r => r.Alive && r.Relation == Relation.Truce && r.TruceEnds > v.Turn + 3 && !me.Circle.Any(p => p.GuestOf == r.Seat) && v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id)) && total > 4 * r.Regions * rivalForce[r.Seat] && !(r.Human && progress < Balance.Welcome(skill, v.Map))).MinBy(r => r.Regions);
-        if (prey != null) Try(new Order(OrderKind.DeclareWar) { House = prey.Seat, Choice = Balance.BreakTruce });
+        if (Honest || gentle || me.Claiming || claimant != null || wars > 1 || progress < .25 || me.Standing < Balance.ClaimStanding + Balance.BreakShame(me.Id, false) || held < v.ClaimRegions - 2 || v.Turn + v.ClaimHold > v.Turns) return;
+        // A word is only worth breaking for the seat itself: because they sit on it, or because their land is all that is missing for a claim.
+        bool sits = v.IsMine(v.Throne), lacks = held < v.ClaimRegions; foreach (var r in v.Rivals)
+            if (r.Alive && r.Relation == Relation.Truce && r.TruceEnds > v.Turn + 2 && !me.Circle.Any(p => p.GuestOf == r.Seat) && !(r.Human && progress < Balance.Welcome(skill, v.Map)) && v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id) && (sits ? lacks : x.Id == v.Throne) && Odds(Columns(x).Take(3).Sum(c => c.Free), x) > .75))
+            { Try(new Order(OrderKind.DeclareWar) { House = r.Seat, Choice = Balance.BreakTruce }); return; }
     }
 
-    /// <summary>Offers peace, sometimes with somebody from the circle as a pledge. The one who is missed least goes, and never the Imperator of a House with another war.</summary>
-    void OfferPeace(RivalView r)
-    {
-        if (!gentle && me.Circle.All(p => p.GuestOf < 0) && rng.Chance(.3 * self.Trust))
-        {
-            var guest = me.Circle.Where(p => p.Loyalty > Balance.Breaking + 10 && (p.Office != Office.Imperator || wars <= 1)).MinBy(p => Skill(p, p.Office) + (p.Office == Office.Imperator ? 3 : 0));
-            if (guest != null && Skill(guest, guest.Office) <= 7 && Try(new Order(OrderKind.Hostage) { House = r.Seat, Person = guest.Id })) return;
-        }
-        Try(new Order(OrderKind.OfferTruce) { House = r.Seat });
-    }
-
-    /// <summary>Whoever broke their word is not trusted easily again, and never by House Raa.</summary>
-    bool Resents(RivalView r) => me.Broken.Contains(r.Seat) && (me.Id == HouseId.Raa || Blood(r) || rng.Chance(.6));
-    /// <summary>Whether a feud speaks louder than reason. Whoever would sign otherwise often signs all the same.</summary>
-    bool Hates(RivalView r) => r.Feud && !r.Claiming && claimant == null && rng.Chance(1 - Balance.FeudTrust);
     /// <summary>Whether they have killed a guest from this House. There is no peace after that.</summary>
     bool Blood(RivalView r) => me.Broken.Count(b => b == r.Seat) > 1;
-    int ChooseGuest(RivalView? r)
-    {
-        if (r == null || r.Claiming || Resents(r) || Hates(r)) return 1; if (r.Relation == Relation.Peace) return r != leader && rng.Chance(.6 * self.Trust) ? 0 : 1;
-        return r.Relation == Relation.Truce || WantsPeace(r, mine.Sum(x => x.Troops ?? 0) * .55, v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id))) ? 0 : 1;
-    }
+    int ChooseGuest(RivalView? r) => r != null && !r.Claiming && !me.Claiming && r.Relation switch { Relation.War => Peace(r, true).Yes, Relation.Truce => !Blood(r) && !(me.Id == HouseId.Raa && me.Broken.Contains(r.Seat)), _ => Talks.Bound(v, r, false) == null } ? 0 : 1;
     /// <summary>Whoever is strong wants the Rising gone, and whoever has trouble at home buys peace. What people think of a bomb depends on the House.</summary>
     int ChooseBase(Decision d)
     {

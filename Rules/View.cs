@@ -6,10 +6,11 @@ public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int M
 /// <param name="Heat">How much blood lies between it and the player, from 0 to 100, and BloodWhy is what was done last. See Balance.BloodFeud.</param>
 /// <param name="Feuds">The seats of all Houses with which it has a blood feud. Everybody knows of those.</param>
 /// <param name="Stands">How it stands with each House, by seat, and the turns on which its truces end. Every declaration of war and every truce is told to everybody.</param>
+/// <param name="Broken">How often the player broke their word to it. Broke is how often it broke its own to anybody, and Kept how many of its truces have held to the end. Everybody heard of those.</param>
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
     bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
     int Prizes = 0, string Screens = "", int Obsidians = 0, bool Freed = false, bool Remembers = false, int Refit = 0, Person? Lancer = null, int? Crew = null,
-    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null, int Broken = 0, IReadOnlyList<Relation>? Stands = null, IReadOnlyList<int>? Ends = null)
+    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null, int Broken = 0, IReadOnlyList<Relation>? Stands = null, IReadOnlyList<int>? Ends = null, int Broke = 0, int Kept = 0)
 {
     /// <summary>There is a blood feud between this House and the player.</summary>
     public bool Feud => Heat >= Balance.BloodFeud;
@@ -40,6 +41,8 @@ public sealed class PlayerView
     public required int ClaimHold { get; init; }
     /// <summary>The seat that carries the Dawn Scepter, or -1.</summary>
     public int Scepter { get; init; } = -1;
+    /// <summary>The seat of the House against which all others have closed ranks, or -1: see League.</summary>
+    public int League { get; init; } = -1;
     /// <summary>The Rising still has a hidden base somewhere. Where it is stays secret until informants find it.</summary>
     public bool BaseStands { get; init; }
     /// <summary>How large the hidden city around that base is, as everybody whispers: see Balance.CityLevel.</summary>
@@ -92,12 +95,12 @@ public sealed class PlayerView
             // A rival's people are public. How loyal they are is not.
             o.Circle.Select(Hidden).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat),
             o.RainReady, o.Lancer == null ? null : Hidden(o.Lancer), s.Regions.Any(r => r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null,
-            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)], o.Broken.Count(x => x == seat), [.. o.Relations], [.. o.TruceEnds])).ToList();
+            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)], o.Broken.Count(x => x == seat), [.. o.Relations], [.. o.TruceEnds], Broke(s, o.Seat), Kept(o))).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals, Pacts = [.. from a in s.Houses where a.Alive && a.Seat != seat from b in s.Houses where b.Alive && b.Seat > a.Seat && b.Seat != seat && a.Relations[b.Seat] != Relation.Peace select new Pact(a.Seat, b.Seat, a.Relations[b.Seat], a.Relations[b.Seat] == Relation.Truce ? a.TruceEnds[b.Seat] : 0)],
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
-            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
+            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, League = s.League, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings.Where(x => x.Only < 0 || x.Only == seat)], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map, Salt = Engine.Salt(s.Config.Seed),
             Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [], Tallies = s.Over ? s.Houses.Select(o => Tally.Of(s, o)).ToList() : [],
         };
@@ -118,16 +121,18 @@ public sealed class PlayerView
         {
             if (o == h) continue; bool told = false; foreach (var r in s.Regions) if (r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) { told = true; break; }
             rivals[k++] = new(o.Seat, o.Id, o.Alive, o.Human, o.Standing, held[o.Seat], h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Entitled(o.Seat), o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
-                o.Circle, o.Reforms, o.Worlds, o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat), o.RainReady, o.Lancer, told ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null, h.Heat(o.Seat), "", null, o.Broken.Count(x => x == seat), o.Relations, o.TruceEnds);
+                o.Circle, o.Reforms, o.Worlds, o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat), o.RainReady, o.Lancer, told ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null, h.Heat(o.Seat), "", null, o.Broken.Count(x => x == seat), o.Relations, o.TruceEnds, Broke(s, o.Seat), Kept(o));
         }
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = h, Regions = regions, Rivals = rivals, RisingPublic = s.RisingPublic, RebelRegions = rebels, RebelLimit = Balance.RebelLimit(s.Config),
-            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
+            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, League = s.League, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Scores = [], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
         };
     }
 
+    static int Broke(GameState s, int seat) { int n = 0; foreach (var h in s.Houses) foreach (int b in h.Broken) if (b == seat) n++; return n; }
+    static int Kept(House h) { int n = 0; foreach (var f in h.Feuds) n += f.Kept; return n; }
     static Person Hidden(Person p) { var c = p.Copy(); c.Loyalty = -1; return c; }
     internal static ulong RealmOf(GameState s, int seat) { ulong realm = 0; foreach (var r in s.Regions) if (r.Owner == seat) realm |= 1UL << r.Id; return realm; }
     static House Copy(House h, ulong realm) => new()

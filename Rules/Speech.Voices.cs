@@ -248,5 +248,73 @@ You gave your word, and you broke it. My children's children will be told your n
 Until the day we named. Not an hour less. Not an hour more.
 @guest
 Your kinsman eats at my table and beats me at chess. I should hate for anything to spoil our games.
+@league
+You have grown so tall that we can all see you from our beds. None of us sleeps well.
+It took you to make the rest of us agree on something. I ought to thank you.
+@league war
+Nothing personal. We drew no lots for you, we simply read the map.
+@betrayed
+I have kept the paper on which you promised me peace. It is very useful when the children ask what ink is for.
+@kept
+You have kept your word to us to the last day. That is rarer than a good wine, and I have a cellar full of wine.
+
+[Herald]
+@claim
+Nobody sits down on that seat while we are still standing.
+That seat is not free, and your name is not on it.
+@league
+One House has become too large for the rest of us. We have come to trim it.
+The map has one color too much of you.
+@word
+You once gave us your word. We have come to give it back.
+@blood
+Our dead have been patient. We are not.
+@cause
+There is an old wrong between us, and no letter has ever put it right.
+You owe us satisfaction, and we shall not wait for it any longer.
+@seat
+You are sitting in a chair that we have had our eye on for some time.
+@land
+We hold the seat. Now we need the land to go with it, and yours lies so near.
+@weak
+You hold more than you can guard. We shall relieve you of the worry.
+@greed
+We need no reason. We have legions.
+@both
+For once you and we had the same idea on the same morning.
+@broken
+We did sign that. Things have changed, and so have we.
+@broken augustus
+A promise is a leash, and no lion was ever crowned on a leash.
+@broken lune
+We were so fond of that treaty. We shall have it buried with honors.
+@claim augustus
+There is one throne and one lion. You are not the lion.
+@weak augustus
+Mars taught us to take what nobody holds firmly.
+@weak bellona
+Your walls are low, and our young eagles are bored.
+@seat bellona
+The eagle nests high up. You are sitting in our nest.
+@blood bellona
+For every one of ours who lies in the ground we have brought a sword.
+@weak julii
+We have looked at your books. You are for sale, you only do not know it yet.
+@land julii
+We have tried to buy it. You did not answer, so we shall now pay in iron.
+@league lune
+We have spoken to everyone. It was a lovely evening, and the subject was you.
+@weak lune
+We have watched your windows for months. So few of them are lit.
+@claim telemanus
+Put that crown down, friend, before somebody gets hurt! It will be you.
+@weak telemanus
+Your people are hungry, and ours have bread. We are coming in.
+@word raa
+The Rim remembers. Today it also speaks.
+@cause raa
+There was an offence. There was silence. Now there is this.
+@claim raa
+We came here to end thrones, not to kneel before a new one.
 """;
 }

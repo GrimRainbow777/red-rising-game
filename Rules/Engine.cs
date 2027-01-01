@@ -219,7 +219,7 @@ public sealed partial class Engine
         Upkeep(); Lap("Upkeep"); Throw(12);
         Docks(); Lap("Docks"); Throw(13);
         Rests(); Lap("Rests"); Throw(14);
-        Claims(); Lap("Claims"); Throw(15);
+        Claims(); Ranks(); Lap("Claims"); Throw(15);
         Circles(); Lap("Circles"); Throw(16);
         Lancers(); Lap("Lancers"); Throw(17);
         BendNews();
@@ -281,10 +281,22 @@ public sealed partial class Engine
         if (breaks) BreakWord(a, b);
         else if (!a.Entitled(b.Seat) && !both) { Shame(a, Balance.WarShame); a.Mood(Color.Gold).AddLoyalty(-Balance.WarGold); }
         string why = breaks ? $" breaks its word to {NameOf(b)}. The truce between them is over, and so is the trust of everyone who heard it sworn." : both ? $" and {NameOf(b)} have declared war on each other." : $" has declared war on {NameOf(b)}" + (b.Claiming ? " to stop their claim." : a.Entitled(b.Seat) ? ". They have a just cause." : ", without a just cause.");
-        string how = breaks ? "broken" : both ? "both" : b.Claiming ? "claim" : a.Entitled(b.Seat) ? "cause" : "greed";
-        a.Cause[b.Seat] = b.Cause[a.Seat] = false;
+        string over = both ? "both" : Talks.Casus(S, a, b, breaks && !a.Human), how = breaks ? "broken" : over switch { "both" or "claim" or "league" or "word" => over, _ => a.Entitled(b.Seat) ? "cause" : "greed" };
+        // A person speaks for themselves. A computer House says what it is after.
+        if (!quiet && !a.Human && Speech.Say("window Herald", new HashSet<string> { a.Id.ToString().ToLowerInvariant(), over, breaks ? "broken" : over }, a.Seat * 7 + b.Seat, S.Turn) is { } word) why += $" Their herald says: \"{word}\"";
+        Begin(a, b, over); a.Cause[b.Seat] = b.Cause[a.Seat] = false;
         a.Relations[b.Seat] = b.Relations[a.Seat] = Relation.War;
         Show(HappeningKind.WarDeclared, NewsKind.War, NameOf(a) + why, attacker: a.Seat, defender: b.Seat, tale: new("") { Detail = how });
+    }
+
+    /// <summary>Both sides remember when a war began, and what for.</summary>
+    void Begin(House a, House b, string over) { Remember(a); Remember(b); foreach (var f in new[] { a.Feuds[b.Seat], b.Feuds[a.Seat] }) (f.Since, f.Over) = (S.Turn, over); }
+    /// <summary>All others close ranks against a House that has outgrown them, and open them again when it has not.</summary>
+    void Ranks()
+    {
+        int now = League.Against(S), before = S.League; if (now == before) return; S.League = now;
+        if (before >= 0 && S.Houses[before].Alive) TellAll(NewsKind.Politics, $"{NameOf(S.Houses[before])} no longer towers over the others, and the ranks against it open again.", tale: new("league over") { On = before });
+        if (now >= 0) TellAll(NewsKind.Politics, $"The other Houses close ranks against {NameOf(S.Houses[now])}. It holds {Held(S.Houses[now]).Count()} provinces, and nobody else holds more than {S.Houses.Where(h => h.Seat != now).Max(h => Held(h).Count())}.", tale: new("league") { On = now, Sum = Held(S.Houses[now]).Count() });
     }
 
     void Politics(House h, Order o)
@@ -362,7 +374,7 @@ public sealed partial class Engine
             case OrderKind.Sell: h.Credits += o.Amount * Balance.SellPrice(h); break;
             case OrderKind.Buy: h.Helium += o.Amount; break;
             case OrderKind.OfferTruce:
-                S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "truce", FromHouse = h.Seat });
+                Remember(h); h.Feuds[o.House].Asked = S.Turn; S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "truce", FromHouse = h.Seat });
                 Tell(h, NewsKind.Politics, $"Your offer of a truce has reached {NameOf(S.Houses[o.House])}.", tale: new("truce sent") { On = o.House });
                 break;
             case OrderKind.Reform:
@@ -448,7 +460,7 @@ public sealed partial class Engine
         foreach (var h in S.Houses) for (int i = 0; i < h.Relations.Length; i++)
             if (h.Relations[i] == Relation.Truce && S.Turn >= h.TruceEnds[i])
             {
-                h.Relations[i] = Relation.Peace; GuestsGoHome(h, S.Houses[i]);
+                h.Relations[i] = Relation.Peace; if (i < h.Feuds.Length) h.Feuds[i].Kept++; GuestsGoHome(h, S.Houses[i]);
                 Tell(h, NewsKind.Politics, $"Your truce with {NameOf(S.Houses[i])} has run out. An uneasy peace remains.", tale: new("truce over") { On = i });
             }
     }

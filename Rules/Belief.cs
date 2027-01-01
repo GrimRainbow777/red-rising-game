@@ -15,7 +15,7 @@ public static class Belief
         var s = new GameState
         {
             Config = new() { Seed = seed, Turns = v.Turns, Difficulty = v.Difficulty, Map = v.Map, Seats = [.. seats] }, Turn = v.Turn, RngState = rng.Next(), NextId = 100000, RisingPublic = v.RisingPublic, DockRule = v.DockRule,
-            DockMaster = v.DockRule == DockRule.Open ? -1 : v.Regions[Lore.Phobos].Owner, TruthTold = v.TruthTold, Scepter = v.Scepter, Rumor = v.Rumor, Refugees = v.Rumor switch { 0 => 6, 1 => 18, 2 => 34, 3 => 55, _ => 80 },
+            DockMaster = v.DockRule == DockRule.Open ? -1 : v.Regions[Lore.Phobos].Owner, TruthTold = v.TruthTold, Scepter = v.Scepter, League = v.League, Rumor = v.Rumor, Refugees = v.Rumor switch { 0 => 6, 1 => 18, 2 => 34, 3 => 55, _ => 80 },
         };
 
         // ---- the Houses
@@ -26,12 +26,12 @@ public static class Belief
             var h = new House
             {
                 Seat = seat, Id = r.Id, Human = r.Human, Alive = r.Alive, Orbit = r.Orbit, LongMatch = v.Me.LongMatch, Prizes = r.Prizes, Screens = r.Screens, ScreensUntil = r.Screens != "" ? v.Turn + 1 : 0, Obsidians = r.Obsidians, Freed = r.Freed,
-                Broken = r.Remembers ? [v.Seat] : [], Standing = r.Standing, Credits = Math.Round(Some(16 + r.Regions * (6 + 34 * p), .6)), Helium = Math.Round(Some(38 + r.Regions * (7 + 6 * p), .4)), Influence = Math.Round(Some(13 + 32 * p, .5)),
+                Broken = [.. Enumerable.Repeat(v.Seat, r.Broken)], Standing = r.Standing, Credits = Math.Round(Some(16 + r.Regions * (6 + 34 * p), .6)), Helium = Math.Round(Some(38 + r.Regions * (7 + 6 * p), .4)), Influence = Math.Round(Some(13 + 32 * p, .5)),
                 Moods = [new() { Loyalty = Mood(70), Fear = Fear(10) }, new() { Loyalty = Mood(71), Fear = Fear(15) }, new() { Loyalty = Mood(71), Fear = Fear(20) }, new() { Loyalty = Mood(60 + 14 * early), Fear = Fear(25) }, new() { Loyalty = Mood(62 + 13 * early), Fear = Fear(25) }, new() { Loyalty = Mood(57 + 70 * p - 33 * p * p), Fear = Fear(55) }],
                 Circle = [.. r.Circle.Select(x => { var c = x.Copy(); c.Loyalty = Math.Clamp(60 + 9 * Gauss(), 26, 100); return c; })], Reforms = [.. r.Reforms], Worlds = [.. r.Worlds], RainReady = r.Refit, Claiming = r.Claiming, ClaimTurns = r.ClaimTurns,
                 Relations = r.Stands is { Count: > 0 } a ? [.. a] : new Relation[houses], TruceEnds = r.Ends is { Count: > 0 } b ? [.. b] : new int[houses], Cause = new bool[houses], Watched = new int[n], OathReady = v.Turn + 3,
             };
-            h.Relations[v.Seat] = r.Relation; h.TruceEnds[v.Seat] = r.TruceEnds; h.Feuds = [.. Enumerable.Range(0, houses).Select(o => new Feud { Heat = o == v.Seat ? r.Heat : r.Feuds?.Contains(o) == true ? Balance.BloodFeud + 10 : 0, Quiet = v.Turn + 3 })];
+            h.Relations[v.Seat] = r.Relation; h.TruceEnds[v.Seat] = r.TruceEnds; h.Feuds = [.. Enumerable.Range(0, houses).Select(o => new Feud { Heat = o == v.Seat ? r.Heat : r.Feuds?.Contains(o) == true ? Balance.BloodFeud + 10 : 0, Quiet = v.Turn + 3, Since = o == v.Seat && v.Seat < v.Me.Feuds.Length && seat < v.Me.Feuds.Length ? v.Me.Feuds[seat].Since : 0, Over = o == v.Seat && seat < v.Me.Feuds.Length ? v.Me.Feuds[seat].Over : "", Kept = o == v.Seat ? r.Kept : 0 })];
             if (r.Lancer != null) { h.Lancer = r.Lancer.Copy(); h.Lancer.Loyalty = 58; }
             if (v.Me.Claiming) h.Cause[v.Seat] = true; foreach (var o in v.Rivals) if (o != r && o.Claiming) h.Cause[o.Seat] = true;
             s.Houses.Add(h);

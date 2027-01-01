@@ -54,7 +54,7 @@ public sealed class Foresight
     }
 
     /// <summary>The plan that follows from these scores, or nothing if it has been tried already.</summary>
-    Plan? Make(Planner mind, double[] scores, List<Order> start) { var orders = mind.Pick(scores, start); return known.Add(Key(orders)) ? new(mind, scores, start, orders) { Whim = d.Slack <= 0 ? 0 : d.Slack * Math.Sqrt(-2 * Math.Log(1 - whims.Unit())) * Math.Cos(2 * Math.PI * whims.Unit()) } : null; }
+    Plan? Make(Planner mind, double[] scores, List<Order> start) { var orders = mind.Pick(scores, start); return known.Add(Key(orders)) ? new(mind, scores, start, orders) { Whim = mind.Taste(orders) + (d.Slack <= 0 ? 0 : d.Slack * Math.Sqrt(-2 * Math.Log(1 - whims.Unit())) * Math.Cos(2 * Math.PI * whims.Unit())) } : null; }
 
     /// <summary>Plans that differ from this one by a single thing: one of its ideas is dropped, or another idea comes first.</summary>
     List<Plan> Around(Plan p)
@@ -65,7 +65,7 @@ public sealed class Foresight
         // A claim is the greatest decision of all, so the opposite is always looked at.
         if (p.Start.Find(o => o.Kind == OrderKind.PressClaim) is { } claim) Add(p.Scores, [.. p.Start.Where(o => o != claim)]); else if (!v.Me.Claiming && Checker.ClaimProblem(v) == null) Add(p.Scores, [.. p.Start, new(OrderKind.PressClaim)]);
         foreach (var o in p.Start)
-            if (o.Kind == OrderKind.Answer && v.Me.Decisions.Find(x => x.Id == o.Decision) is { } q) { for (int k = 0; k < Events.Of(q.Key).Options.Length; k++) if (k != o.Choice) Add(p.Scores, [.. p.Start.Select(x => x == o ? o with { Choice = k, Stances = "" } : x)]); }
+            if (o.Kind == OrderKind.Answer && v.Me.Decisions.Find(x => x.Id == o.Decision) is { } q) { /* Truces are signed for the reasons that the screen gives. */ if (q.Key is "truce" or "guest") continue; for (int k = 0; k < Events.Of(q.Key).Options.Length; k++) if (k != o.Choice) Add(p.Scores, [.. p.Start.Select(x => x == o ? o with { Choice = k, Stances = "" } : x)]); }
             else if (d.Wide && o.Kind is not (OrderKind.Answer or OrderKind.PressClaim)) Add(p.Scores, [.. p.Start.Where(x => x != o)]);
         double Interest(int i) => ideas[i].Score > 0 ? ideas[i].Score : -.6 * ideas[i].Score;
         var order = Enumerable.Range(0, ideas.Count).Where(i => p.Scores[i] != 0).OrderByDescending(Interest).ToList(); var inside = order.Where(In).ToList(); var outside = order.Where(i => !In(i)).ToList();

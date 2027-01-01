@@ -49,7 +49,7 @@ static class BroadcastTests
                 var turns = Enumerable.Range(0, v.Turn + 2).Select(t => Broadcast.Of(v, t)).ToList(); int last = Broadcast.Last(v); Must(turns[last].Count > 0 || v.Me.News.All(n => n.Turn < last), "an empty turn");
                 foreach (var n in v.Me.News)
                 {
-                    Must(n.Tale != null, "no tale: " + n.Text); var at = turns[Math.Clamp(n.Turn, 1, last)]; int found = at.Count(s => s.Facts.Contains(n.Text)), told = v.Me.News.Count(x => x.Turn == n.Turn && x.Text == n.Text); Must(found >= 1 && found <= told, $"{found} stories with: {n.Text}");
+                    Must(n.Tale != null, "no tale: " + n.Text); var at = turns[Math.Clamp(n.Turn, 1, last)]; int found = at.Count(s => s.Facts.Contains(n.Text)), told = v.Me.News.Count(x => x.Turn == n.Turn && x.Text.Contains(n.Text)); Must(found >= 1 && found <= told, $"{found} stories with: {n.Text}");
                 }
                 Must(turns.Sum(t => t.Count) <= v.Me.News.Count, "more stories than news");
                 for (int t = 0; t < turns.Count; t++)
@@ -70,7 +70,7 @@ static class BroadcastTests
                 foreach (var key in Broadcast.Script.Select(x => x.Key).Distinct())
                 {
                     var words = key.Replace(" failed", "").Split(' '); int head = key.StartsWith("screens end") ? 2 : words[0] is "uprising" or "duel" or "hostage" or "betrayal" or "triumph" or "reform" or "truth" or "docks" or "screens" or "base" or "mines" or "rumor" or "end" or "choice" or "fleet" || key.StartsWith("cruelty ") && key != "cruelty over" ? 1 : words.Length;
-                    var details = key switch { "wardeclared" => ["", "broken", "both", "claim", "cause", "greed"], "claimed" or "appoint" => ["", "imperator", "politico", "heir"], "war band" => ["", "free"], _ when words[0] == "fleet" => [string.Join(' ', words[head..]), string.Join(' ', words[head..]) + " ship"], _ when words[0] == "base" => [words[1], words[1] + " city"], _ => new[] { string.Join(' ', words[head..]) } };
+                    var details = key switch { "wardeclared" => ["", "broken", "both", "claim", "cause", "greed", "league", "word"], "claimed" or "appoint" => ["", "imperator", "politico", "heir"], "war band" => ["", "free"], _ when words[0] == "fleet" => [string.Join(' ', words[head..]), string.Join(' ', words[head..]) + " ship"], _ when words[0] == "base" => [words[1], words[1] + " city"], _ => new[] { string.Join(' ', words[head..]) } };
                     int[] places = key is "claimed" or "wardeclared" or "truce" or "duel refused" ? [-1] : key.StartsWith("docks") ? [Lore.Phobos] : [Lore.Lykos, Lore.Phobos, Lore.Agea, Lore.SouthernIce, Lore.Citadel, Lore.VenusYards, Lore.Americas, Lore.Ceres];
                     for (int i = 0; i < (key.StartsWith("battle") || key.StartsWith("ironrain") || key is "joined" or "wardeclared" ? 900 : words[0] is "duel" or "fleet" ? 300 : 100); i++)
                     {

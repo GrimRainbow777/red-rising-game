@@ -234,6 +234,12 @@ Sworn today, gone tomorrow | {D} still had the treaty on the wall. {A} has other
 @claim > Society fleet amarant
 {A} says no to a crown | {D} reaches for {Seat}, and {A} reaches for the sword. So the Society remains a place where nobody rises unwatched.
 {D} will not rule in peace | A claim is an invitation. {A} has accepted it, with fleets.
+@league > Society fleet amarant
+{A} joins the ranks | {D} has grown taller than all others, and {A} has come with a saw. So did everybody with a fleet and a good memory for maps.
+One more against {D} | {A} has counted provinces, and then it has counted friends. It is enough for a war against {D}, and nobody asks for a better reason.
+@word > Society fleet table
+{A} has not forgotten | {D} once gave {A} its word, and then took it back with fleets. Today {A} sends the answer. It has been lying ready for some time.
+{D} is paid for a broken word | The truce is long gone, the memory is not. {A} marches against {D}, and our guests find that quite in order.
 @both
 Two gloves, one table | {A} and {D} have declared war on each other in the same hour. Each says that the other was first. The clocks have been taken away.
 At last they agree | {A} and {D} want the same thing, and it is a war. Nobody has to be blamed. We thank both Houses for the clear pictures.
@@ -250,6 +256,22 @@ War over nothing | That is what they call it in the Senate. {A} calls it history
 Fleets are being fueled | {A} and {D} no longer greet each other. Citizens are asked to keep calm and to keep buying.
 @fave
 {A} has had enough of {D} | When {A} loses patience, the Society should ask what {D} has done. We have asked. The answer will follow as soon as it is written.
+
+[league] Society senate amarant,table 72 | All Houses against {d}
+@onus
+They are all looking at {Me} | The other Houses have sat at one table, and for once they agreed before the soup. {Me} holds {N} provinces. They would like it to hold fewer.
+{Me} stands alone | Whoever grows so large makes friends of its enemies. The other Houses have closed ranks, and their heralds are sharing a ship to save fuel.
+@
+Together against {D} | {N} provinces are too many for one House, say all who have fewer. They have closed ranks. Nobody had to explain the map to them.
+The others have counted | {D} holds {N} provinces. So old rivals bow to each other tonight, rather stiffly, and every fleet has the same name on its orders.
+Too tall for this ballroom | {D} looks down on everybody, and everybody has noticed. The other Houses have closed ranks against it, until it fits through the door again.
+
+[league over] Society senate amarant,table 46 | The ranks against {d} open
+@onus
+They let {Me} be | The other Houses have measured {Me} again, and find it bearable. The heralds have gone home, each in a ship of its own.
+@
+{D} is one of many again | It no longer towers over anybody. The Houses that had closed ranks against it have remembered how little they like each other.
+The great friendship is over | {D} has shrunk to a size that one can live with. Its enemies have shaken hands, counted their fingers, and gone home.
 
 [truce] Society treaty amarant 58 | Truce between {a} and {d}
 @ours loved

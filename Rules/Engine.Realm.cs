@@ -9,7 +9,7 @@ public sealed partial class Engine
         switch (o.Kind)
         {
             case OrderKind.Cruelty: Drive(h, S.Regions[o.Region], Balance.CrueltyOf(o.Key)!); break;
-            case OrderKind.Hostage: S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "guest", FromHouse = h.Seat, Person = o.Person }); Tell(h, NewsKind.Politics, $"Your offer of a guest has reached {NameOf(S.Houses[o.House])}.", tale: new("truce sent") { On = o.House }); break;
+            case OrderKind.Hostage: Remember(h); h.Feuds[o.House].Asked = S.Turn; S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "guest", FromHouse = h.Seat, Person = o.Person }); Tell(h, NewsKind.Politics, $"Your offer of a guest has reached {NameOf(S.Houses[o.House])}.", tale: new("truce sent") { On = o.House }); break;
             case OrderKind.SendHome: if (Guests(h).FirstOrDefault(g => g.Who.Id == o.Person) is { Who: not null } x) { if (o.Choice == Balance.GuestDead) Murder(h, x.From, x.Who); else Release(h, x.From, x.Who, kindly: true); } break;
             case OrderKind.Truth: TellTruth(h, o); break;
         }
@@ -156,7 +156,7 @@ public sealed partial class Engine
     {
         Infamy(host, Balance.MurderShame); host.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); host.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in host.Circle) x.AddLoyalty(-Balance.MurderCircle);
         foreach (var x in Alive.Where(x => x != host)) x.Cause[host.Seat] = true; Offend(from, host); from.Broken.Add(host.Seat);
-        if (from.Relations[host.Seat] != Relation.War) { from.Relations[host.Seat] = host.Relations[from.Seat] = Relation.War; from.Cause[host.Seat] = false; }
+        if (from.Relations[host.Seat] != Relation.War) { from.Relations[host.Seat] = host.Relations[from.Seat] = Relation.War; from.Cause[host.Seat] = false; Begin(from, host, "blood"); }
         Blood(host, from, Balance.BloodGuest, $"You killed {p.Name}, who was your guest.", $"They killed {p.Name}, who was their guest.");
         Show(HappeningKind.Hostage, NewsKind.War, $"{p.Name} ate at the table of {NameOf(host)} as a guest, and will not be coming home. {NameOf(from)} is at war with them, and every House in the Society has a just cause.", attacker: from.Seat, defender: host.Seat, detail: "killed", tale: new("") { Who = p.Name });
         Replace(from, p);

@@ -13,7 +13,7 @@ public static class Save
         catch (JsonException e) { throw new InvalidDataException("This save cannot be read.", e); }
         if (s.Version != GameState.CurrentVersion || s.Regions.Count != Lore.Count(s.Config.Map) || s.Houses.Count != s.Config.Seats.Count) throw new InvalidDataException("This save does not fit this version of the game.");
         // A damaged file can still be well formed. With a holder or a question that does not exist the match would stop on a dead screen.
-        if (s.Turn < 1 || s.Houses.Any(h => h.Circle == null || h.Decisions == null || h.Decisions.Any(d => Events.All.All(e => e.Key != d.Key))) || s.Regions.Any(r => r.Owner < Region.Rebels || r.Owner >= s.Houses.Count)) throw new InvalidDataException("This save is damaged.");
+        if (s.Turn < 1 || s.League < -1 || s.League >= s.Houses.Count || s.Houses.Any(h => h.Circle == null || h.Decisions == null || h.Decisions.Any(d => Events.All.All(e => e.Key != d.Key))) || s.Regions.Any(r => r.Owner < Region.Rebels || r.Owner >= s.Houses.Count)) throw new InvalidDataException("This save is damaged.");
         return s;
     }
     // Orders travel in this form too, once there is a network to send them over.

@@ -14,32 +14,6 @@ public static class Ai
     public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill, Leaning lean) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, skill, lean).Run();
 }
 
-/// <summary>
-/// What a House likes to do, compared with the average of 1. War also counts for the declaration, Guard for garrisons and forts, Trust for truces.
-/// </summary>
-public sealed record Character(double War = 1, double Court = 1, double Build = 1, double Law = 1, double Scheme = 1, double Duel = 1, double Guard = 1, double Trust = 1)
-{
-    public static Character Of(HouseId h) => h switch
-    {
-        HouseId.Augustus => new(War: 1.05, Law: 1.5, Scheme: 1.3, Trust: .8),
-        HouseId.Bellona => new(War: 1.25, Court: .8, Scheme: .3, Duel: 1.8, Trust: .8),
-        HouseId.Julii => new(War: .85, Build: 1.4, Scheme: 1.5, Duel: .5, Trust: 1.2),
-        HouseId.Lune => new(War: .95, Court: 1.25, Law: 1.3, Duel: .8),
-        HouseId.Telemanus => new(War: .95, Court: 1.1, Scheme: 0, Guard: 1.15, Trust: 1.6),
-        _ => new(War: .85, Build: 1.15, Scheme: .7, Guard: 1.25, Trust: 1.2),
-    };
-    /// <summary>The same in words, for the player.</summary>
-    public static string Manner(HouseId h) => h switch
-    {
-        HouseId.Augustus => "Ambitious. Passes laws early, buys people and breaks truces when they stop being useful.",
-        HouseId.Bellona => "Warlike. Attacks first, settles quarrels with duels and despises bribes.",
-        HouseId.Julii => "Calculating. Builds and buys, and prefers a bribe to a battle.",
-        HouseId.Lune => "Courtly. Wins minor Houses with words and rules by law.",
-        HouseId.Telemanus => "Loyal. Guards what it holds, accepts fair truces and never bribes.",
-        _ => "Patient. Fortifies, builds and lets others tire themselves out.",
-    };
-}
-
 /// <summary>One turn of thinking. Everything worth doing becomes an idea with a score, and the best ideas are taken until commands or money run out.</summary>
 public sealed partial class Planner
 {
@@ -70,7 +44,7 @@ public sealed partial class Planner
         rng = new Rng(seed ^ (ulong)(v.Turn * 7919 + v.Seat * 104729));
         slack = harsh ? .05 : .6; after = v.Turns - v.Turn;
         mine = v.Mine.ToList(); held = mine.Count; progress = v.Turn / (double)v.Turns;
-        self = Character.Of(me.Id); aggression = self.War * lean.War;
+        self = lean.Faceless ? new() : Character.Of(me.Id); aggression = self.War * lean.War;
         quality = Balance.TroopQuality(me); home = Balance.HomeGround(me.Id) * Balance.LastStand(held);
         flies = me.Mood(Color.Blue).Obedience < Obedience.Striking;
         rivals = new RivalView?[v.Rivals.Count + 1]; rivalForce = new double[rivals.Length];
@@ -171,7 +145,7 @@ public sealed partial class Planner
 
     bool Try(Order o) { if (Checker.Problem(v, orders, o) != null) return false; orders.Add(o); return true; }
     void Idea(double score, Order o, int target = -1) => Plan(score, [o], target);
-    void Plan(double score, Order[] plan, int target = -1) { if (score > 0) ideas.Add((score * rng.Range(1 - slack, 1 + slack), target, plan)); }
+    void Plan(double score, Order[] plan, int target = -1) { if (score > 0) ideas.Add((score * Likes(plan, target) * rng.Range(1 - slack, 1 + slack), target, plan)); }
 
     public List<Order> Run() { Think(); return Pick(); }
 
@@ -333,7 +307,7 @@ public sealed partial class Planner
             double limit = urgent ? Math.Max(.3, wish - .12 * (1 + claimant!.ClaimTurns)) : wish;
             double worth = Worth(t);
             double will = rival == null || rival.Relation == Relation.War ? 1 : WarAppetite(rival) * lean.Appetite;
-            if (Wide && will <= 0) will = .3; if (will <= 0 || t.Troops == null && v.Borders(t.Id)) continue;
+            if (will <= 0 || t.Troops == null && v.Borders(t.Id)) continue;
 
             var columns = Columns(t);
             double sum = 0, odds = 0; int used = 0;
@@ -417,24 +391,17 @@ public sealed partial class Planner
         if (odds > .35) Idea(worth * odds * .55 * lean.Fleet, new Order(OrderKind.Fleet) { World = next, Choice = way });
     }
 
-    /// <summary>One House is so much larger than an equal share that the small ones can only stop it together. Harsh Houses trust nobody enough for that.</summary>
-    bool RunsAway(RivalView r)
-    {
-        int houses = 1, all = held; foreach (var x in v.Rivals) if (x.Alive) { houses++; all += x.Regions; }
-        return !gentle && !harsh && r == leader && houses > 2 && r.Regions * houses > 1.3 * all && held * houses <= all;
-    }
-
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)
     {
         if (r.Human && !r.Claiming && progress < Balance.Welcome(skill, v.Map) && (gentle || r.Regions <= held)) return 0; // nobody waits for a person who is already ahead
         if (r.Claiming) return gentle ? .7 : 1.2;
         if (claimant != null || me.Claiming) return 0;
-        if (RunsAway(r)) return 1.5; if (harsh && after < 3) return 1; // the Senate is about to count provinces
+        if (v.League == r.Seat && !gentle) return 1.5; if (Fresh(r)) return 0; if (harsh && after < 3) return 1; // the Senate is about to count provinces
         double w = .75;
         bool room = v.Regions.Any(x => x.Owner == Region.Minor && v.Borders(x.Id));
         w *= room ? .75 : 1.15;
-        if (r.Feud) w *= Balance.FeudWar;
+        w *= Grudge(r.Seat);
         if (r.HasCause) w *= 1.3;
         else if (me.Standing < 30) w *= .6;
         if (r == leader) w *= .9;
@@ -559,39 +526,28 @@ public sealed partial class Planner
 
     void Diplomacy()
     {
-        double total = mine.Sum(x => x.Troops ?? 0);
         bool spare = me.Influence > 35;
         foreach (var r in v.Rivals)
         {
             if (!r.Alive || r.Human && progress < Balance.Welcome(skill, v.Map)) continue;
-            bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
-            if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && !r.Remembers && !Blood(r) && rng.Chance(gentle ? .25 : .45)) OfferPeace(r);
+            if (r.Relation == Relation.War) OfferPeace(r);
             var champion = r.Circle.Serving(Office.Heir);
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (champion?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
             // To the death only when the odds are clear, because the own champion may be the one who dies.
-            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0) - (1 - lean.Duel) * 40, new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield, Stances = Fight(champion), Mercy = Spares(champion) });
-            if (r.Circle.Any(p => p.GuestOf < 0) && spare && self.Scheme > 0)
+            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * (18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0) - (1 - lean.Duel) * 40), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield, Stances = Fight(champion), Mercy = Spares(champion) });
+            int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.Serving(Office.Politico)?.Cunning ?? 3;
+            if (r.Circle.Any(p => p.GuestOf < 0) && spare && Bribes(r, cunning, guard))
             {
-                int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.Serving(Office.Politico)?.Cunning ?? 3;
                 var mark = gentle ? rng.Pick(r.Circle.Where(p => p.GuestOf < 0).ToList()) : r.Circle.Where(p => p.GuestOf < 0).MinBy(p => (p.Trait == Trait.Devoted ? 20 : p.Trait == Trait.Proud ? -6 : 0) + (int)p.Office * 2)!;
                 Idea((12 + (cunning - guard) * 5 + (r.Claiming ? 20 : 0) + (r.Relation == Relation.War ? 8 : 0) + (r == leader ? 6 : 0)) * self.Scheme * lean.Bribe, new Order(OrderKind.Suborn) { House = r.Seat, Person = mark.Id });
             }
         }
     }
 
-    bool WantsPeace(RivalView r, double total, bool touches)
-    {
-        if (claimant != null) return true; // everyone else can wait
-        if (!touches) return true; if (RunsAway(r)) return false;
-        double strength = total * quality / Math.Max(1, r.Regions * 5.0 * rivalForce[r.Seat]);
-        bool tired = me.Mood(Color.Red).Hold < 50 || me.Mood(Color.Gray).Hold < 50;
-        return strength < (gentle ? .6 : wars > 1 ? 1.1 : .75) * self.Trust * lean.Peace || tired && strength < 1.2 * self.Trust * lean.Peace;
-    }
-
     /// <summary>What a cautious planner does not even consider, for a House that can find out whether it would work.</summary>
     void Unlikely()
     {
-        foreach (var r in v.Rivals.Where(r => r.Alive)) if (r.Relation == Relation.War) Maybe(60, [new(OrderKind.OfferTruce) { House = r.Seat }]);
+        foreach (var r in v.Rivals.Where(r => r.Alive)) if (Asks(r) && Peace(r).Ratio < 1.6) Maybe(60, [new(OrderKind.OfferTruce) { House = r.Seat }]);
         foreach (var r in mine.OrderByDescending(r => threat[r.Id]).Take(3)) { int most = (int)Math.Min(Balance.MostRecruits, Math.Min(me.Credits / Math.Max(1, Balance.PriceOf(me, new Order(OrderKind.Recruit) { Region = r.Id, Amount = 1 }).Credits), me.Helium / 3)); if (most > 1) Maybe(40 + threat[r.Id], [new(OrderKind.Recruit) { Region = r.Id, Amount = most }]); }
         if (me.Helium > 25) Maybe(45, [new(OrderKind.Sell) { Amount = (int)Math.Min(Checker.MaxSale, me.Helium - 12) }]);
         foreach (var r in mine.OrderByDescending(r => Lore.Regions[r.Id].Helium - 2 * r.Mines).Take(2)) if (!me.Strikes(r.Id)) Maybe(35, [new(OrderKind.Build) { Region = r.Id, Works = Works.Mines }]);
@@ -608,12 +564,7 @@ public sealed partial class Planner
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (rival?.Circle.Serving(Office.Heir)?.Blade ?? 5) + (rival?.Id == HouseId.Bellona ? 1 : 0);
             return my >= his - (d.Key == "yield" ? 5 : 2) || me.Id == HouseId.Bellona ? 0 : 1;
         }
-        if (d.Key == "truce")
-        {
-            if (rival == null || rival.Claiming || Resents(rival) || Hates(rival)) return 1;
-            bool touches = v.Regions.Any(x => x.Owner == rival.Seat && v.Borders(x.Id));
-            return WantsPeace(rival, mine.Sum(x => x.Troops ?? 0) * .85, touches) ? 0 : 1;
-        }
+        if (d.Key == "truce") return rival != null && Peace(rival).Yes ? 0 : 1;
         if (d.Key == "guest") return ChooseGuest(rival); if (d.Key is "base" or "refuge") return ChooseBase(d);
         if (gentle) return rng.Int(options.Length);
         // Whoever pays for peace has better things to do than to hate: a war elsewhere, or a claim.

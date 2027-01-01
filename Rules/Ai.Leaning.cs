@@ -74,4 +74,6 @@ public sealed record Leaning
     public double Rich { get; init; } = 9999;
     public double Claim { get; init; } = .35;
     public double Guard { get; init; } = 5;
+    /// <summary>For experiments: a House that plays without its character, to find out what the character costs.</summary>
+    public bool Faceless { get; init; }
 }
