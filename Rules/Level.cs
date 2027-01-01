@@ -22,17 +22,17 @@ public sealed record Level(Difficulty Difficulty, string Name, string For, strin
     [
         new(Difficulty.Gentle, "Gentle", "For a first match.", "They think simply, send one column at a time and misjudge their chances. If you claim the seat, they are slow to wake up.", null, Leaning.Plain, Wit.Simple)
             { Noise = .6, Purse = new(.35, .2, .55), Calm = [.3, .4, .6, .6], Patient = true, Courtesy = .25, ClaimFrom = .6, Doze = .5 },
-        new(Difficulty.Fair, "Fair", "For whoever knows the rules.", "They guard what matters, but they misjudge a thing now and then. If one House runs away from all others, the small ones stand together against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
-            { Noise = .6, Purse = new(.6, .3, 1.5), Calm = [0, .3, .35, .35], Courtesy = .25, Together = 1.3 },
-        new(Difficulty.Stern, "Stern", "For whoever wins on Fair.", "They make mistakes, but they need no help and spare nobody. If one House runs away from all others, the small ones stand together against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
-            { Noise = 1, Together = 1.2 },
-        new(Difficulty.Harsh, "Harsh", "For the experienced.", "Before they act they try several plans in their heads, and think of the turn after this one. They waste little and forgive nothing.", new Depth(40) { Rounds = 1, Slack = .3, Leanings = [.. Leaning.Moods.Select(m => Between(Leaning.Plain, m, .2))] }, Leaning.Keen),
-        new(Difficulty.Peerless, "Peerless", "For the best.", "Before they act they try hundreds of plans in their heads, and ask what you could do about each. This is the best they have. Expect to lose.", new Depth(), Leaning.Keen),
+        new(Difficulty.Fair, "Fair", "For whoever knows the rules.", "They guard what matters, but they misjudge a thing now and then. If one House towers over all others, the rest close ranks against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
+            { Noise = .6, Purse = new(.6, .3, 1.5), Calm = [0, .3, .35, .35], Courtesy = .25 },
+        new(Difficulty.Stern, "Stern", "For whoever wins on Fair.", "They make mistakes, but they need no help and spare nobody. If one House towers over all others, the rest close ranks against it.", null, Between(Leaning.Plain, Leaning.Keen, 0), Wit.Sound)
+            { Noise = 1 },
+        new(Difficulty.Harsh, "Harsh", "For the experienced.", "Before they act they try several plans in their heads, and think of the turn after this one. They waste little and forgive nothing.", new Depth(40) { Rounds = 1, Slack = .3, Leanings = [.. Leaning.Moods.Select(m => Between(Leaning.Plain, m, .2))] }, Leaning.Keen) { Peace = 2.7 },
+        new(Difficulty.Peerless, "Peerless", "For the best.", "Before they act they try hundreds of plans in their heads, and ask what you could do about each. This is the best they have. Expect to lose.", new Depth(), Leaning.Keen) { Peace = 2.7 },
     ];
     /// <summary>Leanings that lie between two others: 0 is the first, 1 the second. The habits that keep a House from looking foolish are always those of the second: it does not sell the helium-3 that its attacks need, and claims only a seat that it can hold.</summary>
     public static Leaning Between(Leaning a, Leaning b, double t)
     {
-        var x = b with { }; foreach (var p in typeof(Leaning).GetProperties()) if (p is { CanWrite: true, Name: not (nameof(Leaning.Fuel) or nameof(Leaning.Rich) or nameof(Leaning.Claim) or nameof(Leaning.Guard)) }) p.SetValue(x, (double)p.GetValue(a)! * (1 - t) + (double)p.GetValue(b)! * t); return x;
+        var x = b with { }; foreach (var p in typeof(Leaning).GetProperties()) if (p.PropertyType == typeof(double) && p is { CanWrite: true, Name: not (nameof(Leaning.Fuel) or nameof(Leaning.Rich) or nameof(Leaning.Claim) or nameof(Leaning.Guard)) }) p.SetValue(x, (double)p.GetValue(a)! * (1 - t) + (double)p.GetValue(b)! * t); return x;
     }
     static readonly Level[] by = [.. All.OrderBy(l => l.Difficulty)];
     public static Level Of(Difficulty d) => by[(int)d];
@@ -65,8 +65,8 @@ public sealed record Level(Difficulty Difficulty, string Name, string For, strin
     /// <summary>The share of a claim that goes by before they declare war on whoever made it, and the same in turns.</summary>
     public double Doze { get; init; }
     public int Dozes(int hold) => (int)(Doze * hold);
-    /// <summary>How many times an equal share of all land a House may hold before the small ones stand together against it, or 0 when they never do.</summary>
-    public double Together { get; init; }
+    /// <summary>How readily they sign a truce when nothing but legions speaks against it. Whoever plans well would rather fight one war at a time.</summary>
+    public double Peace { get; init; } = 1;
 }
 
 /// <summary>The door to the computer Houses. Whoever runs a match asks here what they do, on this computer or on the one that hosts an online match.</summary>

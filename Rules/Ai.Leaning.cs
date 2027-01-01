@@ -11,7 +11,7 @@ public sealed record Leaning
     public static readonly Leaning Keen = new()
     {
         Hold = 67.267, Favor = 0.978, RedCare = 70.239, Threat = 1.167, ReliefFrom = 34.921, Relief = 0.711, Crack = 0.724, Spy = 0.941, Hunt = 0.963, Reward = 1.131, War = 1.694, Odds = 0.848, Cover = 0.174, Throne = 5.48, Appetite = 5.771, Second = 0.118, Seat = 0.88, Leader = 1.277,
-        Land = 1.019, Rain = 1.794, Fleet = 0.85, Raise = 0.966, Idle = 11.991, Purse = 4.945, Move = 1.17, Gather = 0.899, Build = 1.497, Forts = 1.215, Court = 0.947, Law = 1.417, Duel = 1.432, Bribe = 1.134, Screens = 0.909, Peace = 2.706, Fuel = 2.033, Rich = 270.573, Claim = 0.711, Guard = 9.302,
+        Land = 1.019, Rain = 1.794, Fleet = 0.85, Raise = 0.966, Idle = 11.991, Purse = 4.945, Move = 1.17, Gather = 0.899, Build = 1.497, Forts = 1.215, Court = 0.947, Law = 1.417, Duel = 1.432, Bribe = 1.134, Screens = 0.909, Fuel = 2.033, Rich = 270.573, Claim = 0.711, Guard = 9.302,
     };
     /// <summary>The same House in other moods: on the attack, behind walls, building, after the throne, after land, close to the Reds, against the leader, at court, and with the fleet. A House that looks ahead starts from the plans of all of them.</summary>
     public static readonly Leaning[] Moods =
@@ -23,7 +23,7 @@ public sealed record Leaning
         Keen with { Throne = 2 * Keen.Throne, Seat = 1.8 * Keen.Seat, Odds = .9 * Keen.Odds, Land = .85 * Keen.Land },
         Keen with { Land = 1.6 * Keen.Land, War = 1.2 * Keen.War, Build = .75 * Keen.Build, Second = 1.5 * Keen.Second },
         Keen with { Relief = 1.7 * Keen.Relief, Crack = 1.4 * Keen.Crack, Hunt = 1.4 * Keen.Hunt, Favor = 1.4 * Keen.Favor, Raise = .9 * Keen.Raise },
-        Keen with { Leader = 2 * Keen.Leader, Peace = .6 * Keen.Peace, War = 1.3 * Keen.War, Spy = 1.4 * Keen.Spy },
+        Keen with { Leader = 2 * Keen.Leader, War = 1.3 * Keen.War, Spy = 1.4 * Keen.Spy },
         Keen with { Court = 1.8 * Keen.Court, Law = 1.6 * Keen.Law, Duel = 1.5 * Keen.Duel, Bribe = 1.5 * Keen.Bribe, Favor = 1.2 * Keen.Favor },
         Keen with { Rain = 1.9 * Keen.Rain, Fleet = 1.8 * Keen.Fleet, Fuel = 1.5 * Keen.Fuel },
     ];
@@ -61,7 +61,7 @@ public sealed record Leaning
     public double Move { get; init; } = 1;
     public double Gather { get; init; } = 1;
 
-    // The rest: buildings, forts, minor Houses, laws, duels, bribes, screens, how readily it makes peace, the helium-3 it keeps, the credits above which it sells none, and how safe the throne should be for a claim.
+    // The rest: buildings, forts, minor Houses, laws, duels, bribes, screens, the helium-3 it keeps, the credits above which it sells none, and how safe the throne should be for a claim.
     public double Build { get; init; } = 1;
     public double Forts { get; init; } = 1;
     public double Court { get; init; } = 1;
@@ -69,9 +69,10 @@ public sealed record Leaning
     public double Duel { get; init; } = 1;
     public double Bribe { get; init; } = 1;
     public double Screens { get; init; } = 1;
-    public double Peace { get; init; } = 1;
     public double Fuel { get; init; } = 1;
     public double Rich { get; init; } = 9999;
     public double Claim { get; init; } = .35;
     public double Guard { get; init; } = 5;
+    /// <summary>For experiments: a House that plays without its character, to find out what the character costs.</summary>
+    public bool Faceless { get; init; }
 }

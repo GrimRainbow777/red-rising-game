@@ -6,7 +6,7 @@ public static class Fork
     public static GameState Of(GameState s) => new()
     {
         Version = s.Version, Config = s.Config, Turn = s.Turn, RngState = s.RngState, NextId = s.NextId, Houses = [.. s.Houses.Select(Of)], Regions = [.. s.Regions.Select(Of)],
-        RisingPublic = s.RisingPublic, Base = s.Base, Refugees = s.Refugees, Rumor = s.Rumor, DockRule = s.DockRule, DockMaster = s.DockMaster, TruthTold = s.TruthTold, Scepter = s.Scepter, Outcome = s.Outcome, Winner = s.Winner, Lesson = s.Lesson,
+        RisingPublic = s.RisingPublic, Base = s.Base, Refugees = s.Refugees, Rumor = s.Rumor, DockRule = s.DockRule, DockMaster = s.DockMaster, TruthTold = s.TruthTold, Scepter = s.Scepter, League = s.League, Outcome = s.Outcome, Winner = s.Winner, Lesson = s.Lesson,
     };
     static Region Of(Region r) => new()
     {

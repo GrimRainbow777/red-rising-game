@@ -91,6 +91,7 @@ public static partial class Speech
     public static HashSet<string> OfRival(PlayerView v, RivalView r)
     {
         var t = new HashSet<string> { r.Id.ToString().ToLowerInvariant(), r.Relation.ToString().ToLowerInvariant() }; if (r.Claiming) t.Add("claim"); if (r.HasCause && r.Relation == Relation.Peace) t.Add("cause"); if (v.Mine.Count() < 3) t.Add("weak"); if (r.Remembers) { t.Add("broken"); t.Remove("peace"); } if (r.Feud) { t.Add("feud"); t.Remove("peace"); }
+        if (v.League == v.Seat && r.Relation != Relation.Truce) { t.Add("league"); t.Remove("peace"); } if (r.Broken > 0 && !r.Remembers) { t.Add("betrayed"); t.Remove("peace"); } else if (r.Seat < v.Me.Feuds.Length && v.Me.Feuds[r.Seat].Kept > 0 && !r.Feud && r.Relation != Relation.War) t.Add("kept");
         if (v.Me.Circle.Any(p => p.GuestOf == r.Seat)) t.Add("guest"); return t;
     }
     /// <summary>Who speaks for a Color before the player.</summary>

@@ -112,6 +112,7 @@ public sealed class RivalsWindow : GameWindow
         if (FeudText.Word(r) is { } blood) Tag(Plate("mourning", $"{blood}, {r.Heat:0}", r.Feud ? Ui.Bad : Ui.Warn, FeudText.Tip(r)));
         if (r.HasCause && !r.Remembers && !r.Feud && r.Relation != Relation.War) Tag(Plate("cause", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (r.Remembers) Tag(Plate("grudge", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
+        if (V.League == r.Seat) Tag(Plate("war", "All against them", Ui.Warn, $"Closed ranks\nThis House towers over all others, so they stand together against it for as long as it holds more than {League.Calm(V)} provinces."));
         if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Senate stands behind whoever carries it. A claim of theirs is won after {r.ClaimHold} turns."));
         if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) Tag(Plate("praetorian", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
     }

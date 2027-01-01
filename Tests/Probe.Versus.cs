@@ -7,7 +7,7 @@ static partial class Probe
     /// <summary>A way to think, written as "rollouts=400,rounds=6". What is left out stays as it is in the game. "quick" is the quick planner alone.</summary>
     static (string Name, Func<GameState, int, ulong, List<Order>> Think) Thinker(string text)
     {
-        if (text == "quick") return (text, (s, seat, seed) => Ai.Decide(PlayerView.Light(s, seat), seed, Difficulty.Harsh, Leaning.Keen)); if (text == "plain") return (text, (s, seat, seed) => Ai.Decide(PlayerView.Light(s, seat), seed, Difficulty.Harsh)); if (text.StartsWith("old") && Older != null) return (text, Older(text)); var d = new Depth();
+        if (text == "quick") return (text, (s, seat, seed) => Ai.Decide(PlayerView.Light(s, seat), seed, Difficulty.Harsh, Leaning.Keen)); if (text == "plain") return (text, (s, seat, seed) => Ai.Decide(PlayerView.Light(s, seat), seed, Difficulty.Harsh, Leaning.Plain)); if (text.StartsWith("old") && Older != null) return (text, Older(text)); var d = new Depth();
         foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries).Where(p => p.Contains('='))) { var kv = part.Split('='); var p = typeof(Depth).GetProperties().First(p => p.Name.Equals(kv[0], StringComparison.OrdinalIgnoreCase)); p.SetValue(d, p.PropertyType == typeof(bool) ? kv[1] == "1" : Convert.ChangeType(kv[1], p.PropertyType, CultureInfo.InvariantCulture)); }
         return (text == "" ? "as in the game" : text, (s, seat, seed) => Foresight.Decide(PlayerView.For(s, seat), seed, d));
     }

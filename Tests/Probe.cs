@@ -17,12 +17,14 @@ static partial class Probe
                    t:quick t:rollouts=400,rounds=6 (any number of them)   rest=quick   maps=m4 n=40   dice=60 end=12 every=4 (turns)
           fight    Whole matches: team Houses think in one way, all others in another.   one=rollouts=400 rest=quick team=1 maps=m4 n=100
           blunders What a person would laugh at, such as legions marching to and fro, for each 100 turns of a House.   one=quick maps=m4 n=40 show=0 (examples)
+          persons  How the six Houses play and deal with each other, and whether a person is treated like everybody else.   level=Stern maps=m4 n=200 orders=1 (what each House orders)
+                   who=Careful (a pretended person in seat 0)   guard=16 (one who claims only with so many legions on the seat)   without=Lune (this House plays without its character)   self=Lune:Court=1.6,Duel=.3 (or with another one)   house=Lune (who sits in seat 0)
           tune     Finds better numbers for the quick planner.   minutes=10 file=tuned.txt start=FILE rivals=FILE
           judge    The quick planner with the numbers of a file against that of version 0.8, on every kind of match.   lean=FILE n=6000
 
         How does it think? These options are for arena, gain, clock and steady:
                    rollouts=800 ahead=2 rounds=3 changes=24 whole=25 (%) doubt=0 (%) wide=1 slack=0 (thousandths)
-                   self=keen others=keen (or plain, or a FILE with a leaning)   leanings=FILE or one   think=plain (does not look ahead at all)
+                   self=keen others=keen (or plain, or a FILE with a leaning)   leanings=FILE or one   faceless=1 (without character)   think=plain (does not look ahead at all)
 
         Is it quick and safe?
           clock    What a player waits for all Houses of a turn, the garbage they leave, and how long the collector holds up the game.   maps=m3,m4,c5,s6 n=3 cpu=0 (the first processor)
@@ -43,8 +45,9 @@ static partial class Probe
     {
         string Say(string name, string other = "") => args.FirstOrDefault(a => a.StartsWith(name + "="))?[(name.Length + 1)..] ?? other; int Num(string name, int other) => int.Parse(Say(name, $"{other}"));
         Leaning Read(string name, string other = "keen") => Say(name, other) switch { "keen" => Leaning.Keen, "plain" => Leaning.Plain, var x => Parse(File.ReadAllText(x)) }; Leaning[] All(string name) => Say(name) is "" ? [] : [.. File.ReadAllLines(Say(name)).Where(x => x.Contains('=')).Select(Parse)];
-        int threads = Num("threads", 6); var self = Read("self");
+        int threads = Num("threads", 6); if (args[0] == "persons") { Persons(Say, Num, threads); return true; } var self = Read("self");
         var d = new Depth(Num("rollouts", 800), Num("ahead", 2)) { Self = self, Others = Read("others"), Leanings = Say("leanings") switch { "" => Leaning.Moods, "one" => [self], _ => [self, .. All("leanings")] }, Whole = Num("whole", 25) / 100.0, Rounds = Num("rounds", 3), Changes = Num("changes", 24), Doubt = Num("doubt", 0) / 100.0, Wide = Num("wide", 1) > 0, Slack = Num("slack", 0) / 1000.0 };
+        if (Num("faceless", 0) > 0) d = d with { Self = self = self with { Faceless = true }, Leanings = [.. d.Leanings.Select(l => l with { Faceless = true })] };
         Func<PlayerView, ulong, List<Order>> think = Say("think") == "plain" ? (v, seed) => Ai.Decide(v, seed, Difficulty.Harsh, self) : (v, seed) => Foresight.Decide(v, seed, d); int foe = Num("foe", 0);
         switch (args[0])
         {

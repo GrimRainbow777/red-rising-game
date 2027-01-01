@@ -97,7 +97,7 @@ public sealed class Foresight
         var orders = mind.Pick(scores, start); if (!known.Add(Key(orders))) return null; double slip = d.Slack <= 0 ? 0 : d.Slack * Math.Sqrt(-2 * Math.Log(1 - whims.Unit())) * Math.Cos(2 * Math.PI * whims.Unit());
         // Legions that only walk about have to be worth the trouble, or they would march to and fro for nothing.
         int walks = orders.Count(o => o.Kind == OrderKind.March && v.IsMine(o.Region)), gambles = orders.Where(o => o.Kind is OrderKind.March or OrderKind.IronRain && !v.IsMine(o.Region)).GroupBy(o => o.Region).Count(g => Balance.Forecast(v, g.First(), g.Skip(1), v.Me) < .1);
-        return new(mind, scores, start, orders) { Whim = slip - d.Trouble * walks - d.Gamble * gambles };
+        return new(mind, scores, start, orders) { Whim = mind.Taste(orders) + slip - d.Trouble * walks - d.Gamble * gambles };
     }
     /// <summary>The same plan with these changes.</summary>
     Plan? Changed(Plan p, params Change[] steps) { var scores = (double[])p.Scores.Clone(); var start = new List<Order>(p.Start); foreach (var c in steps) c.Do(scores, start); var x = Make(p.Mind, scores, start); if (x != null) x.Steps = steps; return x; }
@@ -116,7 +116,7 @@ public sealed class Foresight
         // A claim is the greatest decision of all, so the opposite is always looked at.
         if (p.Start.Find(o => o.Kind == OrderKind.PressClaim) is { } claim) Swap(99, "claim", false, s => s.Remove(claim)); else if (!v.Me.Claiming && Checker.ClaimProblem(v) == null) Swap(99, "claim", true, s => s.Add(new(OrderKind.PressClaim)));
         foreach (var o in p.Start)
-            if (o.Kind == OrderKind.Answer && v.Me.Decisions.Find(x => x.Id == o.Decision) is { } q) { for (int k = 0; k < Events.Of(q.Key).Options.Length; k++) if (k != o.Choice) { int other = k; Swap(2, (o.Decision, k), true, s => { int at = s.FindIndex(x => x.Kind == OrderKind.Answer && x.Decision == o.Decision); if (at >= 0) s[at] = o with { Choice = other, Stances = "" }; }); } }
+            if (o.Kind == OrderKind.Answer && v.Me.Decisions.Find(x => x.Id == o.Decision) is { } q) { /* Truces are signed for the reasons that the screen gives. */ if (q.Key is "truce" or "guest") continue; for (int k = 0; k < Events.Of(q.Key).Options.Length; k++) if (k != o.Choice) { int other = k; Swap(2, (o.Decision, k), true, s => { int at = s.FindIndex(x => x.Kind == OrderKind.Answer && x.Decision == o.Decision); if (at >= 0) s[at] = o with { Choice = other, Stances = "" }; }); } }
             else if (d.Wide && o.Kind is not (OrderKind.Answer or OrderKind.PressClaim)) Swap(Yield(o, false), o, false, s => s.Remove(o));
         foreach (int i in Enumerable.Range(0, ideas.Count).Where(i => p.Scores[i] != 0).OrderByDescending(i => ideas[i].Score > 0 ? ideas[i].Score : -.6 * ideas[i].Score))
         {

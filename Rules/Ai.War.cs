@@ -51,7 +51,7 @@ public sealed partial class Planner
     {
         foreach (var t in v.Regions)
         {
-            if (t.Owner == v.Seat || Rival(t.Owner) is { Relation: Relation.Truce } || t.Troops == null && v.Borders(t.Id)) continue;
+            if (t.Owner == v.Seat || Rival(t.Owner) is { Relation: not Relation.War } r && (r.Relation == Relation.Truce || WarAppetite(r) <= 0) || t.Troops == null && v.Borders(t.Id)) continue;
             Storm(t, (t.Troops ?? 6) + Expected(t), 1); if (Signs is { } s && s.Thin[t.Id] > .45) Storm(t, s.Guard[t.Id], .5 + s.Thin[t.Id]);
         }
         if (after == 0) return;

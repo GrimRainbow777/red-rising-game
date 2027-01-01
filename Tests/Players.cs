@@ -18,7 +18,7 @@ static class Players
         Player.Seer => Foresight.Decide(v, seed, seer),
         _ => Ai.Decide(v, seed, p == Player.Careful ? careful : expert, p == Player.Best ? Leaning.Keen : Leaning.Plain),
     };
-    static readonly Level careful = new(Difficulty.Fair, "", "", "", null, Leaning.Plain, Wit.Sound) { Noise = .6, Together = 1.3 }, expert = new(Difficulty.Harsh, "", "", "", null, Leaning.Plain); static readonly Depth seer = new(60);
+    static readonly Level careful = new(Difficulty.Fair, "", "", "", null, Leaning.Plain, Wit.Sound) { Noise = .6 }, expert = new(Difficulty.Harsh, "", "", "", null, Leaning.Plain); static readonly Depth seer = new(60);
 
     /// <summary>One random order that could be meant seriously. It may still be refused.</summary>
     static Order Guess(PlayerView v, Rng rng)

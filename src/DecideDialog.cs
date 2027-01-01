@@ -27,6 +27,7 @@ public static partial class DecideDialog
         if (d.Region >= 0) story = story.Replace("{place}", Lore.Where(d.Region));
         if (d.Key == "truce") { int end = v.Turn + Balance.TruceTurns(v.Turns); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn\u00a0{end}"); }
         if (guest != null) { int end = v.Turn + Balance.GuestTruce(v.Turns, v.Me.Id); story = story.Replace("{guest}", $"{guest.Name}, their {guest.Office},").Replace("{until}", end > v.Turns ? "for the rest of the match" : $"until turn\u00a0{end}"); }
+        if (rival != null && d.Key is "truce" or "guest" && Talks.Offer(v, rival) is { Length: > 0 } why) story += " " + why;
 
         bool duel = rival != null && Events.IsDuel(d.Key); int all = v.Me.Decisions.Count, nth = v.Me.Decisions.Count(x => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == x.Id)) + 1; string count = all > 1 ? $"{nth} of {all}" : "";
         var col = g.Dialog(Wide); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0); Container body;

@@ -24,6 +24,12 @@ public sealed class Feud
     public string Why { get; set; } = "";
     /// <summary>First turn on which somebody may offer to end it.</summary>
     public int Quiet { get; set; }
+    /// <summary>The turn on which the present war between them began, or the last one, and what for: see Talks.Casus. The whole Society has heard of both.</summary>
+    public int Since { get; set; }
+    public string Over { get; set; } = "";
+    /// <summary>How many truces between them have held to their last day, and the last turn on which this House asked for one.</summary>
+    public int Kept { get; set; }
+    public int Asked { get; set; }
     public Feud Copy() => (Feud)MemberwiseClone();
 }
 public enum Bond { Rift, Strained, None, Warm, Friends }
@@ -104,6 +110,13 @@ public static partial class Balance
     public const int FeudPrice = 20, FeudOath = 12, FeudGold = 6;
     /// <summary>How much more a House likes a war against a House with which it has a feud, and how much less a truce.</summary>
     public const double FeudWar = 1.25, FeudTrust = .75;
+
+    /// <summary>For so many turns nobody signs away a war that has just begun, or begins a new one where a truce has just run out. The second number is how long a computer House waits before it asks again.</summary>
+    public static int YoungWar(double pace) => Math.Max(3, (int)Math.Round(4 / pace)); public static int AskAgain(double pace) => Math.Max(3, (int)Math.Round(4 / pace));
+    /// <summary>What a promise of this House is worth to all the others: less for every broken one, and more for every truce that it kept to the end.</summary>
+    public static double Word(int broke, int kept) => Math.Clamp(1 - .3 * broke + .08 * Math.Min(kept, 4), .3, 1.32);
+    /// <summary>What is left of that for the one who was betrayed.</summary>
+    public const double Betrayed = .35;
 
     // ---------------------------------------------------------------- answers that come back
 

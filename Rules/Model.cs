@@ -356,6 +356,8 @@ public sealed class GameState
     public bool TruthTold { get; set; }
     /// <summary>The seat that carries the Dawn Scepter, or -1 while the Senate keeps it.</summary>
     public int Scepter { get; set; } = -1;
+    /// <summary>The seat of the House against which all others have closed ranks, or -1. It changes no rule: see League.</summary>
+    public int League { get; set; } = -1;
     public Outcome Outcome { get; set; }
     public int Winner { get; set; } = -1;
     /// <summary>What everyone saw happen in the last resolved turn, in order.</summary>
