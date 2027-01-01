@@ -22,6 +22,8 @@ public sealed record Depth(int Rollouts = 800, int Turns = 2, int Threads = 1)
     public bool Wide { get; init; } = true;
     /// <summary>How badly the House misjudges a plan, as a standard error of the chance to win. 0 for the strongest. A House with slack plays sensible turns, but not always the best ones, and that makes weaker levels that are still worth playing.</summary>
     public double Slack { get; init; } = 0;
+    /// <summary>Breaks the thinking off, for a match that nobody plays any more.</summary>
+    public CancellationToken Stop { get; init; }
 }
 
 /// <summary>
@@ -101,7 +103,7 @@ public sealed class Foresight
         for (int k = 0; k < d.Rollouts; k++) { var w = Imagine(v, seed + (ulong)k * 1000003 + 1, d); for (int i = 0; i < all.Length; i++) all[i][k] = Play(w, v.Seat, plans[i], d.Self, d); } return all;
     }
 
-    void Each(int n, Action<int> work) { if (d.Threads <= 1 || n < 2) for (int i = 0; i < n; i++) work(i); else Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = d.Threads }, work); }
+    void Each(int n, Action<int> work) { if (d.Threads <= 1 || n < 2) for (int i = 0; i < n; i++) { d.Stop.ThrowIfCancellationRequested(); work(i); } else Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = d.Threads, TaskScheduler = TaskScheduler.Current, CancellationToken = d.Stop }, work); }
     static string Key(List<Order> orders) => string.Join("|", orders.Select(o => $"{(int)o.Kind},{(int)o.Color},{o.Region},{o.From},{o.Amount},{o.House},{o.Person},{(int)o.Office},{(int)o.Quota},{(int)o.Works},{o.Key},{o.Decision},{o.Choice},{(int)o.World}").Order());
 
     static World Imagine(PlayerView v, ulong seed, Depth d)

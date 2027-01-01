@@ -12,6 +12,7 @@ namespace RedRising;
 /// tie A B VALUE (what lies between two people of the circle, counted from 0) | heat SEAT SEAT VALUE (blood between two Houses) | moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N [fallen] (the computer plays N turns for every person, handovers included, or until one of them has fallen)
+/// level Peerless (how the computer plays in every match that "match" and "new" begin after this) | rivals TURNS SECONDS [free] (ends turns that long after they began, and prints how long the other Houses kept the player waiting and what their thinking did to the frames; "free" without a limit of 60 a second) | cores N (the game and the thinking get only the first N threads of the processor)
 /// late [House] [claim] [docks] (a long match on all worlds in which everything happens at once: truces with guests, captured ships, lancers, Obsidians, a Triumph, the Guard, the screens; with "docks" an enemy has closed those of Phobos)
 /// trouble LIMIT (a match with a strike, closed docks and a war) | crown [guard|claim] (a Triumph, the docks, the screens, the Praetorians) | time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
@@ -102,6 +103,9 @@ public partial class Dev : Node
             .. dice.GetItems(Lore.Reforms, 4).Select(r => new Order(OrderKind.Reform) { Key = r.Key }), .. new[] { Balance.Buy, Balance.Black, Balance.Bend }.Select(k => new Order(OrderKind.Screens) { Key = k }), .. Enum.GetValues<DockRule>().Select(d => new Order(OrderKind.Docks) { Choice = (int)d }), .. Enum.GetValues<Quota>().Select(q => new Order(OrderKind.SetQuota) { Quota = q })];
         dice.Shuffle(all); foreach (var o in all) if (G.Why(o) == null && !G.Orders.Any(x => x.Kind == o.Kind && o.Kind is OrderKind.SetQuota or OrderKind.Docks or OrderKind.Screens)) G.Give(o);
     }
+    /// <summary>Ends the turn, and waits until the other Houses have decided.</summary>
+    async Task End() { var g = G!; g.EndTurn(); while (IsInstanceValid(g) && g.Deciding) await Frames(1); }
+    Difficulty skill = Difficulty.Fair;
     async Task Do(string[] a)
     {
         switch (a[0])
@@ -112,12 +116,12 @@ public partial class Dev : Node
             {
                 var map = Enum.Parse<MapSize>(a[1]); int turns = int.Parse(a[2]), n = int.Parse(a[3]); ulong seed = ulong.Parse(a[4]); var me = a.Length > 5 ? Enum.Parse<HouseId>(a[5]) : HouseId.Augustus;
                 var seats = Enum.GetValues<HouseId>().Where(h => h != me).Take(n - 1).Select(h => new Seat(h, false)).Prepend(new Seat(me, true)).ToList();
-                var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = map, Seed = seed, Turns = Math.Max(40, turns * 2), Seats = seats }); for (int t = 0; t < turns && !e.S.Over; t++) e.Resolve(All(e)); Main.Start(new LocalMatch(e)); break;
+                var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = map, Seed = seed, Turns = Math.Max(40, turns * 2), Difficulty = skill, Seats = seats }); for (int t = 0; t < turns && !e.S.Over; t++) e.Resolve(All(e)); Main.Start(new LocalMatch(e)); break;
             }
             case "new":
             {
                 int n = int.Parse(a[3]), people = int.Parse(a[4]); var me = a.Length > 6 ? Enum.Parse<HouseId>(a[6]) : HouseId.Augustus;
-                Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
+                Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Difficulty = skill, Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
             }
             // trouble LIMIT: a match with a strike at home, closed docks, a war and a fleet that is ready
             case "trouble":
@@ -185,7 +189,7 @@ public partial class Dev : Node
                 var spent = new List<double>(); int end = G!.V.Turn + int.Parse(a[1]);
                 while (!G!.V.Over && G.V.Turn < end)
                 {
-                    await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); G.EndTurn(); if (a.Length > 2 && G.FindChildren("*", "", true, false).OfType<Button>().Any(b => b.Text == "Continue" && b.IsVisibleInTree())) return; await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
+                    await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); await End(); if (a.Length > 2 && G.FindChildren("*", "", true, false).OfType<Button>().Any(b => b.Text == "Continue" && b.IsVisibleInTree())) return; await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
                     if (G.V.Turn > turn || G.V.Over) await Frames(1); G.Map.Skip();
                 }
                 if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;
@@ -217,8 +221,8 @@ public partial class Dev : Node
             }
             case "repeat": for (int i = 0; i < int.Parse(a[1]); i++) await Do(a[2..]); break;
             case "tour": foreach (var w in new[] { "circle", "rivals", "reforms", "news" }) { await Do(["window", w]); await Frames(1); G!.CloseWindow(); } break;
-            case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); G!.EndTurn(); await Frames(2); } break;
-            case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
+            case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); await End(); await Frames(2); } break;
+            case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Rivals.Decide(G.V, 5, Level.Of(G.V.Difficulty) with { Deep = null })) G.Give(o); break;
             case "replay": Replay(a); break;
             case "adds": for (int k = 0; k < 6; k++)
             {
@@ -240,7 +244,23 @@ public partial class Dev : Node
                 RenderingServer.Singleton.FramePreDraw -= Before; GD.Print($"stalls {string.Join(' ', a.Skip(3))}: {all.Count} frames, own work: median {own.Order().ElementAt(own.Count / 2):0.0}, longest {own.Max():0}, together {own.Where(x => x > least).Sum():0} ms above {least} (wall: median {all.Order().ElementAt(all.Count / 2):0}, longest {all.Max():0}, together {all.Where(x => x > least).Sum():0}), {had - first} pipelines{said}"); break;
             }
             case "filmwarm": { var all = FilmWarm.Took4Test; GD.Print($"filmwarm: {FilmWarm.Left4Test}, {all.Count} drawn in {all.Sum(x => x.Ms):0} ms{string.Concat(all.Where(x => x.Ms > (a.Length > 1 ? float.Parse(a[1]) : 40)).Select(x => $"\n   {x.Ms:0} ms: {x.What}"))}"); all.Clear(); break; }
-            case "endturn": G!.EndTurn(); break;
+            case "endturn": await End(); break;
+            case "level": skill = Enum.Parse<Difficulty>(a[1]); break;
+            case "cores": Thinking.Cores = int.Parse(a[1]); if (OperatingSystem.IsWindows()) System.Diagnostics.Process.GetCurrentProcess().ProcessorAffinity = (nint)((1L << Thinking.Cores) - 1); break;
+            case "rivals":
+            {
+                // The frames while the Houses think, but at least those of the first second and a half, and those after it, on the calm map, and how long the person has waited.
+                static string Told(List<double> t) => t.Count == 0 ? "none" : $"{t.Count} frames, half below {t.Order().ElementAt(t.Count / 2):0.0} ms, 99% below {t.Order().ElementAt((int)(t.Count * .99)):0.0}, longest {t.Max():0.0}";
+                List<double> think = [], rest = [], spent = [], ready = []; double cap = Godot.Engine.MaxFps; if (a.Contains("free")) Godot.Engine.MaxFps = 0; var pause = GC.GetTotalPauseDuration(); int gcs = GC.CollectionCount(0), turns = 0;
+                for (; turns < int.Parse(a[1]) && !G!.V.Over; turns++)
+                {
+                    G.Map.Skip(); await Frames(1); await Do(["orders"]); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; bool done = false;
+                    while (w.Elapsed.TotalSeconds < float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture)) { await Frames(1); double now = w.Elapsed.TotalMilliseconds; (done && now > 1500 ? rest : think).Add(now - was); was = now; if (!done && G.Match.Undecided.Count <= 1) { done = true; ready.Add(now); } }
+                    w.Restart(); await End(); spent.Add(w.Elapsed.TotalMilliseconds);
+                }
+                Godot.Engine.MaxFps = (int)cap; string Times(List<double> t) => t.Count == 0 ? "never" : $"{t.Average():0} ms (half below {t.Order().ElementAt(t.Count / 2):0}, longest {t.Max():0})";
+                GD.Print($"rivals {string.Join(' ', a.Skip(1))}: {turns} turns, waited {Times(spent)}, ready after {Times(ready)}; thinking: {Told(think)}; after it: {Told(rest)}; memory: {(GC.CollectionCount(0) - gcs) / (double)turns:0.0} collections and {(GC.GetTotalPauseDuration() - pause).TotalMilliseconds / turns:0.0} ms of pauses a turn"); break;
+            }
             case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, World = G.Map.Current ?? default }); break;
             case "fake":
             {
@@ -401,7 +421,7 @@ public partial class Dev : Node
                 Dictionary<string, (double Now, double Next)> Read() => new[] { "credits", "helium", "influence", "standing" }.ToDictionary(k => k, k => { var t = G!.FindChildren(k, "", true, false).OfType<Tile>().First().FindChildren("*", "Label", true, false).Cast<Label>().Select(l => l.Text.Replace('−', '-')).ToList(); double now = double.Parse(t[0]); return (now, now + (double.TryParse(t[1], out double d) ? d : 0)); });
                 for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++)
                 {
-                    await Do(["orders"]); await Frames(1); var said = Read(); string orders = string.Join(" | ", G.Orders); G.EndTurn(); await Frames(2); G.Map.Skip(); await Frames(1); if (G.V.Over) break; var now = Read();
+                    await Do(["orders"]); await Frames(1); var said = Read(); string orders = string.Join(" | ", G.Orders); await End(); await Frames(2); G.Map.Skip(); await Frames(1); if (G.V.Over) break; var now = Read();
                     var wrong = said.Where(x => Math.Abs(Math.Max(0, x.Value.Next) - now[x.Key].Now) > 2).Select(x => $"{x.Key} {x.Value.Now} said {x.Value.Next:0.#}, came {now[x.Key].Now}").ToList(); if (wrong.Count > 0) GD.Print($"turn {G.V.Turn}: {string.Join("; ", wrong)}\n   orders: {orders}\n   news: {string.Join(" / ", G.V.Me.News.Where(n => n.Turn == G.V.Turn - 1).Select(n => n.Text))}");
                 }
                 break;
@@ -417,7 +437,7 @@ public partial class Dev : Node
                     var most = new Dictionary<string, double>(); foreach (var (k, more) in new[] { ("credits", best.Credits - pay.Credits), ("helium", best.Helium - pay.Helium), ("influence", best.Influence - pay.Influence) }) if (more > .02) most[k] = said[k] + more; foreach (var c in Enum.GetValues<RedRising.Rules.Color>()) { var m = Hud.Next(v, then, c); double top = Hud.Next(v, then, c, Hud.Most(v, plan, c)).Loyalty; if (top > m.Loyalty + .02) { most[$"{c} loyalty"] = top; } (said[$"{c} loyalty"], said[$"{c} fear"]) = (m.Loyalty, m.Fear); }
                     if (!plan.Any(o => o.Kind is OrderKind.Reward or OrderKind.Appoint or OrderKind.Answer or OrderKind.SendHome or OrderKind.Hostage)) foreach (var p in v.Me.Circle) said["loyalty of " + p.Name] = Math.Clamp(p.Loyalty + Odds.Drift(v, p), 0, 100);
                     foreach (var r in v.Mine.Where(r => r.Rising != null && !plan.Any(o => o.Region == r.Id && o.Kind is OrderKind.Relief or OrderKind.Crackdown or OrderKind.Cruelty) && !plan.Any(o => o.Kind is OrderKind.Reform or OrderKind.Intimidate or OrderKind.Answer))) { var glad = Hud.Copy(then); glad.Mood(RedRising.Rules.Color.Red).Loyalty = Hud.Most(v, plan, RedRising.Rules.Color.Red); string k = "Rising in " + Lore.Regions[r.Id].Name; (said[k], double top) = (Grown(glad), Grown(then)); if (top > said[k] + .02) most[k] = top; double Grown(House h) => Math.Clamp(r.Rising!.Value + v.Pace * Balance.RisingGrowth(h, r.Id, v.Mine.Count(), Balance.EasyRule(v.Regions.Count, v.Rivals.Count + 1), (double)v.Turn / v.Turns, v.RisingPublic, v.Me.Claiming || v.Rivals.Any(x => x.Claiming), v.Links(r.Id).Count(x => v.Regions[x].Owner == Region.Rebels), v.BaseStands, v.Rumor).Sum(x => x.By), 0, 100); }
-                    G.EndTurn(); await Frames(2); G.Map.Skip(); await Frames(1); var now = G.V; if (now.Over) break; var news = now.Me.News.Where(n => n.Turn == v.Turn).ToList();
+                    await End(); await Frames(2); G.Map.Skip(); await Frames(1); var now = G.V; if (now.Over) break; var news = now.Me.News.Where(n => n.Turn == v.Turn).ToList();
                     if (now.Happenings.Any(h => (h.Attacker == v.Seat || h.Defender == v.Seat) && !(h.Attacker == v.Seat && h.Kind is HappeningKind.WarDeclared or HappeningKind.Screens or HappeningKind.Docks) || h.Kind == HappeningKind.Claimed) || news.Any(n => n.Tale?.Tag is "refund" or "setbacks" or "bribe" or "bribed" or "own" or "toll" or "crew gone" or "nothing bent" or "lancer gone")) continue;
                     bool Mood(string k) => k.EndsWith(" loyalty"); calm++; open += most.Keys.Count(Mood); wide += most.Keys.Count(k => !Mood(k)); rest += said.Keys.Count(k => !Mood(k)); foreach (var (k, top) in most.Where(x => Mood(x.Key))) widest = Math.Max(widest, top - said[k]); double Real(string k) => k switch { "credits" => now.Me.Credits, "helium" => now.Me.Helium, "influence" => now.Me.Influence, "standing" => now.Me.Standing, _ when k.StartsWith("loyalty of ") => now.Me.Circle.Find(p => p.Name == k[11..] && v.Me.Circle.Any(x => x.Id == p.Id && x.GuestOf == p.GuestOf))?.Loyalty ?? -1, _ when k.StartsWith("Rising in ") => now.Regions.First(r => Lore.Regions[r.Id].Name == k[10..]) is { Owner: var o, Rising: { } x } && o == v.Seat ? x : -1, _ => now.Me.Mood(Enum.Parse<RedRising.Rules.Color>(k.Split(' ')[0])) is var m && k.EndsWith("fear") ? m.Fear : m.Loyalty };
                     var wrong = said.Where(x => Real(x.Key) is >= 0 and var r && (r < x.Value - .02 || r > most.GetValueOrDefault(x.Key, x.Value) + .02)).Select(x => $"{x.Key} said {x.Value:0.##}{(most.TryGetValue(x.Key, out double to) ? $" to {to:0.##}" : "")}, came {Real(x.Key):0.##}").ToList(); int moods = wrong.Count(w => w.Contains(" loyalty said")); off += moods; bad += wrong.Count - moods; if (wrong.Count > 0) GD.Print($"turn {v.Turn}: {string.Join("; ", wrong)}\n   orders: {string.Join(" | ", plan.Select(o => G.About(o).Replace("\n", " / ")))}\n   news: {string.Join(" / ", news.Select(n => n.Text))}");

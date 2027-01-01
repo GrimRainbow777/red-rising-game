@@ -61,7 +61,7 @@ public partial class GameScreen : Control
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
         layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
-        if (Match.Lesson != null) Guide = new Guide(this);
+        if (Match.Lesson != null) Guide = new Guide(this); Match.Enter();
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
         if (Guide != null) this.Add(Guide); else if (Opening.Wanted(this)) this.Add(new Opening(this)); else Annotate();
     }
@@ -152,12 +152,15 @@ public partial class GameScreen : Control
     }
     Tween? veil;
 
-    public void EndTurn()
+    /// <summary>Hands in the orders. The rest follows at once, or as soon as the other Houses have decided.</summary>
+    public async void EndTurn()
     {
         if (V.Over || modal.Visible || Guide?.Hasty == true) return; CloseWindow();
         if (folded != null && Waiting != null) { Say("ui_refuse", 5); NextDecision(); return; }
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
-        Say("", 20); Unsay(); Sfx.Play("ui_seal"); var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
+        Say("", 20); Unsay(); Sfx.Play("ui_seal"); var before = Match.HumanSeats; bool all;
+        try { var turn = Match.Submit(Seat, Orders.ToList()); if (Deciding = !turn.IsCompleted) Attend(); all = await turn; } catch (OperationCanceledException) { return; } catch { CloseModal(); throw; } finally { Deciding = false; }
+        if (!all) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
         // Whoever has lost everything first sees how, and only then how it ended without them.
         if (Match.Fall is { } fall)
@@ -170,6 +173,9 @@ public partial class GameScreen : Control
         var fallen = new Queue<int>(before.Except(humans)); Next();
         void Next() { if (fallen.TryDequeue(out int f)) Dialogs.Fallen(this, f, Next); else if (humans.Count > 1 || humans[0] != Seat) Dialogs.Handover(this, humans[0], () => BeginTurn(humans[0])); else BeginTurn(Seat); }
     }
+    /// <summary>The orders are given, and the other Houses still think about theirs. Until the turn goes on, nothing can be touched.</summary>
+    public bool Deciding { get; private set; }
+    void Attend() { Map.Hush(); modal.Visible = true; Untip(); modal.Add(new Council(this)); }
     /// <summary>The result is for everyone at the table, so it is shown from the side of whoever did best among them.</summary>
     static int Best(PlayerView v, IReadOnlyList<int> humans) => humans.Contains(v.Winner) ? v.Winner : humans.MaxBy(s => v.Scores[s]);
     Decision? Waiting => V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
@@ -260,11 +266,13 @@ public partial class GameScreen : Control
     /// <summary>Folds the dialog away to a small bar over the map, so that the player can look around first. The bar leads back to it.</summary>
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {
-        Say("ui_fold", 3); CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
-        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 28; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
+        Say("ui_fold", 3); CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Bar()); folded = layer.Add(bar);
+        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetTop = bar.OffsetBottom = BarLine; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
         var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
-        bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; }));
     }
+    /// <summary>The look of a small bar over the map, and the height at which it stands.</summary>
+    public static StyleBox Bar() => Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; });
+    public const int BarLine = -Edge * 3 - BottomHeight - 28;
     public void Unfold() { folded?.QueueFree(); folded = null; }
     /// <summary>Where that bar lies, so that nothing is put over it.</summary>
     public Rect2? Folded => folded is { } f && IsInstanceValid(f) ? f.GetGlobalRect() : null;

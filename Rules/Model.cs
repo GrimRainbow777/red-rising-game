@@ -150,6 +150,8 @@ public sealed class Decision
     public int Other { get; set; } = -1;
     /// <summary>The stranger who kneels in front of the House, or null.</summary>
     public Person? Someone { get; set; }
+    /// <summary>The stranger is copied too. Once they have sworn, they belong to a circle and change like everybody in it.</summary>
+    public Decision Copy() { var c = (Decision)MemberwiseClone(); c.Someone = Someone?.Copy(); return c; }
 }
 
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }

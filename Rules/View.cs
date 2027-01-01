@@ -134,7 +134,7 @@ public sealed class PlayerView
     {
         Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Realm = realm, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
         Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
-        Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
+        Decisions = [.. h.Decisions.Select(d => d.Copy())], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
         Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, Rest = h.Rest, LongMatch = h.LongMatch, PaysToll = h.PaysToll, TollFrom = h.TollFrom, SellsAlone = h.SellsAlone, Triumphs = [.. h.Triumphs],
         Lancer = h.Lancer?.Copy(), OathReady = h.OathReady, Stances = h.Stances, Mercy = h.Mercy,

@@ -21,7 +21,7 @@ public sealed record Level(Difficulty Difficulty, string Name, Depth? Deep, Lean
 /// <summary>The door to the computer Houses. Whoever runs a match asks here what they do, on this computer or on the one that hosts an online match.</summary>
 public static class Rivals
 {
-    /// <summary>The orders of one House for this turn. The same view and the same seed always give the same orders, on any number of threads.</summary>
-    public static List<Order> Decide(PlayerView v, ulong seed, int threads = 1) => Decide(v, seed, Level.Of(v.Difficulty), threads);
-    public static List<Order> Decide(PlayerView v, ulong seed, Level level, int threads = 1) => level.Deep is { } deep ? Foresight.Decide(v, seed, deep with { Threads = threads }) : Ai.Decide(v, seed, level.Difficulty is Difficulty.Gentle or Difficulty.Fair ? level.Difficulty : Difficulty.Harsh, level.Quick);
+    /// <summary>The orders of one House for this turn. The same view and the same seed always give the same orders, on any number of threads. They are taken from the scheduler that this was called on. After stop it ends with an OperationCanceledException within a few milliseconds.</summary>
+    public static List<Order> Decide(PlayerView v, ulong seed, int threads = 1, CancellationToken stop = default) => Decide(v, seed, Level.Of(v.Difficulty), threads, stop);
+    public static List<Order> Decide(PlayerView v, ulong seed, Level level, int threads = 1, CancellationToken stop = default) => level.Deep is { } deep ? Foresight.Decide(v, seed, deep with { Threads = threads, Stop = stop }) : Ai.Decide(v, seed, level.Difficulty is Difficulty.Gentle or Difficulty.Fair ? level.Difficulty : Difficulty.Harsh, level.Quick);
 }
