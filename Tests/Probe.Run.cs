@@ -33,6 +33,7 @@ static partial class Probe
         {
             // A leaning is "keen", "plain" or a file, and so are the rivals.
             Leaning Read(string name) => Say(name, "keen") switch { "keen" => Leaning.Keen, "plain" => Leaning.Plain, var x => Parse(File.ReadAllText(x)) }; var self = Read("self"); Leaning[] list = Say("leanings") switch { "" => Leaning.Moods, "one" => [self], var f => [self, .. File.ReadAllLines(f).Where(x => x.Contains('=')).Select(Parse)] };
+            if (Num("faceless", 0) > 0) (self, list) = (self with { Faceless = true }, [.. list.Select(l => l with { Faceless = true })]);
 var d = new Depth(Num("rollouts", 800), Num("ahead", 2), 1) { Self = self, Others = Read("others"), Leanings = list, Whole = Num("whole", 25) / 100.0, Rounds = Num("rounds", 3), Changes = Num("changes", 16), Doubt = Num("doubt", 0) / 100.0, Wide = Num("wide", 1) > 0, Slack = Num("slack", 0) / 1000.0 };
             Func<PlayerView, ulong, List<Order>> think = args[1] == "plain" ? (v, seed) => Ai.Decide(v, seed, Difficulty.Harsh, self) : (v, seed) => Foresight.Decide(v, seed, d); if (args[0] == "clock") { Clock(Say("maps", "m3,m4,c5,s6"), d, Num("threads", 4), Num("cpu", 0), Num("n", 3)); return true; } if (args[0] == "steady") { Steady(d, Num("n", 40)); return true; }
             if (args[0] == "gain") { Gain(Say("name", args[1]), think, Say("maps", "m3"), Num("n", 200), Num("threads", 8), self, Num("worlds", 200), Num("end", 12)); return true; }
