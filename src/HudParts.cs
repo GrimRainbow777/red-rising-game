@@ -67,6 +67,8 @@ public partial class Popover : PanelContainer
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true } k) return;
+        // A key that is held down repeats itself, and the one that has opened the card must not close it again at once.
+        if (k.Echo) { if (k.Keycode == Opener) GetViewport().SetInputAsHandled(); return; }
         // Escape and Enter only close the card. Every other key also does what it always does.
         Close(); if (k.Keycode is Key.Escape or Key.Enter or Key.KpEnter || k.Keycode == Opener) GetViewport().SetInputAsHandled();
     }

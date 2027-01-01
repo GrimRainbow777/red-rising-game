@@ -33,15 +33,11 @@ public partial class SidePanel
     /// <summary>The odds when every free legion next door joins them that there is helium-3 for. Unless told otherwise it expects a rival to send all the help there is.</summary>
     double? Together(int r, int? more = null) => Chance(new(OrderKind.March) { Region = r, Amount = Fueled(r) }, more ?? Help(r));
     int Fueled(int r) => Columns(r).Sum(o => o.Amount);
-    /// <summary>One column from every province next door, as far as the helium-3 and the commands that are left will go. The shortest roads are paid first. With fewer legions than could march, as many as possible stay behind everywhere.</summary>
+    /// <summary>Every column that can march there. With fewer legions than could march, as many as possible stay behind everywhere.</summary>
     List<Order> Columns(int r, int most = int.MaxValue)
     {
-        var (hands, _, fuel, _) = Checker.Left(V, Game.Orders); var all = new List<Order>(); Order March(int from, int n) => new(OrderKind.March) { From = from, Region = r, Amount = n }; double Burn(int from, int n) => Balance.PriceOf(V.Me, March(from, n)).Helium;
-        foreach (int from in V.Links(r).Where(x => V.IsMine(x) && Free(x) > 0).OrderBy(x => Burn(x, Free(x)) / Free(x)).ThenByDescending(Free).Take(hands > 0 ? hands : int.MaxValue))
-        {
-            int go = Enumerable.Range(1, Free(from)).LastOrDefault(n => Burn(from, n) <= fuel); if (go > 0) { fuel -= Burn(from, go); all.Add(March(from, go)); }
-        }
-        for (int spare = most == int.MaxValue ? 0 : all.Sum(o => o.Amount) - most; spare > 0; spare--) { int i = Enumerable.Range(0, all.Count).Where(i => all[i].Amount > 0).MinBy(i => Free(all[i].From) - all[i].Amount); all[i] = March(all[i].From, all[i].Amount - 1); }
+        var all = Checker.Columns(V, Game.Orders, r);
+        for (int spare = most == int.MaxValue ? 0 : all.Sum(o => o.Amount) - most; spare > 0; spare--) { int i = Enumerable.Range(0, all.Count).Where(i => all[i].Amount > 0).MinBy(i => Free(all[i].From) - all[i].Amount); all[i] = all[i] with { Amount = all[i].Amount - 1 }; }
         return [.. all.Where(o => o.Amount > 0)];
     }
     bool IsArmy(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == region;

@@ -58,7 +58,7 @@ static class CounselTests
             var air = Counsel.OnAir(v, m); foreach (var h in v.Happenings) { var a = air.GetValueOrDefault(h); if (a != null || h.Attacker == v.Seat || h.Defender == v.Seat) Console.WriteLine($"  hc: {h.Text}{(a == null ? "" : $"\n      -> {a.Weight}: {a.Title}. {a.Text}")}"); }
             Replay(v, m); var alerts = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, alerts) is { } card) { Counsel.Shown(v, m, card); spoke++; Console.WriteLine($"  CARD {card.Weight} [{card.Key}] {card.Title}. {card.Text}"); foreach (var p in card.Answers) Console.WriteLine($"      > {Show(p)}"); }
             foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { } x) Console.WriteLine($"  asked: {d.Key} -> {(x.Option < 0 ? "-" : Events.Of(d.Key).Options[x.Option].Label)}. {x.Text}"); Console.WriteLine($"  LINE {(Counsel.First(v, m, []) is { } f ? Show(f) : "-")}"); if (!all) return;
-            var c = Counsel.Hold(v, m, []); Console.WriteLine($"  \"{c.Opening}\""); foreach (var (topic, text, w) in c.Points) Console.WriteLine($"  {topic} ({w}): {text}"); foreach (var (_, text, w) in c.Rivals) Console.WriteLine($"  - ({w}) {text}"); foreach (var a in c.Alerts) Console.WriteLine($"  * {a.Matter} {a.Weight}{(a.Handled ? " handled" : "")}: {a.Title}. {a.Text}"); foreach (var p in c.Proposals) Console.WriteLine($"  >> {Show(p)}");
+            var c = Counsel.Hold(v, m, []); Counsel.Heard(v, m, c); Console.WriteLine($"  \"{c.Opening}\""); foreach (var (topic, text, w) in c.Points) Console.WriteLine($"  {topic} ({w}): {text}"); foreach (var (_, text, w) in c.Rivals) Console.WriteLine($"  - ({w}) {text}"); foreach (var a in c.Alerts) Console.WriteLine($"  * {a.Matter} {a.Weight}{(a.Handled ? " handled" : "")}: {a.Title}. {a.Text}"); foreach (var p in c.Proposals) Console.WriteLine($"  >> {Show(p)}");
         }, (v, m, own) => { var plan = takes ? Follows(v, m, own, 1, true) : own; Console.WriteLine("  given: " + string.Join(", ", plan.Select(o => $"{o.Kind}{(o.Region >= 0 ? " " + Lore.InText(o.Region) : "")}{(o.Amount > 0 ? $" {o.Amount}" : "")}{(o.House >= 0 ? " " + v.Rival(o.House)?.Id : "")}"))); return plan; });
         Console.WriteLine($"\n{s.Outcome}, winner {(s.Winner < 0 ? "nobody" : s.Houses[s.Winner].Id)}, {spoke} cards on {last} turns.");
     }
@@ -95,7 +95,7 @@ static class CounselTests
     static List<Order> Follows(PlayerView v, CounselMemory m, List<Order> own, int most, bool answers, ConcurrentDictionary<string, int>? kinds = null)
     {
         var plan = new List<Order>(); if (answers) foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { Option: >= 0 } x) { var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = x.Option }; if (Checker.Problem(v, plan, o) == null) { plan.Add(o); kinds?.AddOrUpdate("Answer", 1, (_, x) => x + 1); } }
-        for (int i = 0; i < most; i++) { if (Counsel.Hold(v, m, plan).Proposals.FirstOrDefault(p => p.Problem == null) is not { } p) break; plan.AddRange(p.Orders); kinds?.AddOrUpdate($"{p.Matter}", 1, (_, x) => x + 1); }
+        for (int i = 0; i < most; i++) { var c = Counsel.Hold(v, m, plan); Counsel.Heard(v, m, c); if (c.Proposals.FirstOrDefault(p => p.Problem == null) is not { } p) break; plan.AddRange(p.Orders); kinds?.AddOrUpdate($"{p.Matter}", 1, (_, x) => x + 1); }
         foreach (var o in own) if (Checker.Problem(v, plan, o) == null) plan.Add(o); return plan;
     }
     /// <summary>counsel help 200 Beginner: how often a player wins who gives only their own orders, and one who follows one, two or three proposals a turn before that.</summary>
@@ -245,12 +245,12 @@ static class CounselTests
             var sly = With(s, Trait.Proud, 9, 10); var open = Counsel.Alerts(sly, m, []); Must(Counsel.VoiceOf(sly) == Voice.Evasive && Counsel.Hold(sly, m, []) is { Proposals.Count: 0, Opening.Length: > 0 }, "evasive"); Must(v.Rivals.All(r => !r.Claiming || open.Any(a => a.Matter == Matter.ClaimMade && a.House == r.Seat)), "a claim is hidden"); Must(open.All(a => a.Matter is Matter.ClaimMade or Matter.WarOnUs or Matter.ClaimNear or Matter.Betrayal), "an evasive one says too much");
             var steward = With(s, null, 0, 0); Must(Counsel.VoiceOf(steward) == Voice.Steward && Counsel.First(steward, m, []) == null && Everything(steward, m).All(x => !x.Text.Contains("my liege")), "the steward speaks like a Politico");
         }); return true; });
-        check("The Politico speaks up on about every third turn, once a turn, and on two in a row only when it is critical", () =>
+        check("The Politico speaks up on two turns in five at most, once a turn, and on two in a row only when it is critical or land can still be saved", () =>
         {
             int turns = 0, cards = 0; var last = new ConcurrentDictionary<CounselMemory, int>(); Many(24, (v, m, _) =>
             {
-                Interlocked.Increment(ref turns); Replay(v, m); var all = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, all) is not { } a) return; Interlocked.Increment(ref cards); Must(a.Weight == Weight.Critical || last.GetValueOrDefault(m, -9) < v.Turn - 1, "two in a row"); Must(a.Weight != Weight.Note, "a note on a card"); last[m] = v.Turn; Counsel.Shown(v, m, a); Must(Counsel.Card(v, m, all) == null, "a second card on the same turn");
-            }, 4100); double share = cards / (double)turns; return share is > .2 and < .35 ? true : throw new Exception($"on {share:0.0%} of the turns");
+                Interlocked.Increment(ref turns); Replay(v, m); var all = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, all) is not { } a) return; Interlocked.Increment(ref cards); Must(a.Weight == Weight.Critical || last.GetValueOrDefault(m, -9) < v.Turn - 1 || a is { Matter: Matter.LandWeak, Chance: >= .8 } && a.Answers.Any(p => p.Problem == null), "two in a row"); Must(a.Weight != Weight.Note, "a note on a card"); last[m] = v.Turn; Counsel.Shown(v, m, a); Must(Counsel.Card(v, m, all) == null, "a second card on the same turn");
+            }, 4100); double share = cards / (double)turns; return share is > .2 and < .42 ? true : throw new Exception($"on {share:0.0%} of the turns");
         });
         check("Every proposal can be ordered as it stands, is no worse than doing nothing, and never cruel or faithless", () => { Many(16, (v, m, _) =>
         {
@@ -260,10 +260,17 @@ static class CounselTests
             void Take(List<Order> l, Proposal p)
             {
                 Must(p.Orders.Count > 0, "nothing to order: " + p.Key); foreach (var o in p.Orders) { if (Checker.Problem(v, l, o) is { } no) throw new Exception($"{p.Key}, {p.Text}: {no}"); l.Add(o); }
-                Must(p.Orders.All(o => o.Kind is OrderKind.March or OrderKind.Recruit or OrderKind.Court or OrderKind.Reward or OrderKind.Favor or OrderKind.Relief or OrderKind.Crackdown or OrderKind.Sell or OrderKind.OfferTruce or OrderKind.Reform or OrderKind.PressClaim || o is { Kind: OrderKind.Duel, Choice: Balance.ToAYield } || o.Kind == OrderKind.IronRain && p.Matter == Matter.ClaimMade || o.Kind == OrderKind.DeclareWar && o.Choice != Balance.BreakTruce && v.Rival(o.House)!.Claiming), "they should not propose this: " + p.Text);
+                Must(p.Orders.All(o => o.Kind is OrderKind.March or OrderKind.Recruit or OrderKind.Court or OrderKind.Reward or OrderKind.Favor or OrderKind.Relief or OrderKind.Crackdown or OrderKind.Sell or OrderKind.OfferTruce or OrderKind.Reform or OrderKind.PressClaim || o is { Kind: OrderKind.Build, Works: not Works.Forts } or { Kind: OrderKind.Duel, Choice: Balance.ToAYield } || o.Kind == OrderKind.IronRain && p.Matter == Matter.ClaimMade || o.Kind == OrderKind.DeclareWar && o.Choice != Balance.BreakTruce && (v.Rival(o.House)!.Claiming || v.Turn >= v.Turns - 2 && v.Me.Entitled(o.House))), "they should not propose this: " + p.Text);
                 if (!double.IsNaN(p.Before)) Must(p.Matter == Matter.Cover ? p.After < p.Before : p.After > p.Before, $"{p.Text}: {p.Before:0.00} becomes {p.After:0.00}");
             }
         }, 4200); return true; });
+        check("Nobody hears that they are safe while an enemy stands next door or is strong enough, and land that nothing can hold comes before a gift", () => { Many(16, (v, m, _) =>
+        {
+            var ready = Threats.Ready(v, []); bool near = v.Mine.Any(r => v.Links(r.Id).Any(l => v.Rival(v.Regions[l].Owner) is { Relation: Relation.War })), weak = v.Mine.Any(r => Threats.Planned(v, [], ready, r.Id).Land >= .5); var c = Counsel.Hold(v, m, []);
+            if (c.Voice == Voice.Full) foreach (var p in c.Points.Where(p => p.Topic == "What threatens us")) { Must(!near || !p.Text.Contains("can reach us"), "an enemy is next door: " + p.Text); Must(!weak || p.Weight > Weight.Note, "one of ours can fall: " + p.Text); }
+            var (best, see) = Counsel.Above(v, m, [], c.Alerts); Must(best == null || see == null, "two things in one line"); if (best is { Matter: Matter.Favor or Matter.Visit or Matter.Reward }) Must(!c.Alerts.Any(a => a is { Matter: Matter.LandWeak or Matter.SeatWeak, Weight: > Weight.Note, Handled: false, Chance: >= .5 } && !a.Answers.Any(p => p.Problem == null)), "a kind word while land is lost");
+            if (c.Alerts.FirstOrDefault(a => a.Answers.Any(p => p.Problem == null)) is { } card) Must(Counsel.Above(v, m, [], c.Alerts, card) is var (other, more) && (other == null || card.Answers.All(p => p.Key != other.Key)) && more?.Key != card.Key, "the card and the line say the same");
+        }, 4250); return true; });
         check("The Politico knows nothing that the player could not know", () => { Many(8, (v, m, s) =>
         {
             if (v.Turn % 5 != 2) return; var other = Save.Read(Save.Write(s)); foreach (var h in other.Houses.Skip(1)) { h.Credits += 500; h.Helium += 300; h.Influence += 200; foreach (var x in h.Moods) (x.Loyalty, x.Fear) = (100 - x.Loyalty, 50); foreach (var p in h.Circle) p.Loyalty = 100 - p.Loyalty; } foreach (var r in v.Regions) if (r.Troops == null) other.Regions[r.Id].Troops += 7;
@@ -280,7 +287,8 @@ static class CounselTests
             {
                 if (v.Turn % 4 != 1 || Counsel.VoiceOf(v) != Voice.Full) return; int id = 900; foreach (var e in Events.All)
                 {
-                    var foe = v.Rivals.First(r => r.Alive); var two = v.Me.Circle.Where(p => p.GuestOf < 0).Take(2).ToList(); if (two.Count < 2) return; var d = new Decision { Id = id++, Key = e.Key, FromHouse = foe.Seat, Region = v.Mine.First().Id, Person = two[0].Id, Other = two[1].Id, Someone = two[1] }; if (Counsel.On(v, d) is not var (n, text)) continue; held[e.Key] = true; Must(!text.Contains('{') && text.Length <= Counsel.LongestText, text);
+                    var foe = v.Rivals.First(r => r.Alive); var two = v.Me.Circle.Where(p => p.GuestOf < 0).Take(2).ToList(); if (two.Count < 2) return; var d = new Decision { Id = id++, Key = e.Key, FromHouse = foe.Seat, Region = v.Mine.First().Id, Person = two[0].Id, Other = two[1].Id, Someone = two[1] }; var spent = new List<Order>(); foreach (var r in v.Mine.Take(2)) { var o = new Order(OrderKind.Recruit) { Region = r.Id, Amount = Balance.MostRecruits }; if (Checker.Problem(v, spent, o) == null) spent.Add(o); }
+                    var left = Checker.Left(v, spent); if (Counsel.On(v, d, spent) is var (late, _) && late >= 0 && e.Options[late].Price is var due) Must(due.Credits <= left.Credits && due.Helium <= left.Helium && due.Influence <= left.Influence, "the orders have spent what it costs"); if (Counsel.On(v, d) is not var (n, text)) continue; held[e.Key] = true; Must(!text.Contains('{') && text.Length <= Counsel.LongestText, text);
                     if (n < 0) continue; Must(n < e.Options.Length, "no such option"); var p = e.Options[n].Price; Must(p.Credits <= v.Me.Credits && p.Helium <= v.Me.Helium && p.Influence <= v.Me.Influence, "it cannot be paid: " + text); Must(e.Key is not ("base" or "refuge") || n != 1, "a bomb");
                 }
             }, 4500); var none = Events.All.Where(e => !held.ContainsKey(e.Key)).Select(e => e.Key).ToList(); return none.Count == 0 ? true : throw new Exception("never a word about " + string.Join(", ", none));

@@ -77,8 +77,7 @@ public sealed class CircleWindow : GameWindow
             case Office.Imperator: return (Percent(Balance.TroopQuality(V.Me)), "troop strength", "Troop strength multiplies every legion in battle. It rises with Command, and it falls when Golds or Grays hold back.");
             case Office.Politico: int n = Balance.InformantTurns(V.Me); return (Count(n, "turn", "turns"), "of reports", "That is how long informants keep reporting. Cunning also makes your bribes work better and rivals' bribes work worse.");
             default:
-                var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.Serving(Office.Heir))).Where(x => x.Heir != null).ToList();
-                int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Balance.DuelChance(V.Me.Id, mine, x.Id, x.Heir!) >= .505) : 0;
+                var champions = V.Rivals.Where(r => r.Alive && r.Circle.Serving(Office.Heir) != null).ToList(); int beaten = champions.Count(r => Balance.DuelChance(V, r) >= .505);
                 return ($"{beaten} of {champions.Count}", "rivals are weaker", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
         }
     }
