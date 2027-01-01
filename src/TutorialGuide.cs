@@ -208,8 +208,8 @@ public partial class Guide : Control
     /// <summary>Reads is the room for a tooltip.</summary>
     const float Pin = 46, Tallest = 560, Reads = 290;
     /// <summary>Where the province in question is on the screen, or null when it is behind the globe, behind a panel or out of the picture.</summary>
-    Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size).HasPoint(at) && !Covered(at) : g.Map.Clear.Grow(30).HasPoint(at)) ? at : null;
-    /// <summary>The flat map reaches under the panels, and a click there would not get through to it.</summary>
+    Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size) : g.Map.Clear.Grow(30)).HasPoint(at) && !Covered(at) ? at : null;
+    /// <summary>The map reaches under the panels, and a click there would not get through to it.</summary>
     bool Covered(Vector2 at) => Side()?.HasPoint(at) == true || Huds.Any(p => p.IsVisibleInTree() && p.GetGlobalRect().HasPoint(at));
     IEnumerable<GamePanel> Huds => [g.Get<HudTop>(), g.Get<HudColors>(), g.Get<HudOrders>(), g.Get<HudWorlds>(), g.Get<HudEndTurn>(), g.Get<HudGoal>()];
     /// <summary>What to point at. While a card of the interface lies over it there is nothing to see, and so nothing to frame.</summary>

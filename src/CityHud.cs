@@ -131,7 +131,7 @@ public partial class CityHud : Control
         public Rise() { }
         public Rise(string world, Action go)
         {
-            text = "Back to " + (world.StartsWith("The ") ? "the" + world[3..] : world); TooltipText = $"{text}\nThe line at the bottom leads there too, and so does the wheel when you turn it away from the city.\nKey: Backspace"; FocusMode = FocusModeEnum.None; foreach (var s in Kit.States) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
+            text = "Back to " + (world.StartsWith("The ") ? "the" + world[3..] : world); TooltipText = $"{text}\nThe line at the bottom leads there too, and so does the wheel when you turn it back far enough.\nKey: Backspace"; FocusMode = FocusModeEnum.None; foreach (var s in Kit.States) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
             CustomMinimumSize = new(28 + Ui.Medium.GetStringSize(text, fontSize: 16).X + 12, 32); SizeFlagsHorizontal = SizeFlags.ShrinkBegin; Pressed += go; MouseEntered += QueueRedraw; MouseExited += QueueRedraw;
         }
         public override void _Draw()

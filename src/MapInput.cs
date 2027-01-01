@@ -55,7 +55,9 @@ public partial class MapStage
     /// <param name="by">In notches. How far one of them leads is a matter of taste, but at the borders everybody needs the same number.</param>
     void Wheel(int way, float by)
     {
-        if (clock < deaf || diving >= 0 && trip == null) return; if (Playing) seized = true; Notches += by; float step = Notch * Settings.Wheel;
+        // One turn of the wheel that leads out of a city ends at its world, however long it is.
+        if (clock < deaf) { if (way < 0 && drift < 0 && Current != null) deaf = Math.Max(deaf, clock + .12); return; }
+        if (diving >= 0 && trip == null) return; if (Playing) seized = true; Notches += by; float step = Notch * Settings.Wheel;
         if (trip != null)
         {
             // Along with the flight it gets faster. Against it the first notch brakes, and the second turns the camera back.
