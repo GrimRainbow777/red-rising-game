@@ -118,6 +118,8 @@ Every player hands in a list of orders, and the turn resolves all at once in `Ru
 A screen only ever receives a `PlayerView`, which holds what that player is allowed to know.
 Screens reach a match through `IMatch` in `src/Match.cs`. Online play needs a second version of that
 interface which sends views and orders over a network. The rules and screens can stay as they are.
+Handing in orders already takes its time there: the answer comes when everybody has decided. On one computer that means
+the computer Houses, which think on quiet threads while the player plans (`src/Thinking.cs`).
 
 ## Not in this version
 
