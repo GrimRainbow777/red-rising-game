@@ -30,7 +30,7 @@ static class Levels
                 {
                     int count = Count(p, l), won = 0, fell = 0, early = 0;
                     Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => { var (w, f) = Match(Sim.Config((ulong)(20000 + i), turns, houses, l.Difficulty, map, true), p, l); if (w) Interlocked.Increment(ref won); if (f > 0) Interlocked.Increment(ref fell); if (f > 0 && f <= turns / 2) Interlocked.Increment(ref early); });
-                    double share = (double)won / count; Console.Write($"{$"{100 * share,3:0} +-{196 * Math.Sqrt(Math.Max(.01, share * (1 - share)) / count),-2:0} ({100.0 * fell / count:0}/{100.0 * early / count:0})",-22}");
+                    double near = (won + 2.0) / (count + 4); Console.Write($"{$"{100.0 * won / count,3:0} +-{200 * Math.Sqrt(near * (1 - near) / (count + 4)),-2:0} ({100.0 * fell / count:0}/{100.0 * early / count:0})",-22}"); // near: as if two more were won and two more lost, so that no win in a few matches does not look certain
                 }
                 Console.WriteLine();
             }
