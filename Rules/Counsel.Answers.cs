@@ -5,12 +5,10 @@ public static partial class Counsel
 {
     sealed partial class Desk
     {
-        /// <summary>Our legions at the border with a House.</summary>
-        int Guard(RivalView r) => v.Mine.Where(m => v.Links(m.Id).Any(l => v.Regions[l].Owner == r.Seat)).Sum(m => m.Troops ?? 0);
         /// <summary>The option, and words that are true about it. The first number is -1 when there is nothing to choose, but something to say. Null when both ways are about as good, or when the better one cannot be paid.</summary>
         (int Option, string Now)? Verdict(Decision d, Dictionary<string, string> words)
         {
-            var me = v.Me; var r = v.Rival(d.FromHouse); if (r != null) words["A"] = NameOf(r.Id); double credits = me.Credits, helium = me.Helium, influence = me.Influence; double Hold(Color c) => me.Mood(c).Hold;
+            var me = v.Me; var r = v.Rival(d.FromHouse); if (r != null) words["A"] = NameOf(r.Id); var (_, credits, helium, influence) = Checker.Left(v, plan); double Hold(Color c) => me.Mood(c).Hold;
             var price = Events.Of(d.Key).Options.Select(o => o.Price).ToArray(); (int, string)? Pick(bool first, bool second = false) => first ? (0, "") : second ? (1, "") : null;
             // Something to spare must be left after a price. When it cannot be paid at all, the other way is the only one, and in between it is for the player to weigh.
             (int, string)? Pay(double have, double cost, double spare) => Pick(have >= cost + spare, have < cost);
@@ -18,19 +16,19 @@ public static partial class Counsel
             {
                 case "duel" or "yield":
                 {
-                    if (r?.Circle.Serving(Office.Heir) is not { } foe || me.Holder(Office.Heir) is not { } own) return null; double p = Balance.DuelChance(me.Id, own, r.Id, foe, new(Duels.Counter(Duels.Habit(foe)), Duels.Rounds)), refused = Balance.Shame(me.Id, Balance.RefusalShame(me.Id));
-                    (words["who"], words["C"], words["Shame"]) = (First(own.Name), Percent(p), $"{Math.Round(refused):0}"); if (d.Key == "yield") { var s = Balance.Stakes(Balance.ToAYield); return Pick(p * s.Fame - (1 - p) * s.Shame >= -refused); }
+                    if (r?.Circle.Serving(Office.Heir) is not { } foe || me.Holder(Office.Heir) is not { } own) return null; char way = Duels.Counter(Duels.Habit(foe)); double p = Balance.DuelChance(v, r, new(way, Duels.Rounds))!.Value, refused = Balance.Shame(me.Id, Balance.RefusalShame(me.Id));
+                    (words["who"], words["C"], words["Shame"], words["Way"]) = (First(own.Name), Percent(p), $"{Math.Round(refused):0}", Duels.Name(way)); if (d.Key == "yield") { var s = Balance.Stakes(Balance.ToAYield); return Pick(p * s.Fame - (1 - p) * s.Shame >= -refused); }
                     return p >= .45 ? (0, "") : me.Id == HouseId.Bellona ? (0, "glove") : p < .35 ? (1, "") : null;
                 }
                 case "truce" when r != null:
                 {
-                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = Guard(r); var (soft, p) = Softest(r);
+                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = Facing(r); var (soft, p) = Softest(r);
                     (words["Turn"], words["Wars"], words["Host"], words["Guard"], words["P"], words["C"], words["Lack"]) = ($"{v.Turn + Balance.TruceTurns(v.Turns)}", Count(wars, "House"), Legions(host), Legions(guard), soft >= 0 ? Lore.InText(soft) : "", Percent(p), LackText(r));
                     if (me.Claiming) return (-1, "claiming"); if (r.Claiming) return null; if (lacks is { Seat: false, Land: <= 1 } or { Seat: true, Land: 0, Fame: 0 }) return (1, "close"); if (wars > 1) return (0, "two"); if (host > guard) return (0, "losing"); return p >= .6 ? (1, "winning") : (0, "");
                 }
                 case "guest" when r != null:
                 {
-                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = Guard(r); (words["Turn"], words["Lack"], words["Wars"], words["Host"], words["Guard"]) = ($"{Math.Max(r.Relation == Relation.Truce ? r.TruceEnds : 0, v.Turn + Balance.GuestTruce(v.Turns, me.Id))}", LackText(r), Count(wars, "House"), Legions(host), Legions(guard));
+                    var lacks = Lacks(r); int wars = Rivals.Count(x => x.Relation == Relation.War), host = Host(v, r), guard = Facing(r); (words["Turn"], words["Lack"], words["Wars"], words["Host"], words["Guard"]) = ($"{Math.Max(r.Relation == Relation.Truce ? r.TruceEnds : 0, v.Turn + Balance.GuestTruce(v.Turns, me.Id))}", LackText(r), Count(wars, "House"), Legions(host), Legions(guard));
                     return me.Claiming || r.Claiming ? null : lacks is { Seat: false, Land: <= 1 } ? (1, "") : (0, host > guard ? "losing" : wars > 1 && r.Relation == Relation.War ? "two" : "");
                 }
                 case "base" or "refuge":
@@ -71,9 +69,10 @@ public static partial class Counsel
         }
         public (int Option, string Text)? On(Decision d)
         {
-            if (Voice != Voice.Full || v.Over || !v.Me.Alive) return null; var me = v.Me; var options = Events.Of(d.Key).Options;
-            var words = Words(("Credits", $"{Math.Floor(me.Credits):0}"), ("Helium", $"{Math.Floor(me.Helium):0}"), ("N", $"{Math.Floor(me.Influence):0}"), ("S", $"{Math.Floor(me.Standing):0}")); foreach (var c in Enum.GetValues<Color>()) words[$"{c}"] = $"{Math.Floor(me.Mood(c).Loyalty):0}";
-            if (Verdict(d, words) is not var (n, now)) return null; if (n >= 0) { var p = options[n].Price; if (p.Credits > me.Credits || p.Helium > me.Helium || p.Influence > me.Influence) return null; }
+            if (Voice != Voice.Full || v.Over || !v.Me.Alive) return null; var me = v.Me; var options = Events.Of(d.Key).Options; var left = Checker.Left(v, plan); bool Pays(int n) => options[n].Price is var p && p.Credits <= left.Credits && p.Helium <= left.Helium && p.Influence <= left.Influence;
+            var words = Words(("Credits", $"{Math.Floor(left.Credits):0}"), ("Helium", $"{Math.Floor(left.Helium):0}"), ("N", $"{Math.Floor(left.Influence):0}"), ("S", $"{Math.Floor(me.Standing):0}")); foreach (var c in Enum.GetValues<Color>()) words[$"{c}"] = $"{Math.Floor(me.Mood(c).Loyalty):0}";
+            // What the orders of this turn have spent cannot pay for an answer. Whoever would have given it otherwise should know that.
+            if (Verdict(d, words) is not var (n, now) || n >= 0 && !Pays(n)) return plan.Count > 0 && new Desk(v, memory, []).On(d) is { Option: >= 0 } best && !Pays(best.Option) ? (-1, Pick("spent", Words(("Answer", options[best.Option].Label)), "", "", d.Id)!) : null;
             var cost = d.Key is "quarrel" ? options[2].Price : options[0].Price; words["Price"] = $"{(cost.Credits > 0 ? cost.Credits : cost.Helium > 0 ? cost.Helium : cost.Influence):0}";
             string must = now != "" ? now : $"{n}"; return Pick("advice " + d.Key, words, $"{n} {now}", must, d.Id) is { } text ? (n, text) : null;
         }
@@ -84,16 +83,18 @@ public static partial class Counsel
     const string Advice = """
 [advice duel]
 @0
-Accept. {who} wins with a chance of {C}, and refusing costs {Shame} standing for certain.
+Accept, and choose {Way} for every round. {who} then wins with a chance of {C}, and refusing costs {Shame} standing for certain.
 @1
-Refuse. {who} wins only with a chance of {C}, and {Shame} standing is easier to replace than an Heir.
+Refuse. Even with {Way} in every round {who} wins only with a chance of {C}, and {Shame} standing is easier to replace than an Heir.
 @glove
-Accept. {who} wins only with a chance of {C}, but no Bellona has ever sent back a glove, and the shame would cost {Shame} standing.
+Accept, with {Way} in every round. {who} then wins only with a chance of {C}, but no Bellona has ever sent back a glove, and that shame would cost {Shame} standing.
+[spent]
+I would choose “{Answer}”, but the orders of this turn have already spent what it costs.
 [advice yield]
 @0
-Accept. {who} wins with a chance of {C}, and nobody dies if I am wrong.
+Accept, and choose {Way} for every round. {who} then wins with a chance of {C}, and nobody dies if I am wrong.
 @1
-Refuse. {who} wins only with a chance of {C}, and we would lose in front of everybody.
+Refuse. Even with {Way} in every round {who} wins only with a chance of {C}, and we would lose in front of everybody.
 [advice truce]
 @0
 Accept. It holds until {Until}, and those legions have better things to do than to stand at a border.

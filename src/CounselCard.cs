@@ -10,7 +10,7 @@ namespace RedRising;
 /// </summary>
 public partial class CounselCard : NoteCard
 {
-    const int Small = 68, Text = Wide - 24 - 12 - Small; Alert? now; PlayerView? view; int orders; double rest, shown; bool asked; readonly List<Control> less = []; Control? second; readonly float[] highs = new float[Forms]; int form;
+    const int Small = 68, Text = Wide - 24 - 12 - Small; Alert? now; PlayerView? view; List<Order> plan = []; double rest, shown; bool asked; readonly List<Control> less = []; Control? second; readonly float[] highs = new float[Forms]; int form;
     /// <summary>With everything, without the second answer, and only the title with the first answer.</summary>
     const int Forms = 3;
     public CounselCard() { }
@@ -24,7 +24,7 @@ public partial class CounselCard : NoteCard
         if (g.Busy || g.Map.Playing || !a.Here) { if (now != null && g.Window != null && shown > 4) now = null; Show(false); rest = Math.Max(rest, .8); return; }
         if (a.Sits) { if (!asked && a.Card() is { } heard) a.Shown(heard); asked = true; now = null; Show(false); return; }   // whoever has asked hears everything there, and not once more on the next turn
         if (now == null) { if (!asked && (rest -= delta) <= 0) Ask(a); return; }
-        if (orders != g.Orders.Count) { orders = g.Orders.Count; if (a.Alerts.FirstOrDefault(x => x.Key == now.Key) is not { Handled: false } still) { Leave(); return; } Build(now = still); }
+        if (!plan.SequenceEqual(g.Orders)) { plan = [.. g.Orders]; if (a.Alerts.FirstOrDefault(x => x.Key == now.Key) is not { Handled: false } still) { Leave(); return; } Build(now = still); }
         shown += delta; int f = Form(); if (f < 0) { Show(false); return; } if (f != form) Take(f); Show(true); Place();
     }
     void Ask(Adviser a)
@@ -32,14 +32,14 @@ public partial class CounselCard : NoteCard
         if (a.Card() is not { } x) { asked = true; return; }
         // In the first match Festus goes first, unless the matter cannot wait. He takes a moment to begin.
         if (x.Weight != Weight.Critical && (g.Notes && rest > -1.6 || g.GetChildren().OfType<NoteCard>().Any(n => n != this && n.Lies.Size != default))) return;
-        (now, asked, orders, shown) = (x, true, g.Orders.Count, 0); a.Shown(x); Build(x); card.Appear(.25f); Sfx.Play("hc_politico", x.Weight == Weight.Critical ? -3 : -7);
+        (now, asked, plan, shown) = (x, true, [.. g.Orders], 0); a.Shown(x); Build(x); card.Appear(.25f); Sfx.Play("hc_politico", x.Weight == Weight.Critical ? -3 : -7);
         // What the Politico has said Festus does not have to say again.
         if (x.Matter switch { Matter.ClaimMade => "claimant", Matter.WarOnUs => "war", Matter.Rising or Matter.Uprising => "rising", Matter.Bribed or Matter.Betrayal => "disloyal", _ => "" } is var key && key != "" && Teach.Seen is var seen && !seen.Contains(key)) Teach.Seen = [.. seen, key];
     }
     void Leave() { now = null; Show(false); }
 #if DEBUG
     /// <summary>Brings up an open matter now, whatever was said before.</summary>
-    public string? Say4Test(Matter m) { if (g.Politico.Alerts.FirstOrDefault(a => a.Matter == m) is not { } a) return $"nothing about {m} is open"; (view, now, asked, orders, shown) = (g.V, a, true, g.Orders.Count, 0); Build(a); return null; }
+    public string? Say4Test(Matter m) { if (g.Politico.Alerts.FirstOrDefault(a => a.Matter == m) is not { } a) return $"nothing about {m} is open"; (view, now, asked, plan, shown) = (g.V, a, true, [.. g.Orders], 0); Build(a); return null; }
 #endif
 
     void Build(Alert a)

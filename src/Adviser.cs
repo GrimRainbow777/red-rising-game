@@ -46,7 +46,7 @@ public sealed class Adviser(GameScreen game)
     /// <summary>The same as a line for its tooltip.</summary>
     public string Tip(Order o) => Before(o) is { } said ? CounselLine.Tip(Called, said) : "";
     /// <summary>What to answer in a decision. Below 0 there is a word, but none for an answer.</summary>
-    public (int Option, Remark Said)? On(Decision d) => Here && Counsel.On(g.V, d) is var (option, text) ? (option, new(Weight.Note, "", text)) : null;
+    public (int Option, Remark Said)? On(Decision d) => Here && Counsel.On(g.V, d, [.. g.Orders.Where(o => o.Kind != OrderKind.Answer || o.Decision != d.Id)]) is var (option, text) ? (option, new(Weight.Note, "", text)) : null;
     /// <summary>One line on a rival House.</summary>
     public Remark? Rival(int seat) => Here ? Hold().Rivals.Where(r => r.Seat == seat && r.Text != "" && !(Alone && r.Weight == Weight.Note)).Select(r => new Remark(r.Weight, "", r.Text)).FirstOrDefault() : null;
     /// <summary>The word on the claim before it is made, and what threatens it most while it stands.</summary>
@@ -92,7 +92,7 @@ public sealed class Adviser(GameScreen game)
     public Action? Way(Proposal p) => Way(p.Matter, p.Region, p.House, p.Orders.Select(o => o.Person).FirstOrDefault(x => x >= 0, -1), p.Orders);
     Action? Way(Matter m, int region, int house, int person, IEnumerable<Order> orders)
     {
-        var side = g.Get<SidePanel>(); Action To(Action go) => () => { sheet?.Close(); go(); };
+        var side = g.Get<SidePanel>(); Action To(Action go) => () => { if (Sits) sheet!.Close(); go(); };
         if (m is Matter.Mood or Matter.Favor && orders.FirstOrDefault(o => o.Kind is OrderKind.Favor or OrderKind.Intimidate) is { } o) return To(() => g.LeaveCity(() => g.Get<HudColors>().Show(o.Color)));
         if (region >= 0) return To(g.V.IsMine(region) ? () => side.Tend(region, m is not (Matter.Rising or Matter.Uprising or Matter.Relief)) : m is Matter.Visit or Matter.Courted ? () => side.Call(region) : g.V.Borders(region) ? () => side.Aim(region) : () => g.Select(region, true));
         if (person >= 0 || m is Matter.Reward or Matter.Bribed or Matter.Betrayal) return To(() => g.Open(new CircleWindow()));

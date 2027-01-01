@@ -39,13 +39,24 @@ public static partial class Balance
     public static int DuelSkill(HouseId h, Person p) => p.Blade + (h == HouseId.Bellona ? 1 : 0);
     /// <summary>Chance to win a round with this much more Blade, or less.</summary>
     static double RoundChance(double lead) { double rest = Math.Max(0, DuelLuck - Math.Abs(lead)), upset = rest * rest / (2 * DuelLuck * DuelLuck); return lead >= 0 ? 1 - upset : upset; }
+    /// <summary>How often a computer House prepares its champion for what the other one likes to do, and how often that champion then keeps to it in a round. Otherwise they do anything.</summary>
+    public static double Prepares(Difficulty d) => d switch { Difficulty.Gentle => 0, Difficulty.Fair => .3, _ => .6 }; public const double Prepared = .65;
     static double Takes(Person p, string plan, int round, char stance) => plan != "" ? plan[round] == stance ? 1 : 0 : stance == Duels.Habit(p) ? Habit : (1 - Habit) / 2;
     /// <summary>Chance that the first champion beats the second. Empty stances leave the choice to the champion.</summary>
     public static double DuelChance(HouseId mine, Person a, HouseId theirs, Person b, string plan = "", string other = "")
     {
-        double lead = DuelSkill(mine, a) - DuelSkill(theirs, b);
-        double Round(int i) => Duels.All.Sum(x => Duels.All.Sum(y => Takes(a, plan, i, x) * Takes(b, other, i, y) * RoundChance(lead + StanceEdge * Duels.Edge(x, y))));
+        return Two(DuelSkill(mine, a) - DuelSkill(theirs, b), (i, x) => Takes(a, plan, i, x), (i, y) => Takes(b, other, i, y));
+    }
+    static double Two(double lead, Func<int, char, double> a, Func<int, char, double> b)
+    {
+        double Round(int i) => Duels.All.Sum(x => Duels.All.Sum(y => a(i, x) * b(i, y) * RoundChance(lead + StanceEdge * Duels.Edge(x, y))));
         double p = Round(0), q = Round(1), r = Round(2); return p * q + (p * (1 - q) + (1 - p) * q) * r;
+    }
+    /// <summary>The chance of the player's Heir against the champion of a rival, as every window shows it, or null when one of them is missing. It counts that a computer House prepares its champion now and then. Nobody can speak for a person.</summary>
+    public static double? DuelChance(PlayerView v, RivalView r, string plan = "")
+    {
+        if (v.Me.Holder(Office.Heir) is not { } own || r.Circle.Serving(Office.Heir) is not { } foe) return null; double often = r.Human ? 0 : Prepares(v.Difficulty); char best = Duels.Counter(Duels.Habit(own));
+        return (1 - often) * DuelChance(v.Me.Id, own, r.Id, foe, plan) + often * Two(DuelSkill(v.Me.Id, own) - DuelSkill(r.Id, foe), (i, x) => Takes(own, plan, i, x), (_, y) => (y == best ? Prepared : 0) + (1 - Prepared) / Duels.All.Length);
     }
     /// <summary>
     /// In a duel to the death the winner decides. A death wins the Golds, and gives the House of the dead a just cause for war. Mercy brings this much more standing and costs this much Gold loyalty instead,

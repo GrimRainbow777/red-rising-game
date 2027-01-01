@@ -154,7 +154,7 @@ public static partial class Counsel
         Proposal? Duel()
         {
             if (v.Me.Holder(Office.Heir) is not { } own) return null;
-            var best = Rivals.Where(r => r.Relation != Relation.Truce).Select(r => (R: r, Foe: r.Circle.Serving(Office.Heir))).Where(x => x.Foe != null).Select(x => { string way = new(Duels.Counter(Duels.Habit(x.Foe!)), Duels.Rounds); return (x.R, Foe: x.Foe!, Way: way, P: Balance.DuelChance(v.Me.Id, own, x.R.Id, x.Foe!, way)); }).OrderByDescending(x => x.P).FirstOrDefault(); if (best.R == null || best.P < .6) return null;
+            var best = Rivals.Where(r => r.Relation != Relation.Truce).Select(r => (R: r, Foe: r.Circle.Serving(Office.Heir))).Where(x => x.Foe != null).Select(x => { string way = new(Duels.Counter(Duels.Habit(x.Foe!)), Duels.Rounds); return (x.R, Foe: x.Foe!, Way: way, P: Balance.DuelChance(v, x.R, way)!.Value); }).OrderByDescending(x => x.P).FirstOrDefault(); if (best.R == null || best.P < .6) return null;
             return Propose("duel", Matter.Duel, $"Challenge {NameOf(best.R.Id)} to a duel to a yield", Say("why duel", Words(("who", First(own.Name)), ("Foe", First(best.Foe.Name)), ("C", Percent(best.P)), ("Way", Duels.Name(best.Way[0])), ("How", Duels.HabitText(best.Foe)))), [new(OrderKind.Duel) { House = best.R.Seat, Choice = Balance.ToAYield, Stances = best.Way }], after: best.P, house: best.R.Seat);
         }
         /// <summary>A claim of somebody else that ends the match in a few turns.</summary>
@@ -352,7 +352,7 @@ public static partial class Counsel
                 }
                 case OrderKind.Duel when r?.Circle.Serving(Office.Heir) is { } foe && v.Me.Holder(Office.Heir) is { } own:
                 {
-                    double p = Balance.DuelChance(v.Me.Id, own, r.Id, foe, o.Stances); var words = Words(("A", NameOf(r.Id)), ("who", First(own.Name)), ("Foe", First(foe.Name)), ("C", Percent(p)), ("Way", Duels.Name(Duels.Counter(Duels.Habit(foe)))), ("How", Duels.HabitText(foe))); bool plain = o.Stances == "" || o.Stances.All(s => Duels.Edge(s, Duels.Habit(foe)) < 0);
+                    double p = Balance.DuelChance(v, r, o.Stances)!.Value; var words = Words(("A", NameOf(r.Id)), ("who", First(own.Name)), ("Foe", First(foe.Name)), ("C", Percent(p)), ("Way", Duels.Name(Duels.Counter(Duels.Habit(foe)))), ("How", Duels.HabitText(foe))); bool plain = o.Stances == "" || o.Stances.All(s => Duels.Edge(s, Duels.Habit(foe)) < 0);
                     return Word("before duel", p < .5 ? "low" : plain && p < .9 ? "way" : o.Choice == Balance.ToTheDeath ? "death" : "good", p < .5 || o.Choice == Balance.ToTheDeath && p < .75 ? Weight.Warning : Weight.Note, words);
                 }
                 case OrderKind.March or OrderKind.IronRain when v.IsMine(o.From):

@@ -35,7 +35,7 @@ public partial class MapStage
     public Func<Happening, Remark?> Word = _ => null; public Action<Remark> Heard = _ => { }; const int Asides = 2;   // so many acts at most are only shown because the Politico has a word to say about them
     const float Budget = 17;   // seconds for what happens on the map, with the words that go with it
     const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
-    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
+    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean, noted; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; HcLive live = null!; int told; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
     readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, int Seed);
@@ -143,10 +143,12 @@ public partial class MapStage
 
     // ------------------------------------------------------------ the run
 
+    /// <summary>So many seconds a word of the Politico has to stand beside the HC before it counts as heard.</summary>
+    const float Reads = 1.5f;
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film, act.Word); if (act.Word != null) Heard(act.Word);   // a film does not begin with its end
+        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film, act.Word); noted = 0;   // a film does not begin with its end
         if (act.Placed && !Settings.Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
@@ -154,6 +156,8 @@ public partial class MapStage
         shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || Afar || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
         // The way to a film can be long, and nobody should look at a silent map. Whoever skips the film on the way hears at once how it ended.
         if (act.Film && !filming && reel < 0) { if (actTime >= Lead + act.Reels!.Length - .01f) live.Outcome(); else if (act.Reels.Reels[0].Words(0) is var (head, text)) live.Caption(head ?? "", text ?? "", 0); }
+        // Whoever skips a word at once has not heard it, and then it still comes on the card.
+        if (act.Word is { } word && noted < Reads && !(act.Film && actTime < Lead + act.Reels!.Length - .01f) && (noted += dt) >= Reads) Heard(word);
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it

@@ -23,7 +23,7 @@ sealed partial class Planner
     }
 
     /// <summary>The stances for a duel. A House with good advisers prepares its champion for what the other one likes to do.</summary>
-    string Fight(Person? other) => other == null || gentle || !rng.Chance(harsh ? .6 : .3) ? "" : string.Concat(Enumerable.Range(0, Duels.Rounds).Select(_ => rng.Chance(.65) ? Duels.Counter(Duels.Habit(other)) : rng.Pick(Duels.All.ToList())));
+    string Fight(Person? other) => other == null || gentle || !rng.Chance(Balance.Prepares(skill)) ? "" : string.Concat(Enumerable.Range(0, Duels.Rounds).Select(_ => rng.Chance(Balance.Prepared) ? Duels.Counter(Duels.Habit(other)) : rng.Pick(Duels.All.ToList())));
     /// <summary>The kind Houses spare a beaten enemy, the clever ones only somebody who is no danger, and the old enemies of Mars nobody.</summary>
     bool Spares(Person? other) => other != null && me.Id switch { HouseId.Telemanus or HouseId.Raa => true, HouseId.Lune or HouseId.Julii => other.Blade < 7, _ => false };
     Order Reply(Decision d)

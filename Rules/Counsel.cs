@@ -135,7 +135,8 @@ public static partial class Counsel
     /// <summary>The proposals that an order takes up.</summary>
     static string[] Keys(Order o) => o.Kind switch { OrderKind.March or OrderKind.IronRain => [$"strike {o.Region}", $"cover {o.Region}"], OrderKind.Recruit => [$"raise {o.Region}"], OrderKind.Court => [$"visit {o.Region}"], OrderKind.Reform => [$"law {o.Key}"], OrderKind.Duel => ["duel"], OrderKind.Reward => [$"reward {o.Person}"], OrderKind.Favor => [$"favor {o.Color}"], OrderKind.OfferTruce => [$"truce {o.House}"], OrderKind.Relief => [$"relief {o.Region}"], OrderKind.Crackdown => [$"crackdown {o.Region}"], _ => [] };
     /// <summary>What to answer in a decision: the option, and why. Null when the Politico has no view, or nothing that can be paid. The option is -1 when they only have something to say, because it is about them or because it makes no difference.</summary>
-    public static (int Option, string Text)? On(PlayerView v, Decision d) => new Desk(v, new(), []).On(d);
+    /// <param name="plan">The orders of this turn. What they have spent cannot pay for an answer.</param>
+    public static (int Option, string Text)? On(PlayerView v, Decision d, IReadOnlyList<Order>? plan = null) => new Desk(v, new(), plan ?? []).On(d);
     /// <summary>A word before an order that is about to be given, such as a war, a truce, a bribe, a reform or the claim. Null when there is nothing to add.</summary>
     public static Aside? Before(PlayerView v, CounselMemory memory, Order o, IReadOnlyList<Order> plan) => new Desk(v, memory, plan).Before(o);
 

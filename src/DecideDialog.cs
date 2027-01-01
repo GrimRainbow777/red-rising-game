@@ -343,5 +343,5 @@ public static partial class DecideDialog
         }
         void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(60, pad.GetCombinedMinimumSize().Y)); }
     }
-    static double? Chance(PlayerView v, Decision d, string plan) => v.Rival(d.FromHouse) is { } r && v.Me.Holder(Office.Heir) is { } a && r.Circle.Serving(Office.Heir) is { } b ? Balance.DuelChance(v.Me.Id, a, r.Id, b, plan) : null;
+    static double? Chance(PlayerView v, Decision d, string plan) => v.Rival(d.FromHouse) is { } r ? Balance.DuelChance(v, r, plan) : null;
 }

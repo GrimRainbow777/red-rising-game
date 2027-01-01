@@ -116,7 +116,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public static List<SaveInfo> Saves() => !DirAccess.DirExistsAbsolute(Folder) ? [] :
         [.. DirAccess.GetFilesAt(Folder).Where(f => f.EndsWith(".json")).Select(f => f[..^5]).Where(n => SafeName(n) == n).Select(Peek).OrderByDescending(s => s.When)];
 
-    static readonly JsonSerializerOptions Words = new() { IncludeFields = true, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals, Converters = { new JsonStringEnumConverter() } };
+    static readonly JsonSerializerOptions Words = new() { Converters = { new JsonStringEnumConverter() } };
     /// <summary>Reads only the few values that a list shows. Skipping the rest is many times faster than opening the match, and still finds a file that was cut off.</summary>
     static SaveInfo Peek(string name)
     {
